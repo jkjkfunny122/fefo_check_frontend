@@ -133,16 +133,16 @@
                             <input type="text" maxlength="255" required value="${escapeHtml(product.name)}"
                                 ${product.isArchived ? 'readonly' : ''}
                                 data-product-name="${product.id}" aria-label="ชื่อสินค้า ${escapeHtml(product.barcode)}"
-                                class="w-full rounded border border-slate-300 px-2 py-1 text-sm">
+                                class="min-w-[200px] w-full rounded border border-slate-300 px-2 py-1 text-sm">
                         </td>
-                        <td class="px-4 py-3 text-right">${product.itemsPerBox.toLocaleString()}</td>
-                        <td class="px-4 py-3 text-right">${product.stockQty.toLocaleString()}</td>
-                        <td class="px-4 py-3 text-center">
+                        <td class="px-4 py-3 text-right min-w-[100px]">${product.itemsPerBox.toLocaleString()}</td>
+                        <td class="px-4 py-3 text-right min-w-[100px]">${product.stockQty.toLocaleString()}</td>
+                        <td class="px-4 py-3 text-center min-w-[100px]">
                             <span class="rounded-full px-2 py-1 text-xs ${product.isArchived ? 'bg-amber-100 text-amber-800' : product.isActive ? 'bg-emerald-100 text-emerald-700' : 'bg-slate-100 text-slate-500'}">
                                 ${product.isArchived ? 'Archive' : product.isActive ? 'ใช้งาน' : 'ปิดใช้งาน'}
                             </span>
                         </td>
-                        <td class="whitespace-nowrap px-4 py-3 text-center">
+                        <td class="whitespace-nowrap px-4 py-3 text-center min-w-[100px]">
                             ${product.isArchived
                                 ? `<button type="button" data-restore-product="${product.id}"
                                        class="text-xs font-medium text-emerald-700 hover:underline">กู้คืน</button>`
