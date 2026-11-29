@@ -14,6 +14,9 @@ async function requestApi(url, options) {
     }
 
     if (!response.ok) {
+        if (response.status === 401 && !url.startsWith('/api/auth/login')) {
+            window.location.replace('/login.html');
+        }
         throw new Error(data.error || `คำขอไม่สำเร็จ (${response.status})`);
     }
     return data;
@@ -101,16 +104,113 @@ function localDateString() {
     return `${year}-${month}-${day}`;
 }
 
+function renderPagination(containerId, currentPage, totalPages, onPageChange) {
+    const container = document.getElementById(containerId);
+    if (!container) return;
+
+    container.innerHTML = '';
+    if (totalPages <= 1) {
+        container.classList.add('hidden');
+        return;
+    }
+
+    container.classList.remove('hidden', 'justify-between');
+    container.classList.add('flex', 'flex-wrap', 'items-center', 'justify-center', 'gap-2');
+
+    const createButton = (text, page, label, active = false) => {
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.className = active
+            ? 'rounded-lg border border-indigo-600 bg-indigo-600 px-3 py-1.5 font-semibold text-white'
+            : 'rounded-lg border border-slate-300 px-3 py-1.5 text-slate-700 hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-50';
+        button.textContent = text;
+        button.setAttribute('aria-label', label);
+        if (active) button.setAttribute('aria-current', 'page');
+        button.disabled = page < 1 || page > totalPages;
+        button.addEventListener('click', () => onPageChange(page));
+        return button;
+    };
+
+    container.appendChild(createButton('ก่อนหน้า', currentPage - 1, 'หน้าก่อนหน้า'));
+
+    const firstPage = Math.max(1, Math.min(currentPage - 2, totalPages - 4));
+    const lastPage = Math.min(totalPages, firstPage + 4);
+    for (let page = firstPage; page <= lastPage; page += 1) {
+        container.appendChild(createButton(String(page), page, `ไปหน้าที่ ${page}`, page === currentPage));
+    }
+
+    container.appendChild(createButton('ถัดไป', currentPage + 1, 'หน้าถัดไป'));
+}
+
 window.InventoryAPI = {
-    getLots: () => requestApi('/api/lots'),
-    getLogs: () => requestApi('/api/logs'),
-    getSellableProducts: () => requestApi('/api/sellable-products'),
+    login: (credentials) => requestApi('/api/auth/login', jsonOptions('POST', credentials)),
+    logout: () => requestApi('/api/auth/logout', jsonOptions('POST', {})),
+    getCurrentUser: () => requestApi('/api/auth/me'),
+    getUsers: () => requestApi('/api/auth/users'),
+    createUser: (user) => requestApi('/api/auth/users', jsonOptions('POST', user)),
+    updateUser: (id, user) => requestApi(
+        `/api/auth/users/${encodeURIComponent(id)}`,
+        jsonOptions('PUT', user),
+    ),
+    deactivateUser: (id) => requestApi(`/api/auth/users/${encodeURIComponent(id)}`, { method: 'DELETE' }),
+    getDashboardSummary: () => requestApi('/api/dashboard/summary'),
+    getProducts: (search = '', page = 1, limit = 10, archivedOnly = false) => requestApi(
+        `/api/products?search=${encodeURIComponent(search)}&page=${encodeURIComponent(page)}&limit=${encodeURIComponent(limit)}&archivedOnly=${encodeURIComponent(archivedOnly)}`,
+    ),
+    addProduct: (product) => requestApi('/api/products', jsonOptions('POST', product)),
+    updateProductName: (id, name) => requestApi(
+        `/api/products/${encodeURIComponent(id)}`,
+        jsonOptions('PUT', { name }),
+    ),
+    deleteProduct: (id) => requestApi(`/api/products/${encodeURIComponent(id)}`, { method: 'DELETE' }),
+    restoreProduct: (id) => requestApi(
+        `/api/products/${encodeURIComponent(id)}/restore`,
+        jsonOptions('POST', {}),
+    ),
+    getSales: (search = '', page = 1, limit = 10) => requestApi(
+        `/api/sales?search=${encodeURIComponent(search)}&page=${encodeURIComponent(page)}&limit=${encodeURIComponent(limit)}`,
+    ),
+    cancelSale: (id) => requestApi(`/api/sales/${encodeURIComponent(id)}/cancel`, jsonOptions('POST', {})),
+    getStockMovements: (search = '', page = 1, limit = 10) => requestApi(
+        `/api/stock-movements?search=${encodeURIComponent(search)}&page=${encodeURIComponent(page)}&limit=${encodeURIComponent(limit)}`,
+    ),
+    updateStockMovement: (id, movement) => requestApi(
+        `/api/stock-movements/${encodeURIComponent(id)}`,
+        jsonOptions('PUT', movement),
+    ),
+    deleteStockMovement: (id) => requestApi(
+        `/api/stock-movements/${encodeURIComponent(id)}`,
+        { method: 'DELETE' },
+    ),
+    getLots: (page = 1, limit = 10, expiredOnly = false, archivedOnly = false) => requestApi(
+        `/api/lots?page=${encodeURIComponent(page)}&limit=${encodeURIComponent(limit)}&expiredOnly=${encodeURIComponent(expiredOnly)}&archivedOnly=${encodeURIComponent(archivedOnly)}`,
+    ),
+    getLogs: (page = 1, limit = 10) => requestApi(
+        `/api/logs?page=${encodeURIComponent(page)}&limit=${encodeURIComponent(limit)}`,
+    ),
+    getSellableProducts: (page = 1, limit = 10) => requestApi(
+        `/api/sellable-products?page=${encodeURIComponent(page)}&limit=${encodeURIComponent(limit)}`,
+    ),
+    searchSellableProducts: (search, page = 1, limit = 10) => requestApi(
+        `/api/sellable-products/search?search=${encodeURIComponent(search)}&page=${encodeURIComponent(page)}&limit=${encodeURIComponent(limit)}`,
+    ),
+    searchLots: (search, page = 1, limit = 10, expiredOnly = false, archivedOnly = false) => requestApi(
+        `/api/lots/search?search=${encodeURIComponent(search)}&page=${encodeURIComponent(page)}&limit=${encodeURIComponent(limit)}&expiredOnly=${encodeURIComponent(expiredOnly)}&archivedOnly=${encodeURIComponent(archivedOnly)}`,
+    ),
     lookupProduct: (barcode) => requestApi(`/api/products/lookup/${encodeURIComponent(barcode)}`),
     searchProducts: (search, page = 1, limit = 10) => requestApi(
         `/api/products/search?search=${encodeURIComponent(search)}&page=${encodeURIComponent(page)}&limit=${encodeURIComponent(limit)}`,
     ),
     addNewLot: (lot) => requestApi('/api/lots', jsonOptions('POST', lot)),
+    updateLotRemainingQty: (id, remainingQty) => requestApi(
+        `/api/lots/${encodeURIComponent(id)}`,
+        jsonOptions('PUT', { remainingQty }),
+    ),
     deleteLot: (id) => requestApi(`/api/lots/${encodeURIComponent(id)}`, { method: 'DELETE' }),
+    restoreLot: (id) => requestApi(
+        `/api/lots/${encodeURIComponent(id)}/restore`,
+        jsonOptions('POST', {}),
+    ),
     deductStock: (sale) => requestApi('/api/sales', jsonOptions('POST', sale)),
 };
 
@@ -121,3 +221,4 @@ window.escapeHtml = escapeHtml;
 window.showAppError = showAppError;
 window.clearAppError = clearAppError;
 window.localDateString = localDateString;
+window.renderPagination = renderPagination;

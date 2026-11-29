@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>รับเข้า Lot สินค้า - StockLot FEFO</title>
+    <title>จัดการ Lot สินค้า - StockLot FEFO</title>
     <script src="/asset/js/theme.js"></script>
     <link href="/asset/css/output.css" rel="stylesheet">
 </head>
@@ -12,17 +12,26 @@
     <!-- Navbar -->
     <nav class="bg-white border-b border-slate-200 sticky top-0 z-10">
         <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-            <div class="flex justify-between h-16 items-center">
-                <div class="flex items-center gap-2">
+            <div class="flex min-h-16 flex-wrap items-center justify-between py-2">
+                <div class="flex min-w-0 flex-1 items-center gap-2">
                     <span class="bg-indigo-600 text-white font-bold px-2.5 py-1 rounded-lg text-sm">FEFO</span>
-                    <span class="font-bold text-lg text-slate-900">ระบบจัดการ Lot & วันหมดอายุ</span>
+                    <span class="max-w-[12rem] truncate font-bold text-sm text-slate-900 sm:max-w-none sm:text-lg">ระบบจัดการ Lot & วันหมดอายุ</span>
                 </div>
-                <div class="flex items-center gap-1 sm:gap-2 text-sm font-medium">
-                    <a href="index.html" class="text-slate-600 hover:bg-slate-100 px-3 py-2 rounded-lg">ภาพรวม & แจ้งเตือน</a>
-                    <a href="receive.html" class="bg-indigo-50 text-indigo-700 px-3 py-2 rounded-lg">รับเข้า Lot สินค้า</a>
-                    <a href="pos.html" class="text-slate-600 hover:bg-slate-100 px-3 py-2 rounded-lg">จำลองการขาย (POS)</a>
+                <button id="mobile-menu-toggle" type="button" aria-controls="primary-navigation" aria-expanded="false"
+                    aria-label="เปิดเมนูนำทาง" data-mobile-menu-toggle
+                    class="inline-flex h-10 w-10 items-center justify-center rounded-lg border border-slate-300 text-slate-600 hover:bg-slate-100 focus:outline-none focus:ring-2 focus:ring-indigo-500 md:hidden">
+                    <span data-mobile-menu-icon aria-hidden="true">☰</span>
+                </button>
+                <div id="primary-navigation"
+                    class="hidden w-full flex-col gap-1 pt-2 text-sm font-medium md:flex md:w-auto md:flex-row md:items-center md:gap-1 md:pt-0">
+                    <a href="index.html" class="rounded-lg px-3 py-2 text-slate-600 hover:bg-slate-100">ภาพรวม & แจ้งเตือน</a>
+                    <a href="products.html" class="rounded-lg px-3 py-2 text-slate-600 hover:bg-slate-100">จัดการสินค้า</a>
+                    <a href="receive.html" class="rounded-lg bg-indigo-50 px-3 py-2 text-indigo-700">จัดการ Lot สินค้า</a>
+                    <a href="sales.html" class="rounded-lg px-3 py-2 text-slate-600 hover:bg-slate-100">รายการขาย</a>
+                    <a href="stock-movements.html" class="rounded-lg px-3 py-2 text-slate-600 hover:bg-slate-100">Stock Movement</a>
+                    <a href="pos.html" class="rounded-lg px-3 py-2 text-slate-600 hover:bg-slate-100">จำลองการขาย (POS)</a>
                     <button id="theme-toggle" type="button" aria-label="เปลี่ยนเป็นโหมดมืด" aria-pressed="false"
-                        class="inline-flex h-10 w-10 items-center justify-center rounded-lg border border-slate-300 text-slate-600 hover:bg-slate-100 focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                        class="inline-flex h-10 w-10 self-start items-center justify-center rounded-lg border border-slate-300 text-slate-600 hover:bg-slate-100 focus:outline-none focus:ring-2 focus:ring-indigo-500 md:self-auto">
                         <span data-theme-icon aria-hidden="true">☾</span>
                     </button>
                 </div>
@@ -38,6 +47,7 @@
             <div class="lg:col-span-1">
                 <div class="bg-white p-6 rounded-xl border border-slate-200 shadow-sm sticky top-24">
                     <h2 class="text-lg font-bold text-slate-900 mb-4">บันทึกรับ Lot สินค้าเข้าคลัง</h2>
+                    <p class="mb-4 text-xs text-slate-500">การรับเข้าเพิ่มยอดรวมพร้อมขายตาม Barcode ส่วนยอดคงเหลือราย Lot ให้เจ้าหน้าที่ปรับแยกด้านล่าง</p>
                     <form id="receive-form" class="space-y-4">
                         <div>
                             <label class="block text-sm font-medium text-slate-700 mb-1">เลข Barcode *</label>
@@ -48,8 +58,13 @@
 
                         <div>
                             <label class="block text-sm font-medium text-slate-700 mb-1">ชื่อสินค้า *</label>
-                            <input type="text" id="name" required placeholder="เช่น นมสดพาสเจอร์ไรส์ 1000ml"
-                                class="w-full px-3 py-2 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500 text-sm">
+                            <div class="relative">
+                                <input type="text" id="name" required autocomplete="off" placeholder="เช่น นมสดพาสเจอร์ไรส์ 1000ml"
+                                    role="combobox" aria-autocomplete="list" aria-controls="product-name-results" aria-expanded="false"
+                                    class="w-full px-3 py-2 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500 text-sm">
+                                <div id="product-name-results" role="listbox"
+                                    class="absolute left-0 right-0 top-full z-20 mt-1 hidden max-h-80 overflow-y-auto rounded-lg border border-slate-200 bg-white shadow-lg"></div>
+                            </div>
                         </div>
 
                         <div class="grid grid-cols-2 gap-3">
@@ -94,13 +109,26 @@
             <div class="lg:col-span-2">
                 <div class="bg-white rounded-xl border border-slate-200 shadow-sm">
                     <div class="px-6 py-4 border-b border-slate-200 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-                        <h2 class="font-bold text-slate-900">ประวัติการรับเข้า Lot สินค้าทั้งหมด</h2>
-                        <div class="relative w-full sm:w-72">
+                        <div>
+                            <h2 class="font-bold text-slate-900">จัดการยอดคงเหลือ Lot</h2>
+                            <p class="mt-1 text-xs text-slate-500">ปรับหรือลบ Lot ตามการตรวจนับหน้างาน โดยไม่เปลี่ยนยอดรวมพร้อมขายตาม Barcode</p>
+                        </div>
+                        <div class="flex w-full flex-col gap-2 sm:w-auto sm:flex-row sm:items-center">
                             <input type="text" id="search-input" placeholder="ค้นหาชื่อสินค้า หรือ Barcode..." autocomplete="off"
-                                role="combobox" aria-autocomplete="list" aria-controls="lot-search-results" aria-expanded="false"
-                                class="w-full px-3 py-1.5 border border-slate-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500">
-                            <div id="lot-search-results" role="listbox"
-                                class="absolute left-0 right-0 top-full z-20 mt-1 hidden max-h-80 overflow-y-auto rounded-lg border border-slate-200 bg-white shadow-lg"></div>
+                                class="w-full px-3 py-1.5 border border-slate-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 sm:w-72">
+                            <div class="flex flex-row flex-wrap items-center gap-x-4 gap-y-2">
+                                <label for="expired-only-filter" class="inline-flex cursor-pointer items-center gap-2 whitespace-nowrap text-sm text-slate-600">
+                                    <input type="checkbox" id="expired-only-filter"
+                                        class="h-4 w-4 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500">
+                                    เฉพาะ Lot ที่หมดอายุแล้ว
+                                </label>
+                                <label for="include-archived-lots" data-roles="admin"
+                                    class="inline-flex cursor-pointer items-center gap-2 whitespace-nowrap text-sm text-slate-600">
+                                    <input type="checkbox" id="include-archived-lots"
+                                        class="h-4 w-4 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500">
+                                    แสดงเฉพาะ Lot ใน Archive
+                                </label>
+                            </div>
                         </div>
                     </div>
                     <div class="overflow-x-auto rounded-b-xl">
@@ -111,13 +139,15 @@
                                     <th class="py-3 px-4">วันที่รับ</th>
                                     <th class="py-3 px-4">วันหมดอายุ</th>
                                     <th class="py-3 px-4 text-right">รับเข้า (ลัง×ชิ้น)</th>
-                                    <th class="py-3 px-4 text-right">คงเหลือ</th>
+                                    <th class="py-3 px-4 text-right">คงเหลือ Lot</th>
                                     <th class="py-3 px-4 text-center">จัดการ</th>
                                 </tr>
                             </thead>
                             <tbody id="lots-table-body" class="divide-y divide-slate-200 text-sm"></tbody>
                         </table>
                     </div>
+                    <nav id="lots-pagination" aria-label="เปลี่ยนหน้าประวัติรับ Lot"
+                        class="hidden items-center justify-between gap-3 border-t border-slate-200 px-4 py-3 text-sm"></nav>
                 </div>
             </div>
 
@@ -133,10 +163,27 @@
         const itemsPerBoxInput = document.getElementById('itemsPerBox');
         const totalPreview = document.getElementById('total-preview');
         const receiveForm = document.getElementById('receive-form');
+        const productNameResults = document.getElementById('product-name-results');
         const searchInput = document.getElementById('search-input');
-        const searchResults = document.getElementById('lot-search-results');
+        const expiredOnlyInput = document.getElementById('expired-only-filter');
+        const includeArchivedLotsInput = document.getElementById('include-archived-lots');
+        const initialBarcode = new URLSearchParams(window.location.search).get('barcode') || '';
+        const LOTS_PAGE_SIZE = 10;
         let allLots = [];
+        let lotsPage = 1;
+        let lotsPagination = null;
         let lotsLoaded = false;
+        let lotsSearchTimer;
+        let lotsRequestSequence = 0;
+        let barcodeLookupTimer;
+        let barcodeLookupSequence = 0;
+        let productNameSearchTimer;
+        let productNameSearchSequence = 0;
+
+        if (initialBarcode) {
+            searchInput.value = initialBarcode;
+            barcodeInput.value = initialBarcode;
+        }
 
         receiveDateInput.value = localDateString();
 
@@ -148,20 +195,141 @@
         boxesInput.addEventListener('input', updateTotalPreview);
         itemsPerBoxInput.addEventListener('input', updateTotalPreview);
 
-        barcodeInput.addEventListener('change', async () => {
+        function cancelPendingBarcodeLookup() {
+            window.clearTimeout(barcodeLookupTimer);
+            barcodeLookupSequence += 1;
+        }
+
+        function hideProductNameResults() {
+            productNameResults.classList.add('hidden');
+            nameInput.setAttribute('aria-expanded', 'false');
+        }
+
+        function applyProductSelection(product) {
+            nameInput.value = product.name;
+            barcodeInput.value = product.barcode;
+            itemsPerBoxInput.value = product.itemsPerBox;
+            updateTotalPreview();
+            hideProductNameResults();
+        }
+
+        function cancelProductNameSearch() {
+            window.clearTimeout(productNameSearchTimer);
+            productNameSearchSequence += 1;
+            hideProductNameResults();
+        }
+
+        async function searchProductsByName(query, sequence) {
+            try {
+                const result = await InventoryAPI.searchProducts(query, 1, 10);
+                if (sequence !== productNameSearchSequence || nameInput.value.trim() !== query) return;
+
+                const exactMatches = result.items.filter(
+                    product => product.name.toLowerCase() === query.toLowerCase(),
+                );
+                if (result.pagination.total === 1 && exactMatches.length === 1) {
+                    applyProductSelection(exactMatches[0]);
+                    clearAppError();
+                    return;
+                }
+
+                const matches = result.items.slice(0, 10);
+                if (matches.length === 0) {
+                    hideProductNameResults();
+                    clearAppError();
+                    return;
+                }
+
+                productNameResults.innerHTML = matches.map(product => `
+                    <button type="button" role="option" data-product-barcode="${escapeHtml(product.barcode)}"
+                        class="block w-full border-b border-slate-200 px-3 py-2 text-left last:border-b-0 hover:bg-slate-50">
+                        <span class="block font-medium text-slate-900">${escapeHtml(product.name)}</span>
+                        <span class="block text-xs text-slate-500">Barcode: ${escapeHtml(product.barcode)}</span>
+                    </button>
+                `).join('');
+                productNameResults.classList.remove('hidden');
+                nameInput.setAttribute('aria-expanded', 'true');
+
+                productNameResults.querySelectorAll('[data-product-barcode]').forEach(button => {
+                    button.addEventListener('click', () => {
+                        const product = matches.find(item => item.barcode === button.dataset.productBarcode);
+                        if (!product) return;
+                        applyProductSelection(product);
+                        clearAppError();
+                        nameInput.focus();
+                    });
+                });
+                clearAppError();
+            } catch (error) {
+                if (sequence === productNameSearchSequence && nameInput.value.trim() === query) {
+                    showAppError(error.message);
+                }
+            }
+        }
+
+        function scheduleProductNameSearch(delay = 250) {
+            window.clearTimeout(productNameSearchTimer);
+            cancelPendingBarcodeLookup();
+            const query = nameInput.value.trim();
+            const sequence = ++productNameSearchSequence;
+            if (!query) {
+                hideProductNameResults();
+                return;
+            }
+
+            productNameSearchTimer = window.setTimeout(
+                () => searchProductsByName(query, sequence),
+                delay,
+            );
+        }
+
+        function scheduleBarcodeLookup(delay = 250) {
+            window.clearTimeout(barcodeLookupTimer);
+            cancelProductNameSearch();
             const code = barcodeInput.value.trim();
             if (!code) return;
 
-            try {
-                const existing = await InventoryAPI.lookupProduct(code);
-                if (existing) {
-                    nameInput.value = existing.name;
-                    itemsPerBoxInput.value = existing.itemsPerBox;
-                    updateTotalPreview();
+            const sequence = ++barcodeLookupSequence;
+            const nameAtLookup = nameInput.value;
+            const itemsPerBoxAtLookup = itemsPerBoxInput.value;
+            barcodeLookupTimer = window.setTimeout(async () => {
+                try {
+                    const existing = await InventoryAPI.lookupProduct(code);
+                    if (sequence !== barcodeLookupSequence || barcodeInput.value.trim() !== code) return;
+
+                    if (existing) {
+                        if (nameInput.value === nameAtLookup) {
+                            nameInput.value = existing.name;
+                        }
+                        if (itemsPerBoxInput.value === itemsPerBoxAtLookup) {
+                            itemsPerBoxInput.value = existing.itemsPerBox;
+                            updateTotalPreview();
+                        }
+                    }
+                    clearAppError();
+                } catch (error) {
+                    if (sequence === barcodeLookupSequence && barcodeInput.value.trim() === code) {
+                        showAppError(error.message);
+                    }
                 }
-                clearAppError();
-            } catch (error) {
-                showAppError(error.message);
+            }, delay);
+        }
+
+        barcodeInput.addEventListener('input', () => scheduleBarcodeLookup());
+        barcodeInput.addEventListener('change', () => scheduleBarcodeLookup(0));
+        nameInput.addEventListener('input', () => scheduleProductNameSearch());
+        nameInput.addEventListener('keydown', event => {
+            if (event.key === 'Escape') {
+                hideProductNameResults();
+                return;
+            }
+
+            if (event.key === 'ArrowDown' || event.key === 'Enter') {
+                const firstResult = productNameResults.querySelector('[data-product-barcode]');
+                if (!firstResult) return;
+                event.preventDefault();
+                if (event.key === 'ArrowDown') firstResult.focus();
+                else firstResult.click();
             }
         });
 
@@ -180,6 +348,7 @@
                     itemsPerBox: Number(itemsPerBoxInput.value),
                 });
 
+                cancelPendingBarcodeLookup();
                 barcodeInput.value = '';
                 nameInput.value = '';
                 boxesInput.value = 1;
@@ -194,67 +363,28 @@
             }
         });
 
-        function matchingLots(keyword) {
-            const query = keyword.trim().toLowerCase();
-            return allLots
-                .filter(lot => lot.name.toLowerCase().includes(query) || lot.barcode.toLowerCase().includes(query))
-                .sort((a, b) => new Date(b.receiveDate) - new Date(a.receiveDate));
-        }
-
-        function hideSearchResults() {
-            searchResults.classList.add('hidden');
-            searchInput.setAttribute('aria-expanded', 'false');
-        }
-
-        function renderSearchResults() {
-            const keyword = searchInput.value.trim();
-            searchResults.innerHTML = '';
-            if (!lotsLoaded || !keyword) {
-                hideSearchResults();
-                return;
-            }
-
-            const matches = matchingLots(keyword).slice(0, 10);
-            if (matches.length === 0) {
-                hideSearchResults();
-                return;
-            }
-
-            searchResults.innerHTML = matches.map(lot => `
-                <button type="button" role="option" data-search-barcode="${escapeHtml(lot.barcode)}"
-                    class="block w-full border-b border-slate-200 px-3 py-2 text-left last:border-b-0 hover:bg-slate-50">
-                    <span class="block font-medium text-slate-900">${escapeHtml(lot.name)}</span>
-                    <span class="block text-xs text-slate-500">Barcode: ${escapeHtml(lot.barcode)} · EXP: ${escapeHtml(lot.expiryDate)}</span>
-                </button>
-            `).join('');
-            searchResults.classList.remove('hidden');
-            searchInput.setAttribute('aria-expanded', 'true');
-
-            searchResults.querySelectorAll('[data-search-barcode]').forEach(button => {
-                button.addEventListener('click', () => {
-                    searchInput.value = button.dataset.searchBarcode;
-                    hideSearchResults();
-                    renderLotsTable();
-                    searchInput.focus();
-                });
-            });
-        }
-
         function renderLotsTable() {
-            const keyword = searchInput.value.trim().toLowerCase();
             const tbody = document.getElementById('lots-table-body');
             if (!lotsLoaded) return;
 
-            const lots = matchingLots(keyword);
+            const totalPages = lotsPagination ? lotsPagination.totalPages : 0;
 
             tbody.innerHTML = '';
-            if (lots.length === 0) {
-                tbody.innerHTML = '<tr><td colspan="6" class="py-8 text-center text-slate-400">ไม่พบข้อมูล Lot สินค้า</td></tr>';
+            if (allLots.length === 0) {
+                const message = includeArchivedLotsInput.checked
+                    ? expiredOnlyInput.checked
+                        ? 'ไม่พบ Lot ใน Archive ที่หมดอายุแล้ว'
+                        : 'ไม่พบ Lot ใน Archive'
+                    : expiredOnlyInput.checked
+                        ? 'ไม่พบ Lot ที่หมดอายุแล้ว'
+                        : 'ไม่พบข้อมูล Lot สินค้า';
+                tbody.innerHTML = `<tr><td colspan="6" class="py-8 text-center text-slate-400">${message}</td></tr>`;
                 clearAppError();
+                renderPagination('lots-pagination', 1, totalPages, () => {});
                 return;
             }
 
-            lots.forEach(lot => {
+            allLots.forEach(lot => {
                 const status = getExpiryStatus(lot.expiryDate);
                 const tr = document.createElement('tr');
                 tr.className = 'hover:bg-slate-50';
@@ -266,25 +396,61 @@
                     <td class="py-3 px-4 text-slate-600 whitespace-nowrap">${escapeHtml(lot.receiveDate)}</td>
                     <td class="py-3 px-4 whitespace-nowrap">
                         <div class="font-semibold text-slate-900">${escapeHtml(lot.expiryDate)}</div>
-                        <span class="inline-block mt-0.5 px-2 py-0.5 rounded text-[11px] font-medium ${status.badgeClass}">${escapeHtml(status.label)}</span>
+                        <span class="inline-block mt-0.5 px-2 py-0.5 rounded text-[11px] font-medium ${lot.isArchived ? 'bg-amber-100 text-amber-800' : status.badgeClass}">
+                            ${lot.isArchived ? 'Archive' : escapeHtml(status.label)}
+                        </span>
                     </td>
                     <td class="py-3 px-4 text-right text-slate-600 whitespace-nowrap">
                         ${lot.boxes} ลัง × ${lot.itemsPerBox} = <b>${lot.totalQty}</b>
                     </td>
                     <td class="py-3 px-4 text-right whitespace-nowrap">
-                        <div class="font-bold ${lot.remainingQty === 0 ? 'text-slate-400' : 'text-indigo-700'}">${lot.remainingQty} ชิ้น</div>
-                        <div class="text-xs text-slate-500">(${escapeHtml(formatBoxAndPieces(lot.remainingQty, lot.itemsPerBox))})</div>
+                        ${lot.isArchived
+                            ? `<span>${lot.remainingQty.toLocaleString()} ชิ้น</span>`
+                            : `<div class="flex items-center justify-end gap-2">
+                                   <input type="number" min="0" max="${lot.totalQty}" step="1" value="${lot.remainingQty}"
+                                       data-lot-remaining="${lot.id}" aria-label="ยอดคงเหลือ Lot ${lot.id}"
+                                       class="rounded border border-slate-300 px-2 py-1 text-right">
+                                   <span class="text-xs text-slate-500">ชิ้น</span>
+                               </div>
+                               <div class="mt-1 text-xs text-slate-500">(${escapeHtml(formatBoxAndPieces(lot.remainingQty, lot.itemsPerBox))})</div>`}
                     </td>
                     <td class="py-3 px-4 text-center">
-                        <button data-delete-lot="${lot.id}" class="text-xs text-red-600 hover:underline">ลบ</button>
+                        ${lot.isArchived
+                            ? `<button data-restore-lot="${lot.id}" class="text-xs font-medium text-emerald-700 hover:underline">กู้คืน Lot</button>`
+                            : `<div class="flex flex-col items-center gap-2">
+                                   <button data-save-lot="${lot.id}" class="text-xs font-medium text-indigo-600 hover:underline">บันทึกยอด</button>
+                                   <button data-delete-lot="${lot.id}" class="text-xs text-red-600 hover:underline">เก็บใน Archive</button>
+                               </div>`}
                     </td>
                 `;
                 tbody.appendChild(tr);
             });
 
+            tbody.querySelectorAll('[data-save-lot]').forEach(button => {
+                button.addEventListener('click', async () => {
+                    const lotId = button.dataset.saveLot;
+                    const input = tbody.querySelector(`[data-lot-remaining="${lotId}"]`);
+                    const remainingQty = Number(input.value);
+                    if (!Number.isSafeInteger(remainingQty) || remainingQty < 0 || remainingQty > Number(input.max)) {
+                        showAppError(`จำนวนคงเหลือ Lot ต้องอยู่ระหว่าง 0 ถึง ${input.max}`);
+                        return;
+                    }
+
+                    button.disabled = true;
+                    try {
+                        await InventoryAPI.updateLotRemainingQty(lotId, remainingQty);
+                        clearAppError();
+                        await loadLots();
+                    } catch (error) {
+                        showAppError(error.message);
+                        button.disabled = false;
+                    }
+                });
+            });
+
             tbody.querySelectorAll('[data-delete-lot]').forEach(button => {
                 button.addEventListener('click', async () => {
-                    if (!confirm('ยืนยันการลบข้อมูล Lot นี้?')) return;
+                    if (!confirm('เก็บ Lot นี้ไว้ใน Archive โดยยังรักษาประวัติ Stock Movement หรือไม่?')) return;
                     button.disabled = true;
                     try {
                         await InventoryAPI.deleteLot(button.dataset.deleteLot);
@@ -296,47 +462,83 @@
                     }
                 });
             });
+            tbody.querySelectorAll('[data-restore-lot]').forEach(button => {
+                button.addEventListener('click', async () => {
+                    if (!confirm('กู้คืน Lot นี้กลับมาใช้งานหรือไม่?')) return;
+                    button.disabled = true;
+                    try {
+                        await InventoryAPI.restoreLot(button.dataset.restoreLot);
+                        clearAppError();
+                        await loadLots();
+                    } catch (error) {
+                        showAppError(error.message);
+                        button.disabled = false;
+                    }
+                });
+            });
             clearAppError();
+            renderPagination('lots-pagination', lotsPage, totalPages, page => {
+                lotsPage = page;
+                loadLots();
+            });
         }
 
         async function loadLots() {
             const tbody = document.getElementById('lots-table-body');
+            const sequence = ++lotsRequestSequence;
             lotsLoaded = false;
             try {
-                allLots = await InventoryAPI.getLots();
+                const search = searchInput.value.trim();
+                const expiredOnly = expiredOnlyInput.checked;
+                const archivedOnly = includeArchivedLotsInput.checked;
+                const result = search
+                    ? await InventoryAPI.searchLots(search, lotsPage, LOTS_PAGE_SIZE, expiredOnly, archivedOnly)
+                    : await InventoryAPI.getLots(lotsPage, LOTS_PAGE_SIZE, expiredOnly, archivedOnly);
+                if (sequence !== lotsRequestSequence) return;
+                if (result.pagination.totalPages > 0 && lotsPage > result.pagination.totalPages) {
+                    lotsPage = result.pagination.totalPages;
+                    return loadLots();
+                }
+
+                allLots = result.items;
+                lotsPagination = result.pagination;
+                lotsPage = lotsPagination.page;
                 lotsLoaded = true;
                 renderLotsTable();
-                renderSearchResults();
             } catch (error) {
+                if (sequence !== lotsRequestSequence) return;
                 showAppError(error.message);
                 tbody.innerHTML = '<tr><td colspan="6" class="py-8 text-center text-red-600">โหลดข้อมูลไม่สำเร็จ</td></tr>';
+                renderPagination('lots-pagination', 1, 0, () => {});
             }
         }
 
         searchInput.addEventListener('input', () => {
-            renderLotsTable();
-            renderSearchResults();
+            lotsPage = 1;
+            lotsRequestSequence += 1;
+            window.clearTimeout(lotsSearchTimer);
+            lotsSearchTimer = window.setTimeout(loadLots, 250);
         });
-        searchInput.addEventListener('keydown', event => {
-            if (event.key === 'Escape') {
-                hideSearchResults();
-                return;
-            }
-
-            if (event.key === 'ArrowDown' || event.key === 'Enter') {
-                const firstResult = searchResults.querySelector('[data-search-barcode]');
-                if (!firstResult) return;
-                event.preventDefault();
-                if (event.key === 'ArrowDown') firstResult.focus();
-                else firstResult.click();
-            }
+        expiredOnlyInput.addEventListener('change', () => {
+            lotsPage = 1;
+            lotsRequestSequence += 1;
+            window.clearTimeout(lotsSearchTimer);
+            loadLots();
         });
+        includeArchivedLotsInput.addEventListener('change', () => {
+            lotsPage = 1;
+            lotsRequestSequence += 1;
+            window.clearTimeout(lotsSearchTimer);
+            loadLots();
+        });
+        if (initialBarcode) scheduleBarcodeLookup(0);
         document.addEventListener('click', event => {
-            if (!searchResults.contains(event.target) && event.target !== searchInput) {
-                hideSearchResults();
+            if (!productNameResults.contains(event.target) && event.target !== nameInput) {
+                hideProductNameResults();
             }
         });
         document.addEventListener('DOMContentLoaded', loadLots);
     </script>
+    <script src="/asset/js/navigation.js"></script>
 </body>
 </html>
