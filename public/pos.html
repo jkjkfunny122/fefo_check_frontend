@@ -98,13 +98,17 @@
         let checkoutInProgress = false;
         const PRODUCT_PAGE_SIZE = 10;
         let productPage = 1;
+        let productPagination = null;
         const barcodeInput = document.getElementById('scan-barcode');
         const productSearchResults = document.getElementById('product-search-results');
 
         async function renderProducts() {
             const grid = document.getElementById('product-grid');
             try {
-                sellableProducts = await InventoryAPI.getSellableProducts();
+                const result = await InventoryAPI.getSellableProducts(productPage, PRODUCT_PAGE_SIZE);
+                sellableProducts = result.items;
+                productPagination = result.pagination;
+                productPage = productPagination.page;
                 renderProductSearchResults();
                 renderProductGrid();
                 clearAppError();
@@ -117,12 +121,9 @@
 
         function renderProductGrid() {
             const grid = document.getElementById('product-grid');
-            const totalPages = Math.ceil(sellableProducts.length / PRODUCT_PAGE_SIZE);
+            const totalPages = productPagination ? productPagination.totalPages : 0;
             productPage = Math.min(productPage, Math.max(totalPages, 1));
-            const pageProducts = sellableProducts.slice(
-                (productPage - 1) * PRODUCT_PAGE_SIZE,
-                productPage * PRODUCT_PAGE_SIZE,
-            );
+            const pageProducts = sellableProducts;
 
             if (pageProducts.length === 0) {
                 grid.innerHTML = '<p class="col-span-2 text-center text-slate-400 py-6">ไม่มีสินค้าพร้อมขายในสต็อก</p>';
@@ -151,7 +152,7 @@
 
             renderPagination('product-pagination', productPage, totalPages, page => {
                 productPage = page;
-                renderProductGrid();
+                renderProducts();
             });
         }
 

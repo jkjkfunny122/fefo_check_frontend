@@ -50,6 +50,23 @@ function getSearchPagination(query) {
     return { search, pattern, page, limit, offset };
 }
 
+function getPagination(query) {
+    const rawPage = query.page === undefined ? '1' : query.page;
+    const rawLimit = query.limit === undefined ? String(MAX_SEARCH_PAGE_SIZE) : query.limit;
+    if (typeof rawPage !== 'string' || typeof rawLimit !== 'string') {
+        throw new ApiError(400, 'page และ limit ต้องเป็นจำนวนเต็มบวก');
+    }
+
+    const page = requirePositiveInteger(rawPage, 'page');
+    const limit = Math.min(requirePositiveInteger(rawLimit, 'limit'), MAX_SEARCH_PAGE_SIZE);
+    const offset = (page - 1) * limit;
+    if (!Number.isSafeInteger(offset)) {
+        throw new ApiError(400, 'page เกินขอบเขตที่ระบบรองรับ');
+    }
+
+    return { page, limit, offset };
+}
+
 function toPagination(page, limit, total) {
     const totalPages = Math.ceil(total / limit);
     return {
@@ -102,14 +119,25 @@ router.get('/health', async (request, response) => {
 });
 
 router.get('/lots', async (request, response) => {
-    const [rows] = await getPool().execute(`
-        SELECT l.lot_id, p.barcode, p.product_name, l.receive_date, l.expiry_date,
-               l.boxes, l.items_per_box, l.received_qty, l.remaining_qty
-        FROM stock_lots AS l
-        INNER JOIN products AS p ON p.product_id = l.product_id
-        ORDER BY l.receive_date DESC, l.lot_id DESC
-    `);
-    response.json(rows.map(toLotDto));
+    const { page, limit, offset } = getPagination(request.query);
+    const pool = getPool();
+    const [[countRows], [rows]] = await Promise.all([
+        pool.execute('SELECT COUNT(*) AS total FROM stock_lots'),
+        pool.execute(`
+            SELECT l.lot_id, p.barcode, p.product_name, l.receive_date, l.expiry_date,
+                   l.boxes, l.items_per_box, l.received_qty, l.remaining_qty
+            FROM stock_lots AS l
+            INNER JOIN products AS p ON p.product_id = l.product_id
+            ORDER BY l.receive_date DESC, l.lot_id DESC
+            LIMIT ? OFFSET ?
+        `, [limit, offset]),
+    ]);
+
+    const total = toSafeNumber(countRows[0].total, 'total');
+    response.json({
+        items: rows.map(toLotDto),
+        pagination: toPagination(page, limit, total),
+    });
 });
 
 router.get('/lots/search', async (request, response) => {
@@ -287,24 +315,42 @@ router.delete('/lots/:lotId', async (request, response) => {
 });
 
 router.get('/sellable-products', async (request, response) => {
-    const [rows] = await getPool().execute(`
-        SELECT p.barcode, p.product_name, SUM(l.remaining_qty) AS available_qty,
-               MIN(l.expiry_date) AS nearest_expiry
-        FROM products AS p
-        INNER JOIN stock_lots AS l ON l.product_id = p.product_id
-        WHERE p.is_active = TRUE
-          AND l.remaining_qty > 0
-          AND l.expiry_date >= CURRENT_DATE
-        GROUP BY p.product_id, p.barcode, p.product_name
-        ORDER BY p.product_name, p.barcode
-    `);
+    const { page, limit, offset } = getPagination(request.query);
+    const pool = getPool();
+    const sellableCondition = `
+        p.is_active = TRUE
+        AND l.remaining_qty > 0
+        AND l.expiry_date >= CURRENT_DATE
+    `;
+    const [[countRows], [rows]] = await Promise.all([
+        pool.execute(`
+            SELECT COUNT(DISTINCT p.product_id) AS total
+            FROM products AS p
+            INNER JOIN stock_lots AS l ON l.product_id = p.product_id
+            WHERE ${sellableCondition}
+        `),
+        pool.execute(`
+            SELECT p.barcode, p.product_name, SUM(l.remaining_qty) AS available_qty,
+                   MIN(l.expiry_date) AS nearest_expiry
+            FROM products AS p
+            INNER JOIN stock_lots AS l ON l.product_id = p.product_id
+            WHERE ${sellableCondition}
+            GROUP BY p.product_id, p.barcode, p.product_name
+            ORDER BY p.product_name, p.barcode
+            LIMIT ? OFFSET ?
+        `, [limit, offset]),
+    ]);
 
-    response.json(rows.map((row) => ({
-        barcode: row.barcode,
-        name: row.product_name,
-        availableQty: toSafeNumber(row.available_qty, 'available_qty'),
-        nearestExpiry: row.nearest_expiry,
-    })));
+    const total = toSafeNumber(countRows[0].total, 'total');
+    response.json({
+        items: rows.map((row) => ({
+            barcode: row.barcode,
+            name: row.product_name,
+            availableQty: toSafeNumber(row.available_qty, 'available_qty'),
+            nearestExpiry: row.nearest_expiry,
+        })),
+        pagination: toPagination(page, limit, total),
+    });
 });
 
 router.get('/sellable-products/search', async (request, response) => {
@@ -351,25 +397,34 @@ router.get('/sellable-products/search', async (request, response) => {
 });
 
 router.get('/logs', async (request, response) => {
-    const [rows] = await getPool().execute(`
-        SELECT so.external_order_id AS order_id, so.source,
-               DATE_FORMAT(so.created_at, '%Y-%m-%d %H:%i:%s') AS timestamp,
-               soi.product_name_snapshot AS product_name,
-               l.expiry_date, -sm.quantity_change AS deducted_qty,
-               l.remaining_qty AS remaining_in_lot
-        FROM (
-            SELECT sales_order_id, external_order_id, source, created_at
+    const { page, limit, offset } = getPagination(request.query);
+    const pool = getPool();
+    const [[countRows], [rows]] = await Promise.all([
+        pool.execute(`
+            SELECT COUNT(*) AS total
             FROM sales_orders
             WHERE status = 'COMPLETED'
-            ORDER BY created_at DESC, sales_order_id DESC
-            LIMIT 8
-        ) AS so
-        INNER JOIN sales_order_items AS soi ON soi.sales_order_id = so.sales_order_id
-        INNER JOIN stock_movements AS sm ON sm.sales_order_item_id = soi.sales_order_item_id
-        INNER JOIN stock_lots AS l ON l.lot_id = sm.lot_id
-        WHERE sm.movement_type = 'SALE'
-        ORDER BY so.created_at DESC, sm.stock_movement_id
-    `);
+        `),
+        pool.execute(`
+            SELECT so.external_order_id AS order_id, so.source,
+                   DATE_FORMAT(so.created_at, '%Y-%m-%d %H:%i:%s') AS timestamp,
+                   soi.product_name_snapshot AS product_name,
+                   l.expiry_date, -sm.quantity_change AS deducted_qty,
+                   l.remaining_qty AS remaining_in_lot
+            FROM (
+                SELECT sales_order_id, external_order_id, source, created_at
+                FROM sales_orders
+                WHERE status = 'COMPLETED'
+                ORDER BY created_at DESC, sales_order_id DESC
+                LIMIT ? OFFSET ?
+            ) AS so
+            INNER JOIN sales_order_items AS soi ON soi.sales_order_id = so.sales_order_id
+            INNER JOIN stock_movements AS sm ON sm.sales_order_item_id = soi.sales_order_item_id
+            INNER JOIN stock_lots AS l ON l.lot_id = sm.lot_id
+            WHERE sm.movement_type = 'SALE'
+            ORDER BY so.created_at DESC, sm.stock_movement_id
+        `, [limit, offset]),
+    ]);
 
     const orders = new Map();
     for (const row of rows) {
@@ -389,7 +444,11 @@ router.get('/logs', async (request, response) => {
         });
     }
 
-    response.json(Array.from(orders.values()));
+    const total = toSafeNumber(countRows[0].total, 'total');
+    response.json({
+        items: Array.from(orders.values()),
+        pagination: toPagination(page, limit, total),
+    });
 });
 
 router.post('/sales', async (request, response) => {

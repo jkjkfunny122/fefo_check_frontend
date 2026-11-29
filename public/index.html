@@ -108,15 +108,12 @@
         const ALERT_PAGE_SIZE = 10;
         let alertLots = [];
         let alertPage = 1;
+        let alertPagination = null;
 
         function renderAlertTable() {
             const tbody = document.getElementById('alert-table-body');
-            const totalPages = Math.ceil(alertLots.length / ALERT_PAGE_SIZE);
-            alertPage = Math.min(alertPage, Math.max(totalPages, 1));
-            const pageLots = alertLots.slice(
-                (alertPage - 1) * ALERT_PAGE_SIZE,
-                alertPage * ALERT_PAGE_SIZE,
-            );
+            const totalPages = alertPagination ? alertPagination.totalPages : 0;
+            const pageLots = alertLots;
 
             tbody.innerHTML = '';
             if (pageLots.length === 0) {
@@ -143,7 +140,7 @@
 
             renderPagination('alert-pagination', alertPage, totalPages, page => {
                 alertPage = page;
-                renderAlertTable();
+                renderDashboard();
             });
         }
 
@@ -151,9 +148,12 @@
             const logsContainer = document.getElementById('recent-logs');
 
             try {
-                alertLots = (await InventoryAPI.getLots())
+                const lotsResult = await InventoryAPI.getLots(alertPage, ALERT_PAGE_SIZE);
+                alertLots = lotsResult.items
                     .filter(lot => lot.remainingQty > 0)
                     .sort((a, b) => new Date(a.expiryDate) - new Date(b.expiryDate));
+                alertPagination = lotsResult.pagination;
+                alertPage = alertPagination.page;
 
                 let sellableQty = 0;
                 let nearExpiryCount = 0;
@@ -174,7 +174,8 @@
                 document.getElementById('stat-expired').textContent = expiredCount;
                 renderAlertTable();
 
-                const logs = await InventoryAPI.getLogs();
+                const logsResult = await InventoryAPI.getLogs(1, 10);
+                const logs = logsResult.items;
                 if (logs.length === 0) {
                     logsContainer.innerHTML = '<p class="text-slate-400 text-center py-4">ยังไม่มีประวัติการตัดสต็อก</p>';
                 } else {

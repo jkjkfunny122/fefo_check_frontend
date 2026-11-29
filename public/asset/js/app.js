@@ -140,9 +140,18 @@ function renderPagination(containerId, currentPage, totalPages, onPageChange) {
 }
 
 window.InventoryAPI = {
-    getLots: () => requestApi('/api/lots'),
-    getLogs: () => requestApi('/api/logs'),
-    getSellableProducts: () => requestApi('/api/sellable-products'),
+    getLots: (page = 1, limit = 10) => requestApi(
+        `/api/lots?page=${encodeURIComponent(page)}&limit=${encodeURIComponent(limit)}`,
+    ),
+    getLogs: (page = 1, limit = 10) => requestApi(
+        `/api/logs?page=${encodeURIComponent(page)}&limit=${encodeURIComponent(limit)}`,
+    ),
+    getSellableProducts: (page = 1, limit = 10) => requestApi(
+        `/api/sellable-products?page=${encodeURIComponent(page)}&limit=${encodeURIComponent(limit)}`,
+    ),
+    searchLots: (search, page = 1, limit = 10) => requestApi(
+        `/api/lots/search?search=${encodeURIComponent(search)}&page=${encodeURIComponent(page)}&limit=${encodeURIComponent(limit)}`,
+    ),
     lookupProduct: (barcode) => requestApi(`/api/products/lookup/${encodeURIComponent(barcode)}`),
     searchProducts: (search, page = 1, limit = 10) => requestApi(
         `/api/products/search?search=${encodeURIComponent(search)}&page=${encodeURIComponent(page)}&limit=${encodeURIComponent(limit)}`,
