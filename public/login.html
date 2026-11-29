@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>เข้าสู่ระบบ - StockLot FEFO</title>
+    <link href="/asset/css/output.css" rel="stylesheet">
+</head>
+<body class="min-h-screen bg-slate-50 text-slate-800">
+    <main class="mx-auto flex min-h-screen max-w-md items-center px-4 py-10">
+        <section class="w-full rounded-2xl border border-slate-200 bg-white p-8 shadow-sm">
+            <div class="mb-8 text-center">
+                <span class="inline-block rounded-lg bg-indigo-600 px-3 py-1.5 text-sm font-bold text-white">FEFO</span>
+                <h1 class="mt-4 text-2xl font-bold text-slate-900">เข้าสู่ระบบ</h1>
+                <p class="mt-2 text-sm text-slate-500">ระบบจัดการ Lot และวันหมดอายุ</p>
+            </div>
+
+            <form id="login-form" class="space-y-5">
+                <div>
+                    <label for="username" class="mb-1 block text-sm font-medium text-slate-700">ชื่อผู้ใช้</label>
+                    <input id="username" name="username" type="text" required maxlength="64" autocomplete="username"
+                        class="w-full rounded-lg border border-slate-300 px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                </div>
+                <div>
+                    <label for="password" class="mb-1 block text-sm font-medium text-slate-700">รหัสผ่าน</label>
+                    <input id="password" name="password" type="password" required autocomplete="current-password"
+                        class="w-full rounded-lg border border-slate-300 px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                </div>
+                <p id="login-error" role="alert" class="hidden rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700"></p>
+                <button id="login-submit" type="submit"
+                    class="w-full rounded-lg bg-indigo-600 px-4 py-2.5 font-semibold text-white transition hover:bg-indigo-700 disabled:cursor-not-allowed disabled:opacity-60">
+                    เข้าสู่ระบบ
+                </button>
+            </form>
+        </section>
+    </main>
+
+    <script src="/asset/js/app.js"></script>
+    <script>
+        const roleHomePages = {
+            cashier: '/pos.html',
+            stocker: '/index.html',
+            admin: '/index.html',
+        };
+        const loginForm = document.getElementById('login-form');
+        const loginError = document.getElementById('login-error');
+        const loginSubmit = document.getElementById('login-submit');
+
+        function enterRoleHome(user) {
+            window.location.replace(roleHomePages[user.role] || '/login.html');
+        }
+
+        document.addEventListener('DOMContentLoaded', async () => {
+            try {
+                const response = await fetch('/api/auth/me');
+                if (response.status === 401) return;
+                if (!response.ok) throw new Error(`ไม่สามารถตรวจสอบผู้ใช้ได้ (${response.status})`);
+                const result = await response.json();
+                enterRoleHome(result.user);
+            } catch (error) {
+                loginError.textContent = error.message;
+                loginError.classList.remove('hidden');
+            }
+        });
+
+        loginForm.addEventListener('submit', async event => {
+            event.preventDefault();
+            loginSubmit.disabled = true;
+            loginError.classList.add('hidden');
+
+            try {
+                const result = await InventoryAPI.login({
+                    username: document.getElementById('username').value,
+                    password: document.getElementById('password').value,
+                });
+                enterRoleHome(result.user);
+            } catch (error) {
+                loginError.textContent = error.message;
+                loginError.classList.remove('hidden');
+            } finally {
+                loginSubmit.disabled = false;
+            }
+        });
+    </script>
+</body>
+</html>

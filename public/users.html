@@ -1,0 +1,240 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>จัดการผู้ใช้ - StockLot FEFO</title>
+    <script src="/asset/js/theme.js"></script>
+    <link href="/asset/css/output.css" rel="stylesheet">
+</head>
+<body class="min-h-screen bg-slate-50 text-slate-800">
+    <nav class="sticky top-0 z-10 border-b border-slate-200 bg-white">
+        <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+            <div class="flex min-h-16 flex-wrap items-center justify-between py-2">
+                <div class="flex min-w-0 flex-1 items-center gap-2">
+                    <span class="rounded-lg bg-indigo-600 px-2.5 py-1 text-sm font-bold text-white">FEFO</span>
+                    <span class="max-w-[12rem] truncate text-sm font-bold text-slate-900 sm:max-w-none sm:text-lg">ระบบจัดการ Lot & วันหมดอายุ</span>
+                </div>
+                <button id="mobile-menu-toggle" type="button" aria-controls="primary-navigation" aria-expanded="false"
+                    aria-label="เปิดเมนูนำทาง" data-mobile-menu-toggle
+                    class="inline-flex h-10 w-10 items-center justify-center rounded-lg border border-slate-300 text-slate-600 hover:bg-slate-100 focus:outline-none focus:ring-2 focus:ring-indigo-500 md:hidden">
+                    <span data-mobile-menu-icon aria-hidden="true">☰</span>
+                </button>
+                <div id="primary-navigation"
+                    class="hidden w-full flex-col gap-1 pt-2 text-sm font-medium md:flex md:w-auto md:flex-row md:items-center md:gap-1 md:pt-0">
+                    <a href="index.html" class="rounded-lg px-3 py-2 text-slate-600 hover:bg-slate-100">ภาพรวม & แจ้งเตือน</a>
+                    <a href="products.html" class="rounded-lg px-3 py-2 text-slate-600 hover:bg-slate-100">จัดการสินค้า</a>
+                    <a href="receive.html" class="rounded-lg px-3 py-2 text-slate-600 hover:bg-slate-100">จัดการ Lot สินค้า</a>
+                    <a href="sales.html" class="rounded-lg px-3 py-2 text-slate-600 hover:bg-slate-100">รายการขาย</a>
+                    <a href="stock-movements.html" class="rounded-lg px-3 py-2 text-slate-600 hover:bg-slate-100">Stock Movement</a>
+                    <a href="pos.html" class="rounded-lg px-3 py-2 text-slate-600 hover:bg-slate-100">จำลองการขาย (POS)</a>
+                    <button id="theme-toggle" type="button" aria-label="เปลี่ยนเป็นโหมดมืด" aria-pressed="false"
+                        class="inline-flex h-10 w-10 self-start items-center justify-center rounded-lg border border-slate-300 text-slate-600 hover:bg-slate-100 focus:outline-none focus:ring-2 focus:ring-indigo-500 md:self-auto">
+                        <span data-theme-icon aria-hidden="true">☾</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <main class="mx-auto w-full max-w-7xl flex-1 px-4 py-8 sm:px-6 lg:px-8">
+        <header class="mb-6">
+            <h1 class="text-2xl font-bold text-slate-900">จัดการผู้ใช้</h1>
+            <p class="mt-1 text-sm text-slate-500">เพิ่มบัญชี กำหนด Role และเปลี่ยนรหัสผ่านให้ผู้ใช้</p>
+        </header>
+
+        <section class="mb-8 rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
+            <h2 class="mb-4 text-lg font-bold text-slate-900">เพิ่มผู้ใช้</h2>
+            <form id="user-form" class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-5">
+                <div>
+                    <label for="new-username" class="mb-1 block text-sm font-medium text-slate-700">ชื่อผู้ใช้</label>
+                    <input id="new-username" type="text" required minlength="3" maxlength="64" autocomplete="off"
+                        pattern="[A-Za-z0-9._-]{3,64}"
+                        class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                </div>
+                <div>
+                    <label for="new-display-name" class="mb-1 block text-sm font-medium text-slate-700">ชื่อที่แสดง</label>
+                    <input id="new-display-name" type="text" required maxlength="100"
+                        class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                </div>
+                <div>
+                    <label for="new-password" class="mb-1 block text-sm font-medium text-slate-700">รหัสผ่าน (อย่างน้อย 12 ตัว)</label>
+                    <input id="new-password" type="password" required minlength="12" autocomplete="new-password"
+                        class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                </div>
+                <div>
+                    <label for="new-role" class="mb-1 block text-sm font-medium text-slate-700">Role</label>
+                    <select id="new-role" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                        <option value="cashier">Cashier</option>
+                        <option value="stocker">Stocker</option>
+                        <option value="admin">Admin</option>
+                    </select>
+                </div>
+                <div class="flex items-end">
+                    <button id="create-user-button" type="submit"
+                        class="w-full rounded-lg bg-indigo-600 px-4 py-2 text-sm font-semibold text-white hover:bg-indigo-700 disabled:opacity-60">
+                        เพิ่มผู้ใช้
+                    </button>
+                </div>
+            </form>
+        </section>
+
+        <section class="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
+            <div class="border-b border-slate-200 px-6 py-4">
+                <h2 class="font-bold text-slate-900">บัญชีผู้ใช้</h2>
+                <p class="mt-1 text-xs text-slate-500">การปิดใช้งานจะยุติ session ของบัญชีนั้น โดยไม่ลบประวัติผู้ทำรายการ</p>
+            </div>
+            <div class="overflow-x-auto">
+                <table class="w-full border-collapse text-left">
+                    <thead>
+                        <tr class="border-b border-slate-200 bg-slate-50 text-xs font-semibold uppercase text-slate-600">
+                            <th class="px-4 py-3">ชื่อผู้ใช้</th>
+                            <th class="px-4 py-3">ชื่อที่แสดง</th>
+                            <th class="px-4 py-3">Role</th>
+                            <th class="px-4 py-3">ตั้งรหัสผ่านใหม่</th>
+                            <th class="px-4 py-3 text-center">สถานะ</th>
+                            <th class="px-4 py-3 text-center">จัดการ</th>
+                        </tr>
+                    </thead>
+                    <tbody id="users-table-body" class="divide-y divide-slate-200 text-sm"></tbody>
+                </table>
+            </div>
+        </section>
+    </main>
+
+    <script src="/asset/js/app.js"></script>
+    <script>
+        const userForm = document.getElementById('user-form');
+        const usersTableBody = document.getElementById('users-table-body');
+        let users = [];
+        let currentUserId = null;
+        const roleOptions = [
+            { value: 'cashier', label: 'Cashier' },
+            { value: 'stocker', label: 'Stocker' },
+            { value: 'admin', label: 'Admin' },
+        ];
+
+        function renderUsers() {
+            if (users.length === 0) {
+                usersTableBody.innerHTML = '<tr><td colspan="6" class="py-8 text-center text-slate-400">ยังไม่มีผู้ใช้</td></tr>';
+                return;
+            }
+
+            usersTableBody.innerHTML = users.map(user => `
+                <tr class="align-top hover:bg-slate-50">
+                    <td class="whitespace-nowrap px-4 py-3 font-mono text-xs">${escapeHtml(user.username)}</td>
+                    <td class="px-4 py-3">
+                        <input type="text" maxlength="100" value="${escapeHtml(user.displayName)}"
+                            data-user-name="${user.id}" aria-label="ชื่อที่แสดง ${escapeHtml(user.username)}"
+                            class="w-40 rounded border border-slate-300 px-2 py-1">
+                    </td>
+                    <td class="px-4 py-3">
+                        <select data-user-role="${user.id}" aria-label="Role ${escapeHtml(user.username)}"
+                            class="rounded border border-slate-300 px-2 py-1">
+                            ${roleOptions.map(option => `<option value="${option.value}" ${user.role === option.value ? 'selected' : ''}>${option.label}</option>`).join('')}
+                        </select>
+                    </td>
+                    <td class="px-4 py-3">
+                        <input type="password" minlength="12" autocomplete="new-password"
+                            data-user-password="${user.id}" aria-label="รหัสผ่านใหม่ ${escapeHtml(user.username)}"
+                            placeholder="เว้นว่างเพื่อไม่เปลี่ยน"
+                            class="w-48 rounded border border-slate-300 px-2 py-1">
+                    </td>
+                    <td class="px-4 py-3 text-center">
+                        <span class="rounded-full px-2 py-1 text-xs ${user.isActive ? 'bg-emerald-100 text-emerald-700' : 'bg-slate-100 text-slate-500'}">
+                            ${user.isActive ? 'ใช้งาน' : 'ปิดใช้งาน'}
+                        </span>
+                    </td>
+                    <td class="whitespace-nowrap px-4 py-3 text-center">
+                        <button type="button" data-save-user="${user.id}"
+                            class="mr-2 text-xs font-medium text-indigo-600 hover:underline">บันทึก</button>
+                        <button type="button" data-toggle-user="${user.id}" ${user.id === currentUserId ? 'disabled title="ปิดใช้งานบัญชีตัวเองไม่ได้"' : ''}
+                            class="text-xs ${user.isActive ? 'text-red-600' : 'text-emerald-700'} hover:underline disabled:cursor-not-allowed disabled:opacity-40">
+                            ${user.isActive ? 'ปิดใช้งาน' : 'เปิดใช้งาน'}
+                        </button>
+                    </td>
+                </tr>
+            `).join('');
+
+            usersTableBody.querySelectorAll('[data-save-user]').forEach(button => {
+                button.addEventListener('click', async () => {
+                    const id = button.dataset.saveUser;
+                    const password = usersTableBody.querySelector(`[data-user-password="${id}"]`).value;
+                    const update = {
+                        displayName: usersTableBody.querySelector(`[data-user-name="${id}"]`).value,
+                        role: usersTableBody.querySelector(`[data-user-role="${id}"]`).value,
+                    };
+                    if (password) update.password = password;
+
+                    button.disabled = true;
+                    try {
+                        await InventoryAPI.updateUser(id, update);
+                        clearAppError();
+                        await loadUsers();
+                    } catch (error) {
+                        showAppError(error.message);
+                        button.disabled = false;
+                    }
+                });
+            });
+
+            usersTableBody.querySelectorAll('[data-toggle-user]').forEach(button => {
+                button.addEventListener('click', async () => {
+                    const user = users.find(item => String(item.id) === button.dataset.toggleUser);
+                    if (!user || !confirm(`${user.isActive ? 'ปิดใช้งาน' : 'เปิดใช้งาน'}บัญชี ${user.username} หรือไม่?`)) return;
+
+                    button.disabled = true;
+                    try {
+                        await InventoryAPI.updateUser(user.id, { isActive: !user.isActive });
+                        clearAppError();
+                        await loadUsers();
+                    } catch (error) {
+                        showAppError(error.message);
+                        button.disabled = false;
+                    }
+                });
+            });
+        }
+
+        async function loadUsers() {
+            try {
+                const [userResult, currentResult] = await Promise.all([
+                    InventoryAPI.getUsers(),
+                    InventoryAPI.getCurrentUser(),
+                ]);
+                users = userResult.items;
+                currentUserId = currentResult.user.id;
+                renderUsers();
+                clearAppError();
+            } catch (error) {
+                showAppError(error.message);
+                usersTableBody.innerHTML = '<tr><td colspan="6" class="py-8 text-center text-red-600">โหลดบัญชีผู้ใช้ไม่สำเร็จ</td></tr>';
+            }
+        }
+
+        userForm.addEventListener('submit', async event => {
+            event.preventDefault();
+            const button = document.getElementById('create-user-button');
+            button.disabled = true;
+            try {
+                await InventoryAPI.createUser({
+                    username: document.getElementById('new-username').value,
+                    displayName: document.getElementById('new-display-name').value,
+                    password: document.getElementById('new-password').value,
+                    role: document.getElementById('new-role').value,
+                });
+                userForm.reset();
+                clearAppError();
+                await loadUsers();
+            } catch (error) {
+                showAppError(error.message);
+            } finally {
+                button.disabled = false;
+            }
+        });
+
+        document.addEventListener('DOMContentLoaded', loadUsers);
+    </script>
+    <script src="/asset/js/navigation.js"></script>
+</body>
+</html>

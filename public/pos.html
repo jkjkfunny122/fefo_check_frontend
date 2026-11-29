@@ -25,7 +25,10 @@
                 <div id="primary-navigation"
                     class="hidden w-full flex-col gap-1 pt-2 text-sm font-medium md:flex md:w-auto md:flex-row md:items-center md:gap-1 md:pt-0">
                     <a href="index.html" class="rounded-lg px-3 py-2 text-slate-600 hover:bg-slate-100">ภาพรวม & แจ้งเตือน</a>
-                    <a href="receive.html" class="rounded-lg px-3 py-2 text-slate-600 hover:bg-slate-100">รับเข้า Lot สินค้า</a>
+                    <a href="products.html" class="rounded-lg px-3 py-2 text-slate-600 hover:bg-slate-100">จัดการสินค้า</a>
+                    <a href="receive.html" class="rounded-lg px-3 py-2 text-slate-600 hover:bg-slate-100">จัดการ Lot สินค้า</a>
+                    <a href="sales.html" class="rounded-lg px-3 py-2 text-slate-600 hover:bg-slate-100">รายการขาย</a>
+                    <a href="stock-movements.html" class="rounded-lg px-3 py-2 text-slate-600 hover:bg-slate-100">Stock Movement</a>
                     <a href="pos.html" class="rounded-lg bg-indigo-50 px-3 py-2 text-indigo-700">จำลองการขาย (POS)</a>
                     <button id="theme-toggle" type="button" aria-label="เปลี่ยนเป็นโหมดมืด" aria-pressed="false"
                         class="inline-flex h-10 w-10 self-start items-center justify-center rounded-lg border border-slate-300 text-slate-600 hover:bg-slate-100 focus:outline-none focus:ring-2 focus:ring-indigo-500 md:self-auto">
@@ -43,12 +46,11 @@
             <!-- ฝั่งซ้าย: สแกนบาร์โค้ด & รายการสินค้าพร้อมขาย -->
             <div class="lg:col-span-2 space-y-6">
                 <div class="bg-white p-6 rounded-xl border border-slate-200 shadow-sm">
-                    <h2 class="text-lg font-bold text-slate-900 mb-3">สแกน Barcode เพื่อเพิ่มลงตะกร้าขาย</h2>
-                    <input type="text" id="scan-barcode" autocomplete="off" autofocus placeholder="ค้นหาชื่อสินค้า หรือยิงบาร์โค้ด..."
-                        role="combobox" aria-autocomplete="list" aria-controls="product-search-results" aria-expanded="false"
-                        class="w-full rounded-lg border border-slate-300 px-4 py-2.5 font-mono focus:outline-none focus:ring-2 focus:ring-indigo-500">
-                    <div id="product-search-results" role="listbox" aria-label="รายการสินค้าที่ค้นพบ"
-                        class="hidden mt-3 overflow-hidden rounded-lg border border-slate-200 divide-y divide-slate-200"></div>
+                    <h2 class="text-lg font-bold text-slate-900 mb-3">ค้นหาสินค้าด้วยชื่อหรือรหัสบาร์โค้ด</h2>
+                    <input type="search" id="scan-barcode" autocomplete="off" autofocus
+                        aria-label="ค้นหาสินค้าด้วยชื่อหรือรหัสบาร์โค้ด"
+                        placeholder="ค้นหาจากชื่อสินค้า หรือรหัสบาร์โค้ด..."
+                        class="w-full rounded-lg border border-slate-300 px-4 py-2.5 focus:outline-none focus:ring-2 focus:ring-indigo-500">
                 </div>
 
                 <div class="bg-white p-6 rounded-xl border border-slate-200 shadow-sm">
@@ -95,24 +97,35 @@
     <script>
         let cart = [];
         let sellableProducts = [];
+        const sellableProductsByBarcode = new Map();
         let checkoutInProgress = false;
         const PRODUCT_PAGE_SIZE = 10;
         let productPage = 1;
         let productPagination = null;
         const barcodeInput = document.getElementById('scan-barcode');
-        const productSearchResults = document.getElementById('product-search-results');
+        let productSearchTimer;
+        let productSearchSequence = 0;
 
-        async function renderProducts() {
+        async function renderProducts(query = barcodeInput.value.trim(), page = 1) {
             const grid = document.getElementById('product-grid');
+            const searchQuery = query.trim();
+            const sequence = ++productSearchSequence;
+            productPage = page;
+
             try {
-                const result = await InventoryAPI.getSellableProducts(productPage, PRODUCT_PAGE_SIZE);
+                const result = searchQuery
+                    ? await InventoryAPI.searchSellableProducts(searchQuery, productPage, PRODUCT_PAGE_SIZE)
+                    : await InventoryAPI.getSellableProducts(productPage, PRODUCT_PAGE_SIZE);
+                if (sequence !== productSearchSequence || searchQuery !== barcodeInput.value.trim()) return;
+
                 sellableProducts = result.items;
+                sellableProducts.forEach(product => sellableProductsByBarcode.set(product.barcode, product));
                 productPagination = result.pagination;
                 productPage = productPagination.page;
-                renderProductSearchResults();
                 renderProductGrid();
                 clearAppError();
             } catch (error) {
+                if (sequence !== productSearchSequence || searchQuery !== barcodeInput.value.trim()) return;
                 showAppError(error.message);
                 grid.textContent = 'โหลดรายการสินค้าพร้อมขายไม่สำเร็จ';
                 renderPagination('product-pagination', 1, 0, () => {});
@@ -126,7 +139,9 @@
             const pageProducts = sellableProducts;
 
             if (pageProducts.length === 0) {
-                grid.innerHTML = '<p class="col-span-2 text-center text-slate-400 py-6">ไม่มีสินค้าพร้อมขายในสต็อก</p>';
+                grid.innerHTML = barcodeInput.value.trim()
+                    ? '<p class="col-span-2 text-center text-slate-400 py-6">ไม่พบสินค้าที่พร้อมขายตรงกับคำค้นหา</p>'
+                    : '<p class="col-span-2 text-center text-slate-400 py-6">ไม่มีสินค้าพร้อมขายในสต็อก</p>';
             } else {
                 grid.innerHTML = pageProducts.map(product => `
                     <div class="border border-slate-200 rounded-lg p-4 hover:border-indigo-400 transition flex flex-col justify-between">
@@ -134,8 +149,7 @@
                             <div class="font-mono text-xs text-slate-400">${escapeHtml(product.barcode)}</div>
                             <div class="font-bold text-slate-900 mt-0.5">${escapeHtml(product.name)}</div>
                             <div class="text-xs text-slate-500 mt-2">
-                                พร้อมขาย: <span class="font-bold text-emerald-600">${product.availableQty} ชิ้น</span><br>
-                                Lot หมดอายุเร็วสุด: <span class="font-medium text-amber-700">${escapeHtml(product.nearestExpiry)}</span>
+                                ยอดรวม Barcode: <span class="font-bold text-emerald-600">${product.availableQty.toLocaleString()} ชิ้น</span>
                             </div>
                         </div>
                         <button data-add-barcode="${escapeHtml(product.barcode)}"
@@ -151,54 +165,12 @@
             }
 
             renderPagination('product-pagination', productPage, totalPages, page => {
-                productPage = page;
-                renderProducts();
-            });
-        }
-
-        function hideProductSearchResults() {
-            productSearchResults.classList.add('hidden');
-            barcodeInput.setAttribute('aria-expanded', 'false');
-        }
-
-        function renderProductSearchResults() {
-            const query = barcodeInput.value.trim().toLowerCase();
-            productSearchResults.innerHTML = '';
-            if (!query) {
-                hideProductSearchResults();
-                return;
-            }
-
-            const matches = sellableProducts
-                .filter(product => product.name.toLowerCase().includes(query) || product.barcode.toLowerCase().includes(query))
-                .slice(0, 10);
-            if (matches.length === 0) {
-                hideProductSearchResults();
-                return;
-            }
-
-            productSearchResults.innerHTML = matches.map(product => `
-                <button type="button" role="option" data-product-barcode="${escapeHtml(product.barcode)}"
-                    class="block w-full px-3 py-2 text-left hover:bg-slate-50">
-                    <span class="block font-medium text-slate-900">${escapeHtml(product.name)}</span>
-                    <span class="block text-xs text-slate-500">Barcode: ${escapeHtml(product.barcode)} · พร้อมขาย ${product.availableQty} ชิ้น</span>
-                </button>
-            `).join('');
-            productSearchResults.classList.remove('hidden');
-            barcodeInput.setAttribute('aria-expanded', 'true');
-
-            productSearchResults.querySelectorAll('[data-product-barcode]').forEach(button => {
-                button.addEventListener('click', () => {
-                    addToCart(button.dataset.productBarcode);
-                    barcodeInput.value = '';
-                    hideProductSearchResults();
-                    barcodeInput.focus();
-                });
+                renderProducts(barcodeInput.value.trim(), page);
             });
         }
 
         function addToCart(barcode) {
-            const product = sellableProducts.find(item => item.barcode === barcode);
+            const product = sellableProductsByBarcode.get(barcode);
             if (!product) {
                 showAppError('ไม่พบสินค้านี้ หรือสินค้าอาจหมดอายุ/หมดสต็อกแล้ว');
                 return;
@@ -221,7 +193,7 @@
         function updateCartQty(barcode, delta) {
             const item = cart.find(entry => entry.barcode === barcode);
             if (!item) return;
-            const product = sellableProducts.find(entry => entry.barcode === barcode);
+            const product = sellableProductsByBarcode.get(barcode);
             const newQty = item.qty + delta;
 
             if (newQty <= 0) {
@@ -294,7 +266,7 @@
                     <div class="p-3 bg-emerald-50 text-emerald-800 rounded-lg border border-emerald-200">
                         <div class="font-bold">✓ ${escapeHtml(result.message)} (${escapeHtml(result.order_id)})</div>
                         <ul class="mt-2 space-y-1 list-disc list-inside">
-                            ${result.deducted_lots.map(lot => `<li>${escapeHtml(lot.product_name)}: ตัดจาก Lot EXP <b>${escapeHtml(lot.expiry_date)}</b> (-${lot.deducted_qty} ชิ้น)</li>`).join('')}
+                            ${result.deducted_products.map(product => `<li>${escapeHtml(product.product_name)} (${escapeHtml(product.barcode)}): ขาย ${product.deducted_qty} ชิ้น · คงเหลือ ${product.remaining_qty} ชิ้น</li>`).join('')}
                         </ul>
                     </div>
                 `;
@@ -310,25 +282,11 @@
             }
         }
 
-        barcodeInput.addEventListener('input', renderProductSearchResults);
-        barcodeInput.addEventListener('keydown', event => {
-            if (event.key === 'Escape') {
-                hideProductSearchResults();
-                return;
-            }
-
-            if (event.key === 'ArrowDown' || event.key === 'Enter') {
-                const firstResult = productSearchResults.querySelector('[data-product-barcode]');
-                if (!firstResult) return;
-                event.preventDefault();
-                if (event.key === 'ArrowDown') firstResult.focus();
-                else firstResult.click();
-            }
-        });
-        document.addEventListener('click', event => {
-            if (!productSearchResults.contains(event.target) && event.target !== barcodeInput) {
-                hideProductSearchResults();
-            }
+        barcodeInput.addEventListener('input', () => {
+            window.clearTimeout(productSearchTimer);
+            productSearchTimer = window.setTimeout(() => {
+                renderProducts(barcodeInput.value.trim(), 1);
+            }, 200);
         });
         document.addEventListener('DOMContentLoaded', () => {
             renderCart();
