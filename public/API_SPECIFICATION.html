@@ -1,0 +1,500 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>API Specification - FEFO System</title>
+  <link href="https://fonts.googleapis.com/css2?family=Kanit:wght@100;300;400;500;600;700;800;900&display=swap" rel="stylesheet">
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+      font-family: "Kanit", "DM Sans", "Noto Sans Thai", sans-serif;
+    }
+
+    body {
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      min-height: 100vh;
+      padding: 20px;
+      line-height: 1.8;
+    }
+
+    .container {
+      max-width: 1000px;
+      margin: 0 auto;
+      background: white;
+      border-radius: 16px;
+      box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+      overflow: hidden;
+    }
+
+    header {
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      color: white;
+      padding: 40px;
+      text-align: center;
+    }
+
+    header h1 {
+      font-size: 36px;
+      margin-bottom: 10px;
+    }
+
+    header p {
+      font-size: 16px;
+      opacity: 0.9;
+    }
+
+    .content {
+      padding: 40px;
+      max-height: 70vh;
+      overflow-y: auto;
+    }
+
+    h2 {
+      color: #667eea;
+      font-size: 24px;
+      margin-top: 30px;
+      margin-bottom: 15px;
+      border-bottom: 2px solid #eee;
+      padding-bottom: 10px;
+    }
+
+    h3 {
+      color: #333;
+      font-size: 18px;
+      margin-top: 20px;
+      margin-bottom: 10px;
+    }
+
+    p {
+      color: #555;
+      font-size: 15px;
+      margin-bottom: 15px;
+    }
+
+    code {
+      background: #f5f7fb;
+      border-left: 4px solid #667eea;
+      padding: 10px 15px;
+      border-radius: 4px;
+      display: block;
+      margin: 15px 0;
+      font-family: 'Courier New', monospace;
+      font-size: 13px;
+      overflow-x: auto;
+      color: #333;
+    }
+
+    .endpoint {
+      background: #f8f9ff;
+      border-left: 4px solid #667eea;
+      padding: 15px;
+      border-radius: 6px;
+      margin: 15px 0;
+    }
+
+    .endpoint strong {
+      color: #667eea;
+      font-size: 15px;
+    }
+
+    .method {
+      display: inline-block;
+      padding: 4px 12px;
+      border-radius: 4px;
+      font-weight: 600;
+      font-size: 12px;
+      margin-right: 10px;
+    }
+
+    .method.get { background: #d1ecf1; color: #0c5460; }
+    .method.post { background: #d4edda; color: #155724; }
+    .method.put { background: #fff3cd; color: #856404; }
+    .method.delete { background: #f8d7da; color: #721c24; }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin: 20px 0;
+      font-size: 14px;
+    }
+
+    table th {
+      background: #f8f9ff;
+      color: #667eea;
+      padding: 12px;
+      text-align: left;
+      font-weight: 600;
+      border-bottom: 2px solid #667eea;
+    }
+
+    table td {
+      padding: 12px;
+      border-bottom: 1px solid #eee;
+      color: #555;
+    }
+
+    table tr:hover {
+      background: #f8f9ff;
+    }
+
+    ul {
+      margin-left: 20px;
+      margin-bottom: 15px;
+    }
+
+    li {
+      color: #555;
+      font-size: 15px;
+      margin-bottom: 8px;
+    }
+
+    .footer {
+      background: #f8f9ff;
+      border-top: 2px solid #eee;
+      padding: 20px 40px;
+      text-align: center;
+      color: #666;
+      font-size: 14px;
+    }
+
+    .back-link {
+      display: inline-block;
+      background: #667eea;
+      color: white;
+      padding: 10px 20px;
+      border-radius: 6px;
+      text-decoration: none;
+      margin-bottom: 20px;
+      font-weight: 600;
+      transition: all 0.3s ease;
+    }
+
+    .back-link:hover {
+      background: #764ba2;
+      transform: translateX(-5px);
+    }
+
+    .endpoint-group {
+      margin-bottom: 30px;
+    }
+
+    @media (max-width: 768px) {
+      .content {
+        padding: 20px;
+      }
+
+      header {
+        padding: 30px 20px;
+      }
+
+      header h1 {
+        font-size: 24px;
+      }
+
+      .method {
+        display: block;
+        margin-bottom: 5px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <h1>📡 API Specification</h1>
+      <p>FEFO System - 27 API Endpoints พร้อมใช้งาน</p>
+    </header>
+
+    <div class="content">
+      <a href="docs.html" class="back-link">← กลับไปที่ Documentation</a>
+
+      <p><strong>Base URL:</strong> <code style="display: inline; padding: 2px 8px; border-radius: 3px; border-left: 2px solid #667eea;">http://localhost:3000/api</code></p>
+
+      <!-- Products Section -->
+      <div class="endpoint-group">
+        <h2>🛍️ Products API (5 Endpoints)</h2>
+
+        <div class="endpoint">
+          <span class="method get">GET</span>
+          <strong>/products</strong>
+          <p>List all active products</p>
+        </div>
+
+        <div class="endpoint">
+          <span class="method post">POST</span>
+          <strong>/products</strong>
+          <p>Create new product</p>
+          <p><strong>Required Fields:</strong> product_code, product_name, unit_price</p>
+        </div>
+
+        <div class="endpoint">
+          <span class="method get">GET</span>
+          <strong>/products/:id</strong>
+          <p>Get single product by ID</p>
+        </div>
+
+        <div class="endpoint">
+          <span class="method put">PUT</span>
+          <strong>/products/:id</strong>
+          <p>Update product information</p>
+        </div>
+
+        <div class="endpoint">
+          <span class="method delete">DELETE</span>
+          <strong>/products/:id</strong>
+          <p>Soft delete product (sets is_active = false)</p>
+        </div>
+      </div>
+
+      <!-- Lots Section -->
+      <div class="endpoint-group">
+        <h2>📦 Lots API (7 Endpoints) - FEFO Sorted</h2>
+
+        <div class="endpoint">
+          <span class="method get">GET</span>
+          <strong>/lots</strong>
+          <p>List all lots ordered by expiry_date (FEFO order)</p>
+        </div>
+
+        <div class="endpoint">
+          <span class="method post">POST</span>
+          <strong>/lots</strong>
+          <p>Create new lot/batch</p>
+          <p><strong>Required:</strong> product_id, quantity, expiry_date, batch_number</p>
+        </div>
+
+        <div class="endpoint">
+          <span class="method get">GET</span>
+          <strong>/lots/:id</strong>
+          <p>Get single lot with product details</p>
+        </div>
+
+        <div class="endpoint">
+          <span class="method put">PUT</span>
+          <strong>/lots/:id</strong>
+          <p>Update lot information</p>
+        </div>
+
+        <div class="endpoint">
+          <span class="method delete">DELETE</span>
+          <strong>/lots/:id</strong>
+          <p>Soft delete lot</p>
+        </div>
+
+        <div class="endpoint">
+          <span class="method get">GET</span>
+          <strong>/lots/by-product/:productId</strong>
+          <p>Get all lots for a specific product (FEFO sorted)</p>
+        </div>
+
+        <div class="endpoint">
+          <span class="method get">GET</span>
+          <strong>/lots/expiring-soon</strong>
+          <p>Get lots expiring within 30 days</p>
+        </div>
+      </div>
+
+      <!-- Invoices Section -->
+      <div class="endpoint-group">
+        <h2>🧾 Invoices API (4 Endpoints) - Transactional</h2>
+
+        <div class="endpoint">
+          <span class="method get">GET</span>
+          <strong>/invoices</strong>
+          <p>List all invoices with items</p>
+        </div>
+
+        <div class="endpoint">
+          <span class="method post">POST</span>
+          <strong>/invoices</strong>
+          <p>Create new invoice (atomic transaction)</p>
+          <p><strong>Includes:</strong> invoice header + items + stock reduction</p>
+        </div>
+
+        <div class="endpoint">
+          <span class="method get">GET</span>
+          <strong>/invoices/:id</strong>
+          <p>Get invoice details with all items</p>
+        </div>
+
+        <div class="endpoint">
+          <span class="method put">PUT</span>
+          <strong>/invoices/:id</strong>
+          <p>Update invoice (if not finalized)</p>
+        </div>
+      </div>
+
+      <!-- Users Section -->
+      <div class="endpoint-group">
+        <h2>👥 Users API (5 Endpoints)</h2>
+
+        <div class="endpoint">
+          <span class="method get">GET</span>
+          <strong>/users</strong>
+          <p>List all users</p>
+        </div>
+
+        <div class="endpoint">
+          <span class="method post">POST</span>
+          <strong>/users</strong>
+          <p>Create new user</p>
+          <p><strong>Required:</strong> username, password, display_name, role</p>
+        </div>
+
+        <div class="endpoint">
+          <span class="method get">GET</span>
+          <strong>/users/:id</strong>
+          <p>Get user details</p>
+        </div>
+
+        <div class="endpoint">
+          <span class="method put">PUT</span>
+          <strong>/users/:id</strong>
+          <p>Update user information</p>
+        </div>
+
+        <div class="endpoint">
+          <span class="method delete">DELETE</span>
+          <strong>/users/:id</strong>
+          <p>Soft delete user</p>
+        </div>
+      </div>
+
+      <!-- Stock Movements Section -->
+      <div class="endpoint-group">
+        <h2>📊 Stock Movements API (5 Endpoints) - Audit Trail</h2>
+
+        <div class="endpoint">
+          <span class="method get">GET</span>
+          <strong>/stock-movements</strong>
+          <p>List all stock movements (audit trail)</p>
+        </div>
+
+        <div class="endpoint">
+          <span class="method post">POST</span>
+          <strong>/stock-movements</strong>
+          <p>Record stock movement</p>
+          <p><strong>Tracks:</strong> user, timestamp, quantity, reason</p>
+        </div>
+
+        <div class="endpoint">
+          <span class="method get">GET</span>
+          <strong>/stock-movements/:id</strong>
+          <p>Get single movement details</p>
+        </div>
+
+        <div class="endpoint">
+          <span class="method get">GET</span>
+          <strong>/stock-movements/lot/:lotId</strong>
+          <p>Get all movements for a lot</p>
+        </div>
+
+        <div class="endpoint">
+          <span class="method get">GET</span>
+          <strong>/stock-movements/product/:productId</strong>
+          <p>Get all movements for a product</p>
+        </div>
+      </div>
+
+      <!-- Write-offs Section -->
+      <div class="endpoint-group">
+        <h2>🗑️ Write-offs API (5 Endpoints) - Disposal Workflow</h2>
+
+        <div class="endpoint">
+          <span class="method get">GET</span>
+          <strong>/writeoffs</strong>
+          <p>List all write-offs with status</p>
+        </div>
+
+        <div class="endpoint">
+          <span class="method post">POST</span>
+          <strong>/writeoffs</strong>
+          <p>Create write-off request (pending approval)</p>
+          <p><strong>Requires:</strong> lot_id, quantity, reason</p>
+        </div>
+
+        <div class="endpoint">
+          <span class="method get">GET</span>
+          <strong>/writeoffs/:id</strong>
+          <p>Get write-off details</p>
+        </div>
+
+        <div class="endpoint">
+          <span class="method put">PUT</span>
+          <strong>/writeoffs/:id/approve</strong>
+          <p>Approve write-off (reduces stock)</p>
+        </div>
+
+        <div class="endpoint">
+          <span class="method put">PUT</span>
+          <strong>/writeoffs/:id/reject</strong>
+          <p>Reject write-off request</p>
+        </div>
+      </div>
+
+      <h2>📋 Summary</h2>
+      <table>
+        <tr>
+          <th>Module</th>
+          <th>Endpoints</th>
+          <th>Purpose</th>
+        </tr>
+        <tr>
+          <td>Products</td>
+          <td>5</td>
+          <td>Manage product catalog</td>
+        </tr>
+        <tr>
+          <td>Lots</td>
+          <td>7</td>
+          <td>FEFO lot/batch management</td>
+        </tr>
+        <tr>
+          <td>Invoices</td>
+          <td>4</td>
+          <td>Sales/invoicing (transactional)</td>
+        </tr>
+        <tr>
+          <td>Users</td>
+          <td>5</td>
+          <td>User account management</td>
+        </tr>
+        <tr>
+          <td>Stock Movements</td>
+          <td>5</td>
+          <td>Audit trail tracking</td>
+        </tr>
+        <tr>
+          <td>Write-offs</td>
+          <td>5</td>
+          <td>Disposal workflow</td>
+        </tr>
+        <tr>
+          <td><strong>Total</strong></td>
+          <td><strong>27</strong></td>
+          <td><strong>✅ Complete System</strong></td>
+        </tr>
+      </table>
+
+      <h2>🔐 Security Features</h2>
+      <ul>
+        <li>✅ Prepared statements (SQL injection prevention)</li>
+        <li>✅ Foreign key constraints</li>
+        <li>✅ Soft deletes for data preservation</li>
+        <li>✅ Transactional operations on critical flows</li>
+        <li>✅ Audit trail via stock_movements table</li>
+        <li>✅ User accountability for all actions</li>
+      </ul>
+
+    </div>
+
+    <div class="footer">
+      <p>📖 Total: 27 Endpoints | 6 API Modules | ✅ Production Ready</p>
+      <p>Base URL: http://localhost:3000/api</p>
+    </div>
+  </div>
+</body>
+</html>

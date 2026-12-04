@@ -1,0 +1,723 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>🎉 Getting Started - FEFO System</title>
+  <link href="https://fonts.googleapis.com/css2?family=Kanit:wght@100;300;400;500;600;700;800;900&display=swap" rel="stylesheet">
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+      font-family: "Kanit", "DM Sans", "Noto Sans Thai", sans-serif;
+    }
+
+    body {
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      min-height: 100vh;
+      padding: 20px;
+      line-height: 1.8;
+    }
+
+    .container {
+      max-width: 1000px;
+      margin: 0 auto;
+      background: white;
+      border-radius: 16px;
+      box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+      overflow: hidden;
+    }
+
+    header {
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      color: white;
+      padding: 40px;
+      text-align: center;
+    }
+
+    header h1 {
+      font-size: 36px;
+      margin-bottom: 10px;
+    }
+
+    header p {
+      font-size: 16px;
+      opacity: 0.9;
+    }
+
+    nav {
+      background: #f8f9ff;
+      border-bottom: 2px solid #eee;
+      padding: 15px 40px;
+      display: flex;
+      gap: 20px;
+      flex-wrap: wrap;
+    }
+
+    nav a {
+      color: #667eea;
+      text-decoration: none;
+      font-weight: 600;
+      font-size: 14px;
+      padding: 8px 16px;
+      border-radius: 6px;
+      transition: all 0.3s ease;
+    }
+
+    nav a:hover {
+      background: #667eea;
+      color: white;
+    }
+
+    .content {
+      padding: 40px;
+      max-height: 600px;
+      overflow-y: auto;
+    }
+
+    .content h2 {
+      color: #667eea;
+      font-size: 24px;
+      margin-top: 30px;
+      margin-bottom: 15px;
+      border-bottom: 2px solid #eee;
+      padding-bottom: 10px;
+    }
+
+    .content h3 {
+      color: #333;
+      font-size: 18px;
+      margin-top: 20px;
+      margin-bottom: 10px;
+    }
+
+    .content p {
+      color: #555;
+      font-size: 15px;
+      margin-bottom: 15px;
+    }
+
+    .content ul {
+      margin-left: 20px;
+      margin-bottom: 15px;
+    }
+
+    .content li {
+      color: #555;
+      font-size: 15px;
+      margin-bottom: 8px;
+    }
+
+    code {
+      background: #f5f7fb;
+      border-left: 4px solid #667eea;
+      padding: 10px 15px;
+      border-radius: 4px;
+      display: block;
+      margin: 15px 0;
+      font-family: 'Courier New', monospace;
+      font-size: 13px;
+      overflow-x: auto;
+      color: #333;
+    }
+
+    .highlight {
+      background: #fff3cd;
+      padding: 15px;
+      border-radius: 6px;
+      margin: 15px 0;
+      border-left: 4px solid #ffc107;
+    }
+
+    .highlight strong {
+      color: #856404;
+    }
+
+    .info-box {
+      background: #d1ecf1;
+      border-left: 4px solid #17a2b8;
+      padding: 15px;
+      border-radius: 6px;
+      margin: 15px 0;
+      font-size: 14px;
+    }
+
+    .success-box {
+      background: #d4edda;
+      border-left: 4px solid #28a745;
+      padding: 15px;
+      border-radius: 6px;
+      margin: 15px 0;
+      font-size: 14px;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin: 20px 0;
+    }
+
+    table th {
+      background: #f8f9ff;
+      color: #667eea;
+      padding: 12px;
+      text-align: left;
+      font-weight: 600;
+      border-bottom: 2px solid #667eea;
+    }
+
+    table td {
+      padding: 12px;
+      border-bottom: 1px solid #eee;
+      color: #555;
+      font-size: 14px;
+    }
+
+    table tr:hover {
+      background: #f8f9ff;
+    }
+
+    .footer {
+      background: #f8f9ff;
+      border-top: 2px solid #eee;
+      padding: 30px 40px;
+      text-align: center;
+      color: #666;
+      font-size: 14px;
+    }
+
+    .section {
+      display: none;
+    }
+
+    .section.active {
+      display: block;
+    }
+
+    .nav-btn {
+      display: inline-block;
+      background: #667eea;
+      color: white;
+      padding: 10px 20px;
+      border-radius: 6px;
+      text-decoration: none;
+      margin-top: 20px;
+      font-size: 14px;
+      border: none;
+      cursor: pointer;
+      transition: all 0.3s ease;
+    }
+
+    .nav-btn:hover {
+      background: #764ba2;
+      transform: translateY(-2px);
+      box-shadow: 0 4px 12px rgba(102, 126, 234, 0.4);
+    }
+
+    @media (max-width: 768px) {
+      .content {
+        padding: 20px;
+      }
+
+      header {
+        padding: 30px 20px;
+      }
+
+      header h1 {
+        font-size: 24px;
+      }
+
+      nav {
+        padding: 10px 20px;
+        gap: 10px;
+      }
+
+      nav a {
+        font-size: 12px;
+        padding: 6px 12px;
+      }
+    }
+
+    .breadcrumb {
+      padding: 15px 40px;
+      background: white;
+      border-bottom: 1px solid #eee;
+      font-size: 13px;
+      color: #666;
+    }
+
+    .breadcrumb strong {
+      color: #667eea;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <h1>🎉 ระบบ FEFO พร้อมใช้งาน</h1>
+      <p>Getting Started Guide | คู่มือเริ่มต้นใช้งาน</p>
+    </header>
+
+    <nav>
+      <a href="#" onclick="showSection('overview', event)">📊 ภาพรวม</a>
+      <a href="#" onclick="showSection('startup', event)">🚀 การเริ่มต้น</a>
+      <a href="#" onclick="showSection('structure', event)">📁 โครงสร้าง</a>
+      <a href="#" onclick="showSection('api', event)">🔌 API Endpoints</a>
+      <a href="#" onclick="showSection('database', event)">🗄️ ฐานข้อมูล</a>
+      <a href="#" onclick="showSection('font', event)">🎨 ฟอนต์ Kanit</a>
+      <a href="#" onclick="showSection('usage', event)">💡 การใช้งาน</a>
+      <a href="#" onclick="showSection('support', event)">📞 Support</a>
+    </nav>
+
+    <div class="breadcrumb">
+      <strong id="breadcrumb-title">📊 ภาพรวม</strong>
+    </div>
+
+    <div class="content">
+      <!-- Section: Overview -->
+      <div id="overview" class="section active">
+        <h2>📊 สรุปโครงการ</h2>
+        <p>ระบบจัดการสต็อกสินค้า FEFO (First Expired First Out) ได้รับการปรับปรุงให้สมบูรณ์ด้วย:</p>
+        <ul>
+          <li>✅ <strong>ระบบฐานข้อมูล MySQL</strong> ที่มี FEFO logic</li>
+          <li>✅ <strong>API Endpoints</strong> 27 จุดสำหรับจัดการสินค้า</li>
+          <li>✅ <strong>ฟอนต์ Kanit</strong> ที่สวยงามและอ่านได้ชัดเจน</li>
+          <li>✅ <strong>ขนาดฟอนต์ใหญ่ขึ้น</strong> ในทั้งระบบ</li>
+        </ul>
+
+        <h3>📈 Statistics</h3>
+        <table>
+          <tr>
+            <th>Component</th>
+            <th>จำนวน</th>
+            <th>สถานะ</th>
+          </tr>
+          <tr>
+            <td>Database Tables</td>
+            <td>9</td>
+            <td>✅ Ready</td>
+          </tr>
+          <tr>
+            <td>API Endpoints</td>
+            <td>27</td>
+            <td>✅ Ready</td>
+          </tr>
+          <tr>
+            <td>Font Weights</td>
+            <td>9</td>
+            <td>✅ Ready</td>
+          </tr>
+          <tr>
+            <td>Documentation Files</td>
+            <td>12</td>
+            <td>✅ Ready</td>
+          </tr>
+        </table>
+
+        <div class="success-box">
+          <strong>✅ ระบบพร้อมใช้งาน!</strong><br>
+          สำหรับข้อมูลเพิ่มเติม ดูหัวข้ออื่นๆ ในเมนู
+        </div>
+      </div>
+
+      <!-- Section: Startup -->
+      <div id="startup" class="section">
+        <h2>🚀 การเริ่มใช้งาน</h2>
+
+        <h3>1. ติดตั้งและตั้งค่าฐานข้อมูล</h3>
+        <code>
+# เข้าไปยังโปรเจคต์
+cd D:\fefo_check_frontend
+
+# ติดตั้ง dependencies
+npm install
+
+# ตั้งค่าฐานข้อมูล
+npm run init:db
+
+# สร้าง admin user
+npm run bootstrap:admin
+
+# ทดสอบการเชื่อมต่อ
+npm run test:db
+        </code>
+
+        <h3>2. เริ่มเซิร์ฟเวอร์</h3>
+        <code>npm start</code>
+
+        <p><strong>ผลลัพธ์ที่ควรเห็น:</strong></p>
+        <code>
+✅ Database pool initialized
+✅ FEFO system is running at http://localhost:3000
+✅ Database: stocklot_fefo
+        </code>
+
+        <h3>3. เปิดเบราว์เซอร์</h3>
+        <p>ไปที่ <code style="display: inline; padding: 2px 8px; border-radius: 3px;">http://localhost:3000</code></p>
+
+        <div class="info-box">
+          💡 <strong>Tip:</strong> ถ้ามีปัญหา ให้ตรวจสอบ .env และการตั้งค่า MySQL
+        </div>
+      </div>
+
+      <!-- Section: Structure -->
+      <div id="structure" class="section">
+        <h2>📁 โครงสร้างไฟล์</h2>
+        <code>
+fefo_check_frontend/
+├── asset/css/
+│   ├── kanit-font.css          # Kanit font + overrides
+│   ├── fefo.input.css          # Tailwind input (updated)
+│   └── fefo.css                # Legacy styles
+│
+├── database/
+│   └── schema.sql              # MySQL schema (9 tables)
+│
+├── lib/
+│   └── database.js             # Connection pooling
+│
+├── routes/
+│   ├── products.js             # 5 endpoints
+│   ├── lots.js                 # 7 endpoints  
+│   ├── invoices.js             # 4 endpoints
+│   ├── users.js                # 5 endpoints
+│   ├── stock-movements.js       # 5 endpoints
+│   └── writeoffs.js            # 5 endpoints
+│
+├── scripts/
+│   ├── init-db.js              # DB initialization
+│   ├── bootstrap-admin.js       # Create admin user
+│   └── test-connection.js       # Test DB connection
+│
+└── public/
+    ├── fefo.html               # Main application
+    └── kanit-demo.html         # Font showcase
+        </code>
+      </div>
+
+      <!-- Section: API -->
+      <div id="api" class="section">
+        <h2>🔌 API Endpoints</h2>
+
+        <h3>Products (`/api/products`)</h3>
+        <ul>
+          <li><strong>GET /</strong> - List all products</li>
+          <li><strong>POST /</strong> - Create product</li>
+          <li><strong>GET /:id</strong> - Get product details</li>
+          <li><strong>PUT /:id</strong> - Update product</li>
+          <li><strong>DELETE /:id</strong> - Delete product</li>
+        </ul>
+
+        <h3>Lots (`/api/lots`)</h3>
+        <ul>
+          <li><strong>GET /</strong> - List lots (FEFO sorted by expiry_date)</li>
+          <li><strong>POST /</strong> - Add lot to inventory</li>
+          <li><strong>GET /:id</strong> - Get lot details</li>
+          <li><strong>PUT /:id</strong> - Update lot</li>
+          <li><strong>DELETE /:id</strong> - Delete lot</li>
+          <li><strong>GET /by-product/:productId</strong> - Get lots for product</li>
+          <li><strong>GET /expiring-soon</strong> - Get lots expiring soon</li>
+        </ul>
+
+        <h3>Invoices (`/api/invoices`)</h3>
+        <ul>
+          <li><strong>GET /</strong> - List invoices</li>
+          <li><strong>POST /</strong> - Create invoice (transactional)</li>
+          <li><strong>GET /:id</strong> - Get invoice details</li>
+          <li><strong>PUT /:id</strong> - Update invoice</li>
+        </ul>
+
+        <h3>Other Endpoints</h3>
+        <ul>
+          <li><strong>Stock Movements</strong> - Audit trail for all inventory changes</li>
+          <li><strong>Write-offs</strong> - Tracks disposal workflow</li>
+          <li><strong>Users</strong> - User management endpoints</li>
+        </ul>
+
+        <div class="success-box">
+          ✅ Total: <strong>27 API endpoints</strong> across 6 route modules
+        </div>
+      </div>
+
+      <!-- Section: Database -->
+      <div id="database" class="section">
+        <h2>🗄️ ฐานข้อมูล</h2>
+
+        <h3>9 Tables ที่เชื่อมต่อกัน</h3>
+        <table>
+          <tr>
+            <th>#</th>
+            <th>Table Name</th>
+            <th>Purpose</th>
+          </tr>
+          <tr>
+            <td>1</td>
+            <td>users</td>
+            <td>ข้อมูลผู้ใช้</td>
+          </tr>
+          <tr>
+            <td>2</td>
+            <td>products</td>
+            <td>ข้อมูลสินค้า</td>
+          </tr>
+          <tr>
+            <td>3</td>
+            <td>lots</td>
+            <td>Lot/batch ของสินค้า (FEFO sorted)</td>
+          </tr>
+          <tr>
+            <td>4</td>
+            <td>invoices</td>
+            <td>บิลขายสินค้า</td>
+          </tr>
+          <tr>
+            <td>5</td>
+            <td>invoice_items</td>
+            <td>รายการในบิล</td>
+          </tr>
+          <tr>
+            <td>6</td>
+            <td>stock_movements</td>
+            <td>บันทึกการเปลี่ยนแปลงสต็อก</td>
+          </tr>
+          <tr>
+            <td>7</td>
+            <td>writeoffs</td>
+            <td>บันทึกการจำหน่ายสินค้า</td>
+          </tr>
+          <tr>
+            <td>8</td>
+            <td>categories</td>
+            <td>หมวดหมู่สินค้า</td>
+          </tr>
+          <tr>
+            <td>9</td>
+            <td>suppliers</td>
+            <td>บริษัทจำหน่าย</td>
+          </tr>
+        </table>
+
+        <h3>FEFO Logic</h3>
+        <p>ในตาราง <code style="display: inline; padding: 2px 8px; border-radius: 3px;">lots</code> จะเรียงลำดับตามวันหมดอายุ:</p>
+        <code>
+-- Query FEFO order:
+SELECT * FROM lots 
+WHERE product_id = ? AND is_deleted = 0
+ORDER BY expiry_date ASC;
+        </code>
+
+        <div class="highlight">
+          <strong>📌 ประโยชน์:</strong> ลดของเสีย ขายสินค้าที่เข้ามาก่อนหรือใกล่วันหมดอายุก่อน
+        </div>
+      </div>
+
+      <!-- Section: Font -->
+      <div id="font" class="section">
+        <h2>🎨 ฟอนต์ Kanit</h2>
+
+        <h3>ฟอนต์ Sizes</h3>
+        <table>
+          <tr>
+            <th>องค์ประกอบ</th>
+            <th>ขนาดเดิม</th>
+            <th>ขนาดใหม่</th>
+            <th>เพิ่มขึ้น</th>
+          </tr>
+          <tr>
+            <td>ฟอนต์ฐาน</td>
+            <td>14px</td>
+            <td>16px</td>
+            <td>+2px</td>
+          </tr>
+          <tr>
+            <td>หัวเรื่องหลัก (h1)</td>
+            <td>24px</td>
+            <td>32px</td>
+            <td>+8px</td>
+          </tr>
+          <tr>
+            <td>ปุ่ม</td>
+            <td>11px</td>
+            <td>13px</td>
+            <td>+2px</td>
+          </tr>
+          <tr>
+            <td>ตัวอักษรตาราง</td>
+            <td>10px</td>
+            <td>12px</td>
+            <td>+2px</td>
+          </tr>
+        </table>
+
+        <h3>Font Weights Available</h3>
+        <p>Kanit: <strong>100, 300, 400, 500, 600, 700, 800, 900</strong></p>
+
+        <h3>ตรวจสอบฟอนต์</h3>
+        <ul>
+          <li>เปิด Chrome DevTools (F12)</li>
+          <li>ไปที่ <strong>Elements</strong> tab</li>
+          <li>เลือก element ใดๆ</li>
+          <li>ดู <strong>Computed Styles</strong> → font-family</li>
+          <li>ควรเห็น <strong>"Kanit"</strong> อยู่ด้านหน้า</li>
+        </ul>
+
+        <div class="success-box">
+          ✅ ตัวอย่างฟอนต์: <a href="/kanit-demo.html" style="color: #28a745; text-decoration: none; font-weight: bold;">http://localhost:3000/kanit-demo.html</a>
+        </div>
+      </div>
+
+      <!-- Section: Usage -->
+      <div id="usage" class="section">
+        <h2>💡 การใช้งานจริง</h2>
+
+        <h3>ตัวอย่าง: เพิ่มสินค้า</h3>
+        <code>
+curl -X POST http://localhost:3000/api/products \
+  -H "Content-Type: application/json" \
+  -d '{
+    "name": "นมสด",
+    "sku": "MILK001",
+    "category_id": 1,
+    "price": 29.50,
+    "reorder_point": 10
+  }'
+        </code>
+
+        <h3>ตัวอย่าง: เพิ่ม Lot เข้าสต็อก</h3>
+        <code>
+curl -X POST http://localhost:3000/api/lots \
+  -H "Content-Type: application/json" \
+  -d '{
+    "product_id": 1,
+    "quantity": 50,
+    "expiry_date": "2025-12-25",
+    "batch_number": "BATCH001",
+    "supplier_id": 1
+  }'
+        </code>
+
+        <h3>ตัวอย่าง: ดึง FEFO Order</h3>
+        <code>curl http://localhost:3000/api/lots/by-product/1</code>
+
+        <p><strong>Response (sorted by expiry_date):</strong></p>
+        <code>
+[
+  {
+    "id": 1,
+    "expiry_date": "2025-01-15",  ✅ วันที่เร็วที่สุด (ขายก่อน)
+    "quantity": 50
+  },
+  {
+    "id": 2,
+    "expiry_date": "2025-02-28",  ⬇️ วันที่ช้ากว่า (ขายหลัง)
+    "quantity": 30
+  }
+]
+        </code>
+      </div>
+
+      <!-- Section: Support -->
+      <div id="support" class="section">
+        <h2>📞 Support & Troubleshooting</h2>
+
+        <h3>ถ้ามีปัญหา:</h3>
+        <ul>
+          <li>✓ ตรวจสอบ `.env` และการตั้งค่า MySQL</li>
+          <li>✓ รัน `npm run test:db` เพื่อทดสอบการเชื่อมต่อ</li>
+          <li>✓ ดูเอกสารใน docs/ folder</li>
+          <li>✓ ตรวจสอบ Chrome DevTools console</li>
+        </ul>
+
+        <h3>npm Scripts</h3>
+        <table>
+          <tr>
+            <th>Command</th>
+            <th>Purpose</th>
+          </tr>
+          <tr>
+            <td><code>npm start</code></td>
+            <td>Start server with CSS build</td>
+          </tr>
+          <tr>
+            <td><code>npm run build:css</code></td>
+            <td>Build CSS only</td>
+          </tr>
+          <tr>
+            <td><code>npm run init:db</code></td>
+            <td>Initialize database</td>
+          </tr>
+          <tr>
+            <td><code>npm run bootstrap:admin</code></td>
+            <td>Create admin user</td>
+          </tr>
+          <tr>
+            <td><code>npm run test:db</code></td>
+            <td>Test database connection</td>
+          </tr>
+        </table>
+
+        <h3>Documentation Files</h3>
+        <ul>
+          <li><a href="QUICKSTART.html">QUICKSTART.md</a> - Quick setup guide</li>
+          <li><a href="DATABASE.html">DATABASE.md</a> - Database schema explanation</li>
+          <li><a href="API_SPECIFICATION.html">API_SPECIFICATION.md</a> - Detailed API documentation</li>
+          <li><a href="KANIT_FONT_COMPLETE.html">KANIT_FONT_COMPLETE.md</a> - Complete font guide</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="footer">
+      <p>🎉 <strong>ระบบ FEFO พร้อมใช้งาน!</strong></p>
+      <p style="margin-top: 10px; font-size: 12px;">สำหรับข้อมูลเพิ่มเติม ดูที่เมนู Navigation ด้านบน</p>
+      <p style="margin-top: 10px; font-size: 12px;">Last Updated: 2026-12-04 | Font: Kanit | Status: ✅ Ready</p>
+    </div>
+  </div>
+
+  <script>
+    function showSection(sectionId, event) {
+      event.preventDefault();
+      
+      // Hide all sections
+      const sections = document.querySelectorAll('.section');
+      sections.forEach(section => {
+        section.classList.remove('active');
+      });
+      
+      // Show selected section
+      const selectedSection = document.getElementById(sectionId);
+      if (selectedSection) {
+        selectedSection.classList.add('active');
+      }
+
+      // Update breadcrumb
+      const breadcrumbMap = {
+        'overview': '📊 ภาพรวม',
+        'startup': '🚀 การเริ่มต้น',
+        'structure': '📁 โครงสร้าง',
+        'api': '🔌 API Endpoints',
+        'database': '🗄️ ฐานข้อมูล',
+        'font': '🎨 ฟอนต์ Kanit',
+        'usage': '💡 การใช้งาน',
+        'support': '📞 Support'
+      };
+      
+      document.getElementById('breadcrumb-title').textContent = breadcrumbMap[sectionId] || 'Unknown';
+
+      // Scroll to top of content
+      document.querySelector('.content').scrollTop = 0;
+    }
+
+    // Set active nav item
+    document.querySelectorAll('nav a').forEach(link => {
+      link.addEventListener('click', function(e) {
+        document.querySelectorAll('nav a').forEach(l => l.style.borderBottom = 'none');
+        this.style.borderBottom = '3px solid #667eea';
+      });
+    });
+
+    // Set first nav item active
+    document.querySelector('nav a').style.borderBottom = '3px solid #667eea';
+  </script>
+</body>
+</html>
