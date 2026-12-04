@@ -1,0 +1,501 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>รายการตัดจ่าย - FEFO System</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Kanit:wght@100;200;300;400;500;600;700;800;900&display=swap" rel="stylesheet">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Kanit', 'DM Sans', 'Noto Sans Thai', sans-serif !important;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+            color: #333;
+        }
+        
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+        
+        header {
+            background: white;
+            border-radius: 12px;
+            padding: 30px;
+            margin-bottom: 30px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.1);
+            animation: slideDown 0.6s ease-out;
+        }
+        
+        header h1 {
+            font-size: 32px;
+            color: #667eea;
+            margin-bottom: 10px;
+        }
+        
+        header p {
+            color: #666;
+            font-size: 16px;
+        }
+        
+        .nav-buttons {
+            margin-top: 20px;
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+        
+        .nav-buttons a {
+            padding: 10px 20px;
+            background: #667eea;
+            color: white;
+            border-radius: 6px;
+            text-decoration: none;
+            transition: all 0.3s;
+            font-size: 14px;
+        }
+        
+        .nav-buttons a:hover {
+            background: #764ba2;
+            transform: translateY(-2px);
+        }
+        
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+        
+        .stat-card {
+            background: white;
+            border-radius: 12px;
+            padding: 25px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.1);
+            animation: fadeIn 0.6s ease-out;
+        }
+        
+        .stat-card h3 {
+            color: #667eea;
+            font-size: 14px;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            margin-bottom: 15px;
+        }
+        
+        .stat-card .value {
+            font-size: 36px;
+            font-weight: 700;
+            color: #333;
+            margin-bottom: 10px;
+        }
+        
+        .stat-card .unit {
+            color: #999;
+            font-size: 14px;
+        }
+        
+        .content-section {
+            background: white;
+            border-radius: 12px;
+            padding: 30px;
+            margin-bottom: 30px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.1);
+            animation: fadeIn 0.8s ease-out;
+        }
+        
+        .content-section h2 {
+            color: #667eea;
+            font-size: 24px;
+            margin-bottom: 20px;
+            padding-bottom: 15px;
+            border-bottom: 2px solid #667eea;
+        }
+        
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 20px;
+        }
+        
+        table th {
+            background: #667eea;
+            color: white;
+            padding: 15px;
+            text-align: left;
+            font-size: 14px;
+            font-weight: 600;
+        }
+        
+        table td {
+            padding: 15px;
+            border-bottom: 1px solid #eee;
+            font-size: 14px;
+        }
+        
+        table tr:hover {
+            background: #f5f5f5;
+        }
+        
+        .badge {
+            display: inline-block;
+            padding: 5px 12px;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: 600;
+        }
+        
+        .badge-success {
+            background: #d4edda;
+            color: #155724;
+        }
+        
+        .badge-warning {
+            background: #fff3cd;
+            color: #856404;
+        }
+        
+        .badge-danger {
+            background: #f8d7da;
+            color: #721c24;
+        }
+        
+        .badge-info {
+            background: #d1ecf1;
+            color: #0c5460;
+        }
+        
+        .footer {
+            background: white;
+            border-radius: 12px;
+            padding: 20px;
+            text-align: center;
+            color: #666;
+            font-size: 14px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.1);
+        }
+        
+        .footer a {
+            color: #667eea;
+            text-decoration: none;
+        }
+        
+        .footer a:hover {
+            text-decoration: underline;
+        }
+        
+        @keyframes slideDown {
+            from {
+                opacity: 0;
+                transform: translateY(-20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+        
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+            }
+            to {
+                opacity: 1;
+            }
+        }
+        
+        @media (max-width: 768px) {
+            header {
+                padding: 20px;
+            }
+            
+            header h1 {
+                font-size: 24px;
+            }
+            
+            .stats-grid {
+                grid-template-columns: 1fr;
+            }
+            
+            table {
+                font-size: 12px;
+            }
+            
+            table th, table td {
+                padding: 10px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>✂️ รายการตัดจ่าย</h1>
+            <p>จัดการและติดตามข้อมูลการตัดจ่ายสินค้า</p>
+            <div class="nav-buttons">
+                <a href="index.html">← กลับไปหน้าแรก</a>
+                <a href="docs.html">📚 เอกสารทั้งหมด</a>
+                <a href="lot-management.html">📦 จัดการ Lot</a>
+                <a href="product-list.html">📋 รายการสินค้า</a>
+            </div>
+        </header>
+        
+        <div class="stats-grid">
+            <div class="stat-card">
+                <h3>จำนวนตัดจ่ายทั้งหมด</h3>
+                <div class="value">245</div>
+                <div class="unit">รายการ</div>
+            </div>
+            <div class="stat-card">
+                <h3>จำนวนเงินตัดจ่าย</h3>
+                <div class="value">฿485,250</div>
+                <div class="unit">บาท</div>
+            </div>
+            <div class="stat-card">
+                <h3>ตัดจ่ายตั้งอยู่เดือนนี้</h3>
+                <div class="value">28</div>
+                <div class="unit">รายการ</div>
+            </div>
+            <div class="stat-card">
+                <h3>รอการอนุมัติ</h3>
+                <div class="value">12</div>
+                <div class="unit">รายการ</div>
+            </div>
+        </div>
+        
+        <div class="content-section">
+            <h2>📋 รายการตัดจ่ายล่าสุด</h2>
+            <table>
+                <thead>
+                    <tr>
+                        <th>เลขที่ตัดจ่าย</th>
+                        <th>เลขที่ Lot</th>
+                        <th>รหัสสินค้า</th>
+                        <th>ชื่อสินค้า</th>
+                        <th>จำนวน Unit</th>
+                        <th>จำนวนเงิน</th>
+                        <th>วันที่ตัดจ่าย</th>
+                        <th>สถานะ</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td>WO-001</td>
+                        <td>LOT-2024-001</td>
+                        <td>PRD-001</td>
+                        <td>ชิป IC ประเภท A</td>
+                        <td>250</td>
+                        <td>฿37,500</td>
+                        <td>2026-12-04</td>
+                        <td><span class="badge badge-success">ยืนยันแล้ว</span></td>
+                    </tr>
+                    <tr>
+                        <td>WO-002</td>
+                        <td>LOT-2024-045</td>
+                        <td>PRD-045</td>
+                        <td>หลอด LED บ้าน</td>
+                        <td>320</td>
+                        <td>฿28,480</td>
+                        <td>2026-12-04</td>
+                        <td><span class="badge badge-success">ยืนยันแล้ว</span></td>
+                    </tr>
+                    <tr>
+                        <td>WO-003</td>
+                        <td>LOT-2024-089</td>
+                        <td>PRD-089</td>
+                        <td>ยางล้อรถยนต์</td>
+                        <td>120</td>
+                        <td>฿300,000</td>
+                        <td>2026-12-03</td>
+                        <td><span class="badge badge-info">ตรวจสอบ</span></td>
+                    </tr>
+                    <tr>
+                        <td>WO-004</td>
+                        <td>LOT-2024-120</td>
+                        <td>PRD-120</td>
+                        <td>อุปกรณ์เคมี</td>
+                        <td>480</td>
+                        <td>฿216,000</td>
+                        <td>2026-12-02</td>
+                        <td><span class="badge badge-warning">รอการอนุมัติ</span></td>
+                    </tr>
+                    <tr>
+                        <td>WO-005</td>
+                        <td>LOT-2024-156</td>
+                        <td>PRD-156</td>
+                        <td>วัสดุก่อสร้าง</td>
+                        <td>340</td>
+                        <td>฿95,200</td>
+                        <td>2026-12-01</td>
+                        <td><span class="badge badge-warning">รอการอนุมัติ</span></td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+        
+        <div class="content-section">
+            <h2>📊 การตัดจ่ายตามสาเหตุ</h2>
+            <table>
+                <thead>
+                    <tr>
+                        <th>สาเหตุ</th>
+                        <th>จำนวน</th>
+                        <th>จำนวน Unit</th>
+                        <th>จำนวนเงิน</th>
+                        <th>เปอร์เซ็นต์</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td>หมดอายุ</td>
+                        <td>142</td>
+                        <td>8,450</td>
+                        <td>฿285,250</td>
+                        <td><span class="badge badge-danger">58%</span></td>
+                    </tr>
+                    <tr>
+                        <td>เสียหาย/ชำรุด</td>
+                        <td>65</td>
+                        <td>3,210</td>
+                        <td>฿128,400</td>
+                        <td><span class="badge badge-warning">26%</span></td>
+                    </tr>
+                    <tr>
+                        <td>หายหรือขาดมูลค่า</td>
+                        <td>28</td>
+                        <td>1,340</td>
+                        <td>฿53,600</td>
+                        <td><span class="badge badge-info">11%</span></td>
+                    </tr>
+                    <tr>
+                        <td>อื่น ๆ</td>
+                        <td>10</td>
+                        <td>480</td>
+                        <td>฿18,000</td>
+                        <td><span class="badge badge-info">4%</span></td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+        
+        <div class="content-section">
+            <h2>⏳ รายการตัดจ่ายรอการอนุมัติ (12 รายการ)</h2>
+            <table>
+                <thead>
+                    <tr>
+                        <th>เลขที่ตัดจ่าย</th>
+                        <th>รหัสสินค้า</th>
+                        <th>ชื่อสินค้า</th>
+                        <th>จำนวน Unit</th>
+                        <th>จำนวนเงิน</th>
+                        <th>สาเหตุ</th>
+                        <th>วันที่ส่งตรวจสอบ</th>
+                        <th>สถานะ</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td>WO-004</td>
+                        <td>PRD-120</td>
+                        <td>อุปกรณ์เคมี</td>
+                        <td>480</td>
+                        <td>฿216,000</td>
+                        <td>หมดอายุ</td>
+                        <td>2026-12-02</td>
+                        <td><span class="badge badge-warning">รอการอนุมัติ</span></td>
+                    </tr>
+                    <tr>
+                        <td>WO-005</td>
+                        <td>PRD-156</td>
+                        <td>วัสดุก่อสร้าง</td>
+                        <td>340</td>
+                        <td>฿95,200</td>
+                        <td>หมดอายุ</td>
+                        <td>2026-12-01</td>
+                        <td><span class="badge badge-warning">รอการอนุมัติ</span></td>
+                    </tr>
+                    <tr>
+                        <td>WO-006</td>
+                        <td>PRD-200</td>
+                        <td>อุปกรณ์ไฟฟ้า</td>
+                        <td>250</td>
+                        <td>฿75,000</td>
+                        <td>เสียหาย</td>
+                        <td>2026-11-30</td>
+                        <td><span class="badge badge-warning">รอการอนุมัติ</span></td>
+                    </tr>
+                    <tr>
+                        <td>WO-007</td>
+                        <td>PRD-215</td>
+                        <td>หลอดไฟ LED</td>
+                        <td>180</td>
+                        <td>฿31,500</td>
+                        <td>หาย</td>
+                        <td>2026-11-28</td>
+                        <td><span class="badge badge-warning">รอการอนุมัติ</span></td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+        
+        <div class="content-section">
+            <h2>📈 สถิติการตัดจ่ายรายเดือน</h2>
+            <table>
+                <thead>
+                    <tr>
+                        <th>เดือน</th>
+                        <th>จำนวน</th>
+                        <th>จำนวน Unit</th>
+                        <th>จำนวนเงิน</th>
+                        <th>เฉลี่ย/รายการ</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td>ตุลา 2566</td>
+                        <td>18</td>
+                        <td>840</td>
+                        <td>฿28,500</td>
+                        <td>฿1,583</td>
+                    </tr>
+                    <tr>
+                        <td>พฤศจิกายน 2566</td>
+                        <td>22</td>
+                        <td>1,120</td>
+                        <td>฿38,250</td>
+                        <td>฿1,739</td>
+                    </tr>
+                    <tr>
+                        <td>ธันวาคม 2566</td>
+                        <td>28</td>
+                        <td>1,480</td>
+                        <td>฿48,100</td>
+                        <td>฿1,718</td>
+                    </tr>
+                    <tr>
+                        <td>มกราคม 2567</td>
+                        <td>35</td>
+                        <td>1,650</td>
+                        <td>฿58,900</td>
+                        <td>฿1,683</td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+        
+        <div class="footer">
+            <p>FEFO Stock Management System | <a href="docs.html">อ่านเอกสารเพิ่มเติม</a></p>
+            <p>อัปเดตล่าสุด: 2026-12-04 | Font: Kanit | Status: ✅ Ready</p>
+        </div>
+    </div>
+</body>
+</html>
