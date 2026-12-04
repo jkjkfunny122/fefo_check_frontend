@@ -1,534 +1,231 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="th">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>บิลขาย - FEFO System</title>
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Kanit:wght@100;200;300;400;500;600;700;800;900&display=swap" rel="stylesheet">
-    <style>
-        * {
-            margin: 0;
-            padding: 0;
-            box-sizing: border-box;
-        }
-        
-        body {
-            font-family: 'Kanit', 'DM Sans', 'Noto Sans Thai', sans-serif !important;
-            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-            min-height: 100vh;
-            padding: 20px;
-            color: #333;
-        }
-        
-        .container {
-            max-width: 1200px;
-            margin: 0 auto;
-        }
-        
-        header {
-            background: white;
-            border-radius: 12px;
-            padding: 30px;
-            margin-bottom: 30px;
-            box-shadow: 0 10px 30px rgba(0,0,0,0.1);
-            animation: slideDown 0.6s ease-out;
-        }
-        
-        header h1 {
-            font-size: 32px;
-            color: #667eea;
-            margin-bottom: 10px;
-        }
-        
-        header p {
-            color: #666;
-            font-size: 16px;
-        }
-        
-        .nav-buttons {
-            margin-top: 20px;
-            display: flex;
-            gap: 10px;
-            flex-wrap: wrap;
-        }
-        
-        .nav-buttons a {
-            padding: 10px 20px;
-            background: #667eea;
-            color: white;
-            border-radius: 6px;
-            text-decoration: none;
-            transition: all 0.3s;
-            font-size: 14px;
-        }
-        
-        .nav-buttons a:hover {
-            background: #764ba2;
-            transform: translateY(-2px);
-        }
-        
-        .stats-grid {
-            display: grid;
-            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
-            gap: 20px;
-            margin-bottom: 30px;
-        }
-        
-        .stat-card {
-            background: white;
-            border-radius: 12px;
-            padding: 25px;
-            box-shadow: 0 10px 30px rgba(0,0,0,0.1);
-            animation: fadeIn 0.6s ease-out;
-        }
-        
-        .stat-card h3 {
-            color: #667eea;
-            font-size: 14px;
-            text-transform: uppercase;
-            letter-spacing: 0.5px;
-            margin-bottom: 15px;
-        }
-        
-        .stat-card .value {
-            font-size: 36px;
-            font-weight: 700;
-            color: #333;
-            margin-bottom: 10px;
-        }
-        
-        .stat-card .unit {
-            color: #999;
-            font-size: 14px;
-        }
-        
-        .content-section {
-            background: white;
-            border-radius: 12px;
-            padding: 30px;
-            margin-bottom: 30px;
-            box-shadow: 0 10px 30px rgba(0,0,0,0.1);
-            animation: fadeIn 0.8s ease-out;
-        }
-        
-        .content-section h2 {
-            color: #667eea;
-            font-size: 24px;
-            margin-bottom: 20px;
-            padding-bottom: 15px;
-            border-bottom: 2px solid #667eea;
-        }
-        
-        table {
-            width: 100%;
-            border-collapse: collapse;
-            margin-top: 20px;
-        }
-        
-        table th {
-            background: #667eea;
-            color: white;
-            padding: 15px;
-            text-align: left;
-            font-size: 14px;
-            font-weight: 600;
-        }
-        
-        table td {
-            padding: 15px;
-            border-bottom: 1px solid #eee;
-            font-size: 14px;
-        }
-        
-        table tr:hover {
-            background: #f5f5f5;
-        }
-        
-        .badge {
-            display: inline-block;
-            padding: 5px 12px;
-            border-radius: 20px;
-            font-size: 12px;
-            font-weight: 600;
-        }
-        
-        .badge-success {
-            background: #d4edda;
-            color: #155724;
-        }
-        
-        .badge-warning {
-            background: #fff3cd;
-            color: #856404;
-        }
-        
-        .badge-danger {
-            background: #f8d7da;
-            color: #721c24;
-        }
-        
-        .badge-info {
-            background: #d1ecf1;
-            color: #0c5460;
-        }
-        
-        .footer {
-            background: white;
-            border-radius: 12px;
-            padding: 20px;
-            text-align: center;
-            color: #666;
-            font-size: 14px;
-            box-shadow: 0 10px 30px rgba(0,0,0,0.1);
-        }
-        
-        .footer a {
-            color: #667eea;
-            text-decoration: none;
-        }
-        
-        .footer a:hover {
-            text-decoration: underline;
-        }
-        
-        @keyframes slideDown {
-            from {
-                opacity: 0;
-                transform: translateY(-20px);
-            }
-            to {
-                opacity: 1;
-                transform: translateY(0);
-            }
-        }
-        
-        @keyframes fadeIn {
-            from {
-                opacity: 0;
-            }
-            to {
-                opacity: 1;
-            }
-        }
-        
-        @media (max-width: 768px) {
-            header {
-                padding: 20px;
-            }
-            
-            header h1 {
-                font-size: 24px;
-            }
-            
-            .stats-grid {
-                grid-template-columns: 1fr;
-            }
-            
-            table {
-                font-size: 12px;
-            }
-            
-            table th, table td {
-                padding: 10px;
-            }
-        }
-    </style>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f5f7fb">
+  <title>บิลขาย — FEFO</title>
+  <link rel="stylesheet" href="/asset/css/tailwind.css">
+  <link rel="stylesheet" href="/asset/css/fefo.css">
+  <link rel="stylesheet" href="/asset/css/kanit-font.css">
 </head>
 <body>
-    <div class="container">
-        <header>
-            <h1>📄 บิลขาย</h1>
-            <p>จัดการและติดตามข้อมูลการขายและบิลเงิน</p>
-            <div class="nav-buttons">
-                <a href="index.html">← กลับไปหน้าแรก</a>
-                <a href="docs.html">📚 เอกสารทั้งหมด</a>
-                <a href="billing-system.html">💳 ระบบคิดเงิน</a>
-                <a href="product-list.html">📋 รายการสินค้า</a>
-            </div>
-        </header>
-        
+  <div class="app-shell">
+    <aside class="sidebar" id="sidebar">
+      <a class="brand" href="/" aria-label="FEFO home">
+        <span class="brand-mark">F</span><span class="brand-copy"><b>fefo</b><small>STOCK MANAGEMENT</small></span>
+      </a>
+      <div class="workspace-label">WORKSPACE</div>
+      <nav class="navigation" id="navigation"></nav>
+      <div class="sidebar-bottom">
+        <div class="user-card">
+          <div class="avatar" id="userAvatar">A</div>
+          <div class="user-copy"><b id="userName">ผู้ใช้</b><small id="userRole">ระบบ</small></div>
+        </div>
+        <button class="theme-switch" id="themeToggle"><span class="theme-icon">◐</span><span>เปลี่ยนธีม</span><span class="shortcut">☼</span></button>
+        <div class="demo-note">ระบบจัดการสต็อก · Multi-page</div>
+      </div>
+    </aside>
+    <main class="main-content">
+      <header class="topbar">
+        <button class="icon-button mobile-menu" id="menuToggle" aria-label="เปิดเมนู">☰</button>
+        <div class="breadcrumb"><span>FEFO</span><span class="crumb-slash">/</span><b id="pageCrumb">บิลขาย</b></div>
+        <div class="top-actions">
+          <span class="today-label" id="todayLabel"></span>
+          <button class="icon-button notification-button" title="การแจ้งเตือน">♧<i></i></button>
+          <div class="avatar top-avatar" id="topAvatar">A</div>
+        </div>
+      </header>
+      <section class="page-content">
         <div class="stats-grid">
-            <div class="stat-card">
-                <h3>จำนวนบิลรวม</h3>
-                <div class="value">1,247</div>
-                <div class="unit">บิล</div>
-            </div>
-            <div class="stat-card">
-                <h3>ยอดการขายทั้งหมด</h3>
-                <div class="value">฿12,547,800</div>
-                <div class="unit">บาท</div>
-            </div>
-            <div class="stat-card">
-                <h3>จำนวนลูกค้า</h3>
-                <div class="value">245</div>
-                <div class="unit">บัญชี</div>
-            </div>
-            <div class="stat-card">
-                <h3>ส่วนลดรวม</h3>
-                <div class="value">฿485,250</div>
-                <div class="unit">บาท</div>
-            </div>
+          <div class="stats-card">
+            <div class="stats-label">รวมบิลทั้งหมด</div>
+            <div class="stats-value" id="totalBills">-</div>
+          </div>
+          <div class="stats-card">
+            <div class="stats-label">รวมยอดขาย</div>
+            <div class="stats-value" id="totalRevenue">-</div>
+          </div>
+          <div class="stats-card">
+            <div class="stats-label">บิลในเดือนนี้</div>
+            <div class="stats-value" id="monthBills">-</div>
+          </div>
+          <div class="stats-card">
+            <div class="stats-label">ยอดขายเฉลี่ย</div>
+            <div class="stats-value" id="avgRevenue">-</div>
+          </div>
         </div>
-        
+
         <div class="content-section">
-            <h2>📋 บิลขายล่าสุด (20 บิลแรก)</h2>
-            <table>
-                <thead>
-                    <tr>
-                        <th>เลขที่บิล</th>
-                        <th>ลูกค้า</th>
-                        <th>วันที่ขาย</th>
-                        <th>จำนวน Unit</th>
-                        <th>ราคาสินค้า</th>
-                        <th>ส่วนลด</th>
-                        <th>ยอดรวม</th>
-                        <th>สถานะ</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    <tr>
-                        <td>INV-001200</td>
-                        <td>บริษัท ABC Co., Ltd.</td>
-                        <td>2026-12-01</td>
-                        <td>250</td>
-                        <td>฿150,000</td>
-                        <td>฿7,500</td>
-                        <td>฿142,500</td>
-                        <td><span class="badge badge-success">ส่งแล้ว</span></td>
-                    </tr>
-                    <tr>
-                        <td>INV-001201</td>
-                        <td>ห้างหุ่นส่วน XYZ</td>
-                        <td>2026-12-01</td>
-                        <td>320</td>
-                        <td>฿128,000</td>
-                        <td>฿6,400</td>
-                        <td>฿121,600</td>
-                        <td><span class="badge badge-success">ส่งแล้ว</span></td>
-                    </tr>
-                    <tr>
-                        <td>INV-001202</td>
-                        <td>ร้านค้าทั่วไป</td>
-                        <td>2026-12-02</td>
-                        <td>480</td>
-                        <td>฿240,000</td>
-                        <td>฿12,000</td>
-                        <td>฿228,000</td>
-                        <td><span class="badge badge-info">กำลังขนส่ง</span></td>
-                    </tr>
-                    <tr>
-                        <td>INV-001203</td>
-                        <td>บริษัท DEF Industries</td>
-                        <td>2026-12-02</td>
-                        <td>620</td>
-                        <td>฿217,000</td>
-                        <td>฿10,850</td>
-                        <td>฿206,150</td>
-                        <td><span class="badge badge-success">ส่งแล้ว</span></td>
-                    </tr>
-                    <tr>
-                        <td>INV-001204</td>
-                        <td>ศูนย์กระจายสินค้า</td>
-                        <td>2026-12-03</td>
-                        <td>340</td>
-                        <td>฿170,000</td>
-                        <td>฿8,500</td>
-                        <td>฿161,500</td>
-                        <td><span class="badge badge-info">กำลังขนส่ง</span></td>
-                    </tr>
-                    <tr>
-                        <td>INV-001205</td>
-                        <td>ร้านค้าออนไลน์</td>
-                        <td>2026-12-03</td>
-                        <td>180</td>
-                        <td>฿90,000</td>
-                        <td>฿4,500</td>
-                        <td>฿85,500</td>
-                        <td><span class="badge badge-warning">รอสำนักพิมพ์</span></td>
-                    </tr>
-                    <tr>
-                        <td>INV-001206</td>
-                        <td>บริษัท GHI Trading</td>
-                        <td>2026-12-03</td>
-                        <td>420</td>
-                        <td>฿210,000</td>
-                        <td>฿10,500</td>
-                        <td>฿199,500</td>
-                        <td><span class="badge badge-success">ส่งแล้ว</span></td>
-                    </tr>
-                    <tr>
-                        <td>INV-001207</td>
-                        <td>ร้านค้านำเข้า</td>
-                        <td>2026-12-04</td>
-                        <td>560</td>
-                        <td>฿280,000</td>
-                        <td>฿14,000</td>
-                        <td>฿266,000</td>
-                        <td><span class="badge badge-warning">รอสำนักพิมพ์</span></td>
-                    </tr>
-                </tbody>
+          <h2>รายการบิลขาย</h2>
+          <div class="table-container">
+            <table id="invoicesTable">
+              <thead>
+                <tr>
+                  <th>เลขบิล</th>
+                  <th>วันที่</th>
+                  <th>ผู้ขาย</th>
+                  <th>จำนวนรายการ</th>
+                  <th>ยอดรวม</th>
+                  <th>สถานะ</th>
+                </tr>
+              </thead>
+              <tbody id="invoicesBody">
+                <tr><td colspan="6" style="text-align:center;color:#999">กำลังโหลดข้อมูล...</td></tr>
+              </tbody>
             </table>
+          </div>
         </div>
-        
+
         <div class="content-section">
-            <h2>📊 บิลขายตามลูกค้า (Top 10)</h2>
-            <table>
-                <thead>
-                    <tr>
-                        <th>ลูกค้า</th>
-                        <th>จำนวนบิล</th>
-                        <th>จำนวน Unit</th>
-                        <th>ยอดการขาย</th>
-                        <th>เปอร์เซ็นต์</th>
-                        <th>สถานะ</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    <tr>
-                        <td>บริษัท ABC Co., Ltd.</td>
-                        <td>145</td>
-                        <td>35,420</td>
-                        <td>฿1,250,000</td>
-                        <td><span class="badge badge-info">10%</span></td>
-                        <td><span class="badge badge-success">ดี</span></td>
-                    </tr>
-                    <tr>
-                        <td>ห้างหุ่นส่วน XYZ</td>
-                        <td>128</td>
-                        <td>31,250</td>
-                        <td>฿1,100,000</td>
-                        <td><span class="badge badge-info">9%</span></td>
-                        <td><span class="badge badge-success">ดี</span></td>
-                    </tr>
-                    <tr>
-                        <td>ศูนย์กระจายสินค้า</td>
-                        <td>112</td>
-                        <td>28,350</td>
-                        <td>฿950,000</td>
-                        <td><span class="badge badge-info">8%</span></td>
-                        <td><span class="badge badge-success">ดี</span></td>
-                    </tr>
-                    <tr>
-                        <td>บริษัท DEF Industries</td>
-                        <td>98</td>
-                        <td>24,500</td>
-                        <td>฿820,000</td>
-                        <td><span class="badge badge-info">7%</span></td>
-                        <td><span class="badge badge-success">ดี</span></td>
-                    </tr>
-                    <tr>
-                        <td>ร้านค้าทั่วไป</td>
-                        <td>85</td>
-                        <td>21,250</td>
-                        <td>฿780,000</td>
-                        <td><span class="badge badge-info">6%</span></td>
-                        <td><span class="badge badge-warning">ปกติ</span></td>
-                    </tr>
-                </tbody>
-            </table>
+          <h2>เรนจิงผู้ขาย</h2>
+          <div class="ranking-list" id="rankingList">
+            <div style="text-align:center;color:#999">กำลังโหลดข้อมูล...</div>
+          </div>
         </div>
-        
-        <div class="content-section">
-            <h2>💰 ส่วนลดตามประเภท</h2>
-            <table>
-                <thead>
-                    <tr>
-                        <th>ประเภทส่วนลด</th>
-                        <th>จำนวน</th>
-                        <th>จำนวนเงิน</th>
-                        <th>เฉลี่ย/บิล</th>
-                        <th>เปอร์เซ็นต์</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    <tr>
-                        <td>ส่วนลดปกติ</td>
-                        <td>420</td>
-                        <td>฿285,000</td>
-                        <td>฿678</td>
-                        <td><span class="badge badge-info">59%</span></td>
-                    </tr>
-                    <tr>
-                        <td>ส่วนลดจำนวนมาก</td>
-                        <td>156</td>
-                        <td>฿125,400</td>
-                        <td>฿804</td>
-                        <td><span class="badge badge-info">26%</span></td>
-                    </tr>
-                    <tr>
-                        <td>ส่วนลดลูกค้าเก่า</td>
-                        <td>78</td>
-                        <td>฿45,600</td>
-                        <td>฿585</td>
-                        <td><span class="badge badge-info">9%</span></td>
-                    </tr>
-                    <tr>
-                        <td>ส่วนลดพิเศษ</td>
-                        <td>32</td>
-                        <td>฿29,250</td>
-                        <td>฿914</td>
-                        <td><span class="badge badge-info">6%</span></td>
-                    </tr>
-                </tbody>
-            </table>
-        </div>
-        
-        <div class="content-section">
-            <h2>📈 สรุปยอดการขายรายเดือน</h2>
-            <table>
-                <thead>
-                    <tr>
-                        <th>เดือน</th>
-                        <th>จำนวนบิล</th>
-                        <th>จำนวน Unit</th>
-                        <th>ยอดขาย</th>
-                        <th>ส่วนลด</th>
-                        <th>ยอดสุทธิ</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    <tr>
-                        <td>ตุลา 2566</td>
-                        <td>95</td>
-                        <td>23,500</td>
-                        <td>฿1,250,000</td>
-                        <td>฿62,500</td>
-                        <td>฿1,187,500</td>
-                    </tr>
-                    <tr>
-                        <td>พฤศจิกายน 2566</td>
-                        <td>110</td>
-                        <td>27,850</td>
-                        <td>฿1,450,000</td>
-                        <td>฿72,500</td>
-                        <td>฿1,377,500</td>
-                    </tr>
-                    <tr>
-                        <td>ธันวาคม 2566</td>
-                        <td>125</td>
-                        <td>31,200</td>
-                        <td>฿1,520,000</td>
-                        <td>฿76,000</td>
-                        <td>฿1,444,000</td>
-                    </tr>
-                    <tr>
-                        <td>มกราคม 2567</td>
-                        <td>102</td>
-                        <td>25,600</td>
-                        <td>฿1,180,000</td>
-                        <td>฿59,000</td>
-                        <td>฿1,121,000</td>
-                    </tr>
-                </tbody>
-            </table>
-        </div>
-        
-        <div class="footer">
-            <p>FEFO Stock Management System | <a href="docs.html">อ่านเอกสารเพิ่มเติม</a></p>
-            <p>อัปเดตล่าสุด: 2026-12-04 | Font: Kanit | Status: ✅ Ready</p>
-        </div>
-    </div>
+      </section>
+    </main>
+  </div>
+
+  <style>
+    .stats-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 20px; margin-bottom: 30px; }
+    .stats-card { padding: 20px; background: white; border-radius: 12px; box-shadow: 0 2px 8px rgba(0,0,0,0.1); }
+    .stats-label { font-size: 13px; color: #666; text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 8px; }
+    .stats-value { font-size: 28px; font-weight: 700; color: #667eea; }
+    .content-section { margin-bottom: 30px; }
+    .content-section h2 { font-size: 18px; font-weight: 600; margin-bottom: 15px; color: #333; }
+    .table-container { background: white; border-radius: 12px; overflow-x: auto; box-shadow: 0 2px 8px rgba(0,0,0,0.1); }
+    table { width: 100%; border-collapse: collapse; font-size: 14px; }
+    thead { background: #f8f9fa; border-bottom: 2px solid #e9ecef; }
+    th { padding: 12px 16px; text-align: left; font-weight: 600; color: #495057; }
+    td { padding: 12px 16px; border-bottom: 1px solid #dee2e6; }
+    tbody tr:hover { background: #f8f9fa; }
+    .badge { display: inline-block; padding: 4px 8px; border-radius: 4px; font-size: 12px; font-weight: 600; }
+    .badge-success { background: #d4edda; color: #155724; }
+    .badge-warning { background: #fff3cd; color: #856404; }
+    .ranking-list { display: flex; flex-direction: column; gap: 10px; }
+    .ranking-item { display: flex; align-items: center; padding: 15px; background: white; border-radius: 8px; box-shadow: 0 2px 6px rgba(0,0,0,0.1); }
+    .ranking-num { font-size: 20px; font-weight: 700; color: #667eea; min-width: 40px; text-align: center; }
+    .ranking-info { flex: 1; margin: 0 15px; }
+    .ranking-name { font-weight: 600; color: #333; }
+    .ranking-detail { font-size: 13px; color: #666; }
+    .ranking-amount { font-size: 18px; font-weight: 700; color: #667eea; text-align: right; }
+  </style>
+
+  <script>
+    function initUserInfo() {
+      const user = { name: 'Admin System', role: 'ผู้ดูแลระบบ' };
+      document.getElementById('userName').textContent = user.name;
+      document.getElementById('userRole').textContent = user.role;
+      const initial = user.name.charAt(0).toUpperCase();
+      document.getElementById('userAvatar').textContent = initial;
+      document.getElementById('topAvatar').textContent = initial;
+      document.getElementById('todayLabel').textContent = new Intl.DateTimeFormat('th-TH', { dateStyle: 'full' }).format(new Date());
+    }
+
+    function initNavigation() {
+      const pages = [
+        { label: 'ภาพรวม', icon: '▦', href: '/' },
+        { label: 'รายการสินค้า', icon: '◈', href: '/product-list.html' },
+        { label: 'จัดการ Lot', icon: '▤', href: '/lot-management.html' },
+        { label: 'ระบบคิดเงิน', icon: '▣', href: '/billing-system.html' },
+        { label: 'บิลขาย', icon: '▧', href: '/sales-invoices.html' },
+        { label: 'รายการตัดจ่าย', icon: '⇣', href: '/write-offs.html' },
+        { label: 'ความเคลื่อนไหว', icon: '↔', href: '/stock-movements.html' },
+        { label: 'จัดการผู้ใช้', icon: '♙', href: '/user-management.html' },
+      ];
+
+      const nav = document.getElementById('navigation');
+      const isActive = (href) => window.location.pathname === href || window.location.pathname.endsWith(href.split('/').pop());
+      nav.innerHTML = pages.map((page) => `
+        <a class="nav-item${isActive(page.href) ? ' active' : ''}" href="${page.href}">
+          <span class="nav-icon">${page.icon}</span><span>${page.label}</span>
+        </a>
+      `).join('');
+    }
+
+    async function loadData() {
+      try {
+        const invoicesRes = await fetch('/api/invoices');
+        const invoicesData = await invoicesRes.json();
+        const invoices = Array.isArray(invoicesData) ? invoicesData : (invoicesData.data || []);
+
+        // สถิติ
+        const thisMonth = new Date().toISOString().slice(0, 7);
+        const monthInvoices = invoices.filter(inv => (inv.created_at || inv.invoice_date || '').startsWith(thisMonth));
+        const totalRevenue = invoices.reduce((sum, inv) => sum + (inv.total_amount || inv.total || 0), 0);
+        const monthRevenue = monthInvoices.reduce((sum, inv) => sum + (inv.total_amount || inv.total || 0), 0);
+        const avgRevenue = invoices.length > 0 ? totalRevenue / invoices.length : 0;
+
+        document.getElementById('totalBills').textContent = invoices.length;
+        document.getElementById('totalRevenue').textContent = new Intl.NumberFormat('th-TH', { style: 'currency', currency: 'THB', minimumFractionDigits: 0 }).format(totalRevenue);
+        document.getElementById('monthBills').textContent = monthInvoices.length;
+        document.getElementById('avgRevenue').textContent = new Intl.NumberFormat('th-TH', { style: 'currency', currency: 'THB', minimumFractionDigits: 0 }).format(avgRevenue);
+
+        // ตารางบิล
+        const invoicesBody = document.getElementById('invoicesBody');
+        if (invoices.length > 0) {
+          invoicesBody.innerHTML = invoices.slice(0, 15).map(inv => `
+            <tr>
+              <td>${inv.invoice_no || inv.id || '-'}</td>
+              <td>${inv.created_at || inv.invoice_date || '-'}</td>
+              <td>${inv.seller_name || inv.cashier || '-'}</td>
+              <td>${inv.item_count || 1}</td>
+              <td>฿${(inv.total_amount || inv.total || 0).toFixed(2)}</td>
+              <td><span class="badge ${inv.status === 'paid' ? 'badge-success' : 'badge-warning'}">${inv.status === 'paid' ? 'จ่ายแล้ว' : 'รอชำระ'}</span></td>
+            </tr>
+          `).join('');
+        } else {
+          invoicesBody.innerHTML = '<tr><td colspan="6" style="text-align:center;color:#999">ไม่มีข้อมูลบิล</td></tr>';
+        }
+
+        // เรนจิงผู้ขาย
+        const sellers = {};
+        invoices.forEach(inv => {
+          const seller = inv.seller_name || inv.cashier || 'ไม่ระบุ';
+          if (!sellers[seller]) sellers[seller] = 0;
+          sellers[seller] += inv.total_amount || inv.total || 0;
+        });
+
+        const ranking = Object.entries(sellers)
+          .sort((a, b) => b[1] - a[1])
+          .slice(0, 5);
+
+        const rankingList = document.getElementById('rankingList');
+        if (ranking.length > 0) {
+          rankingList.innerHTML = ranking.map((item, idx) => `
+            <div class="ranking-item">
+              <div class="ranking-num">#${idx + 1}</div>
+              <div class="ranking-info">
+                <div class="ranking-name">${item[0]}</div>
+                <div class="ranking-detail">${new Intl.NumberFormat('th-TH').format(Math.round(item[1] / invoices.filter(inv => (inv.seller_name || inv.cashier || 'ไม่ระบุ') === item[0]).length))} ต่อบิล</div>
+              </div>
+              <div class="ranking-amount">฿${item[1].toFixed(0)}</div>
+            </div>
+          `).join('');
+        } else {
+          rankingList.innerHTML = '<div style="text-align:center;color:#999">ไม่มีข้อมูลผู้ขาย</div>';
+        }
+      } catch (error) {
+        console.error('Error loading data:', error);
+        document.getElementById('invoicesBody').innerHTML = `<tr><td colspan="6" style="text-align:center;color:red">เกิดข้อผิดพลาดในการโหลดข้อมูล</td></tr>`;
+      }
+    }
+
+    document.getElementById('menuToggle')?.addEventListener('click', () => {
+      document.getElementById('sidebar').classList.toggle('mobile-open');
+    });
+
+    document.getElementById('themeToggle')?.addEventListener('click', () => {
+      document.documentElement.classList.toggle('dark-mode');
+      localStorage.setItem('fefo-theme', document.documentElement.classList.contains('dark-mode') ? 'dark' : 'light');
+    });
+
+    document.addEventListener('DOMContentLoaded', () => {
+      initUserInfo();
+      initNavigation();
+      loadData();
+    });
+  </script>
 </body>
 </html>

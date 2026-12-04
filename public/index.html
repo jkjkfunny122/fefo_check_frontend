@@ -1,346 +1,300 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="th">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>FEFO Stock Management System - แบบไฟล์ HTML</title>
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Kanit:wght@100;200;300;400;500;600;700;800;900&display=swap" rel="stylesheet">
-    <style>
-        * {
-            margin: 0;
-            padding: 0;
-            box-sizing: border-box;
-        }
-        
-        body {
-            font-family: 'Kanit', 'DM Sans', 'Noto Sans Thai', sans-serif !important;
-            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-            min-height: 100vh;
-            padding: 20px;
-            color: #333;
-        }
-        
-        .container {
-            max-width: 1200px;
-            margin: 0 auto;
-        }
-        
-        header {
-            background: white;
-            border-radius: 12px;
-            padding: 40px;
-            margin-bottom: 40px;
-            box-shadow: 0 10px 30px rgba(0,0,0,0.1);
-            animation: slideDown 0.6s ease-out;
-            text-align: center;
-        }
-        
-        header h1 {
-            font-size: 36px;
-            color: #667eea;
-            margin-bottom: 10px;
-        }
-        
-        header .subtitle {
-            font-size: 18px;
-            color: #666;
-            margin-bottom: 20px;
-        }
-        
-        header .stats {
-            display: grid;
-            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
-            gap: 20px;
-            margin-top: 30px;
-        }
-        
-        header .stats-item {
-            padding: 15px;
-            background: #f9f9f9;
-            border-radius: 8px;
-            border-left: 4px solid #667eea;
-        }
-        
-        header .stats-item .number {
-            font-size: 24px;
-            font-weight: 700;
-            color: #667eea;
-        }
-        
-        header .stats-item .label {
-            font-size: 12px;
-            color: #999;
-            margin-top: 5px;
-        }
-        
-        .pages-grid {
-            display: grid;
-            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
-            gap: 20px;
-            margin-bottom: 40px;
-        }
-        
-        .page-card {
-            background: white;
-            border-radius: 12px;
-            padding: 25px;
-            box-shadow: 0 10px 30px rgba(0,0,0,0.1);
-            animation: fadeIn 0.6s ease-out;
-            transition: all 0.3s;
-            text-decoration: none;
-            color: inherit;
-            display: block;
-        }
-        
-        .page-card:hover {
-            transform: translateY(-5px);
-            box-shadow: 0 15px 40px rgba(0,0,0,0.15);
-        }
-        
-        .page-card .icon {
-            font-size: 36px;
-            margin-bottom: 15px;
-        }
-        
-        .page-card h2 {
-            color: #667eea;
-            font-size: 20px;
-            margin-bottom: 10px;
-        }
-        
-        .page-card p {
-            color: #666;
-            font-size: 14px;
-            line-height: 1.6;
-            margin-bottom: 15px;
-        }
-        
-        .page-card .link-text {
-            color: #667eea;
-            font-weight: 600;
-            font-size: 14px;
-        }
-        
-        .section-title {
-            background: white;
-            border-radius: 12px;
-            padding: 25px;
-            margin-bottom: 20px;
-            box-shadow: 0 10px 30px rgba(0,0,0,0.1);
-        }
-        
-        .section-title h2 {
-            color: #667eea;
-            font-size: 24px;
-            margin-bottom: 10px;
-        }
-        
-        .section-title p {
-            color: #666;
-            font-size: 14px;
-        }
-        
-        .footer {
-            background: white;
-            border-radius: 12px;
-            padding: 30px;
-            text-align: center;
-            color: #666;
-            font-size: 14px;
-            box-shadow: 0 10px 30px rgba(0,0,0,0.1);
-        }
-        
-        .footer h3 {
-            color: #667eea;
-            margin-bottom: 15px;
-        }
-        
-        .footer a {
-            color: #667eea;
-            text-decoration: none;
-            margin: 0 10px;
-        }
-        
-        .footer a:hover {
-            text-decoration: underline;
-        }
-        
-        @keyframes slideDown {
-            from {
-                opacity: 0;
-                transform: translateY(-20px);
-            }
-            to {
-                opacity: 1;
-                transform: translateY(0);
-            }
-        }
-        
-        @keyframes fadeIn {
-            from {
-                opacity: 0;
-            }
-            to {
-                opacity: 1;
-            }
-        }
-        
-        @media (max-width: 768px) {
-            header {
-                padding: 20px;
-            }
-            
-            header h1 {
-                font-size: 24px;
-            }
-            
-            header .subtitle {
-                font-size: 14px;
-            }
-            
-            .pages-grid {
-                grid-template-columns: 1fr;
-            }
-        }
-    </style>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f5f7fb">
+  <title>FEFO — ระบบจัดการสต็อกสินค้า</title>
+  <link rel="stylesheet" href="/asset/css/tailwind.css">
+  <link rel="stylesheet" href="/asset/css/fefo.css">
+  <link rel="stylesheet" href="/asset/css/kanit-font.css">
 </head>
 <body>
-    <div class="container">
-        <header>
-            <h1>📦 FEFO Stock Management System</h1>
-            <p class="subtitle">ระบบจัดการสต็อกสินค้าแบบ First Expired First Out</p>
-            <div class="stats">
-                <div class="stats-item">
-                    <div class="number">8</div>
-                    <div class="label">หน้าแสดงข้อมูล</div>
-                </div>
-                <div class="stats-item">
-                    <div class="number">1,250</div>
-                    <div class="label">สินค้าทั้งหมด</div>
-                </div>
-                <div class="stats-item">
-                    <div class="number">842</div>
-                    <div class="label">Lot ที่มีอยู่</div>
-                </div>
-                <div class="stats-item">
-                    <div class="number">48</div>
-                    <div class="label">ผู้ใช้ในระบบ</div>
-                </div>
-            </div>
-        </header>
-        
-        <div class="section-title">
-            <h2>📊 หน้าแสดงข้อมูลหลัก</h2>
-            <p>เลือกหน้าที่คุณต้องการเพื่อดูข้อมูลในรายละเอียด</p>
+  <div class="app-shell">
+    <aside class="sidebar" id="sidebar">
+      <a class="brand" href="/" aria-label="FEFO home">
+        <span class="brand-mark">F</span><span class="brand-copy"><b>fefo</b><small>STOCK MANAGEMENT</small></span>
+      </a>
+      <div class="workspace-label">WORKSPACE</div>
+      <nav class="navigation" id="navigation"></nav>
+      <div class="sidebar-bottom">
+        <div class="user-card">
+          <div class="avatar" id="userAvatar">A</div>
+          <div class="user-copy">
+            <b id="userName">ผู้ใช้</b>
+            <small id="userRole">ระบบ</small>
+          </div>
         </div>
-        
-        <div class="pages-grid">
-            <a href="warehouse-overview.html" class="page-card">
-                <div class="icon">📦</div>
-                <h2>ภาพรวมคลังสินค้า</h2>
-                <p>ตรวจสอบสถานะและสถิติของคลังสินค้า รวมถึง KPIs สำคัญ</p>
-                <div class="link-text">→ ดูข้อมูลทั้งหมด</div>
-            </a>
-            
-            <a href="product-list.html" class="page-card">
-                <div class="icon">📋</div>
-                <h2>รายการสินค้า</h2>
-                <p>จัดการและติดตามข้อมูลสินค้าทั้งหมด พร้อมการแบ่งหมวดหมู่</p>
-                <div class="link-text">→ ดูข้อมูลทั้งหมด</div>
-            </a>
-            
-            <a href="lot-management.html" class="page-card">
-                <div class="icon">📦</div>
-                <h2>จัดการ Lot</h2>
-                <p>จัดการและติดตามสถานะของ Lot สินค้า รวมถึงวันหมดอายุ</p>
-                <div class="link-text">→ ดูข้อมูลทั้งหมด</div>
-            </a>
-            
-            <a href="billing-system.html" class="page-card">
-                <div class="icon">💳</div>
-                <h2>ระบบคิดเงิน</h2>
-                <p>จัดการและติดตามอย่างละเอียดของบิล การชำระเงิน ส่วนลด</p>
-                <div class="link-text">→ ดูข้อมูลทั้งหมด</div>
-            </a>
-            
-            <a href="sales-invoices.html" class="page-card">
-                <div class="icon">📄</div>
-                <h2>บิลขาย</h2>
-                <p>จัดการและติดตามข้อมูลการขายและบิลเงินจากลูกค้า</p>
-                <div class="link-text">→ ดูข้อมูลทั้งหมด</div>
-            </a>
-            
-            <a href="write-offs.html" class="page-card">
-                <div class="icon">✂️</div>
-                <h2>รายการตัดจ่าย</h2>
-                <p>จัดการและติดตามข้อมูลการตัดจ่ายสินค้าที่เสียหรือหมดอายุ</p>
-                <div class="link-text">→ ดูข้อมูลทั้งหมด</div>
-            </a>
-            
-            <a href="stock-movements.html" class="page-card">
-                <div class="icon">📊</div>
-                <h2>ความเคลื่อนไหวสต็อก</h2>
-                <p>ติดตามการเข้า ออก และการเปลี่ยนแปลงสต็อกสินค้า</p>
-                <div class="link-text">→ ดูข้อมูลทั้งหมด</div>
-            </a>
-            
-            <a href="user-management.html" class="page-card">
-                <div class="icon">👥</div>
-                <h2>จัดการผู้ใช้</h2>
-                <p>จัดการและติดตามข้อมูลผู้ใช้ บทบาท และสิทธิ์การใช้งาน</p>
-                <div class="link-text">→ ดูข้อมูลทั้งหมด</div>
-            </a>
+        <button class="theme-switch" id="themeToggle">
+          <span class="theme-icon">◐</span>
+          <span>เปลี่ยนธีม</span>
+          <span class="shortcut">☼</span>
+        </button>
+        <div class="demo-note">ระบบจัดการสต็อก · Multi-page</div>
+      </div>
+    </aside>
+    <main class="main-content">
+      <header class="topbar">
+        <button class="icon-button mobile-menu" id="menuToggle" aria-label="เปิดเมนู">☰</button>
+        <div class="breadcrumb">
+          <span>FEFO</span>
+          <span class="crumb-slash">/</span>
+          <b id="pageCrumb">ภาพรวม</b>
         </div>
-        
-        <div class="section-title">
-            <h2>📚 เอกสารประกอบ</h2>
-            <p>ดูเอกสารอื่น ๆ ของระบบ</p>
+        <div class="top-actions">
+          <span class="today-label" id="todayLabel"></span>
+          <button class="icon-button notification-button" title="การแจ้งเตือน">♧<i></i></button>
+          <div class="avatar top-avatar" id="topAvatar">A</div>
         </div>
-        
-        <div class="pages-grid">
-            <a href="docs.html" class="page-card">
-                <div class="icon">📚</div>
-                <h2>เมนูเอกสารทั้งหมด</h2>
-                <p>เอกสารประกอบการใช้งาน คู่มือเริ่มต้น และข้อมูล API</p>
-                <div class="link-text">→ ดูทั้งหมด</div>
-            </a>
-            
-            <a href="GETTING_STARTED.html" class="page-card">
-                <div class="icon">🚀</div>
-                <h2>คู่มือเริ่มต้น</h2>
-                <p>เรียนรู้วิธีการใช้งานระบบ เริ่มตั้งแต่เบื้องต้น</p>
-                <div class="link-text">→ ดูเพิ่มเติม</div>
-            </a>
-            
-            <a href="QUICKSTART.html" class="page-card">
-                <div class="icon">⚡</div>
-                <h2>เริ่มต้นอย่างรวดเร็ว</h2>
-                <p>หากคุณต้องการ setup ระบบอย่างรวดเร็ว</p>
-                <div class="link-text">→ ดูเพิ่มเติม</div>
-            </a>
-            
-            <a href="API_SPECIFICATION.html" class="page-card">
-                <div class="icon">🔌</div>
-                <h2>API Specification</h2>
-                <p>เอกสารข้อกำหนด 27 endpoints พร้อมตัวอย่าง</p>
-                <div class="link-text">→ ดูเพิ่มเติม</div>
-            </a>
+      </header>
+      <section class="page-content">
+        <div class="dashboard-grid">
+          <div class="stats-card">
+            <div class="stats-label">รวมสินค้า</div>
+            <div class="stats-value" id="totalProducts">-</div>
+            <div class="stats-change">กำลังโหลด...</div>
+          </div>
+          <div class="stats-card">
+            <div class="stats-label">รวม Lot</div>
+            <div class="stats-value" id="totalLots">-</div>
+            <div class="stats-change">กำลังโหลด...</div>
+          </div>
+          <div class="stats-card">
+            <div class="stats-label">ใกล้หมดอายุ</div>
+            <div class="stats-value" id="expiringLots">-</div>
+            <div class="stats-change warning">⚠️ ตรวจสอบ Lot</div>
+          </div>
+          <div class="stats-card">
+            <div class="stats-label">ค่านวณยอด</div>
+            <div class="stats-value" id="totalValue">-</div>
+            <div class="stats-change">กำลังโหลด...</div>
+          </div>
         </div>
-        
-        <div class="footer">
-            <h3>📌 FEFO Stock Management System</h3>
-            <p>ระบบจัดการสต็อกสินค้าแบบ FEFO (First Expired First Out)</p>
-            <p style="margin-top: 15px;">
-                <a href="README_HTML.md">ดู README</a>
-                <a href="docs.html">เอกสารทั้งหมด</a>
-                <a href="GETTING_STARTED.html">เริ่มต้นใช้งาน</a>
-            </p>
-            <p style="margin-top: 20px; border-top: 1px solid #ddd; padding-top: 20px;">
-                อัปเดตล่าสุด: 2026-12-04 | Font: Kanit | Status: ✅ Ready for Production
-            </p>
+
+        <div class="content-section">
+          <h2>ส่วนประกอบของระบบ</h2>
+          <div class="pages-grid">
+            <a href="/warehouse-overview.html" class="page-card">
+              <div class="page-icon">▦</div>
+              <div class="page-title">ภาพรวมคลังสินค้า</div>
+              <div class="page-desc">สถิติและข้อมูลรวมของคลัง</div>
+            </a>
+            <a href="/product-list.html" class="page-card">
+              <div class="page-icon">◈</div>
+              <div class="page-title">รายการสินค้า</div>
+              <div class="page-desc">จัดการรายละเอียดสินค้า</div>
+            </a>
+            <a href="/lot-management.html" class="page-card">
+              <div class="page-icon">▤</div>
+              <div class="page-title">จัดการ Lot</div>
+              <div class="page-desc">ติดตามและควบคุม Lot สินค้า</div>
+            </a>
+            <a href="/billing-system.html" class="page-card">
+              <div class="page-icon">▣</div>
+              <div class="page-title">ระบบคิดเงิน</div>
+              <div class="page-desc">จัดการการชำระเงินและบิล</div>
+            </a>
+            <a href="/sales-invoices.html" class="page-card">
+              <div class="page-icon">▧</div>
+              <div class="page-title">บิลขาย</div>
+              <div class="page-desc">ประวัติการขายสินค้า</div>
+            </a>
+            <a href="/write-offs.html" class="page-card">
+              <div class="page-icon">⇣</div>
+              <div class="page-title">รายการตัดจ่าย</div>
+              <div class="page-desc">จัดการการตัดจ่ายสินค้า</div>
+            </a>
+            <a href="/stock-movements.html" class="page-card">
+              <div class="page-icon">↔</div>
+              <div class="page-title">ความเคลื่อนไหวสต็อก</div>
+              <div class="page-desc">บันทึกและติดตามการเคลื่อนไหว</div>
+            </a>
+            <a href="/user-management.html" class="page-card">
+              <div class="page-icon">♙</div>
+              <div class="page-title">จัดการผู้ใช้</div>
+              <div class="page-desc">จัดการบัญชีผู้ใช้งาน</div>
+            </a>
+          </div>
         </div>
-    </div>
+      </section>
+    </main>
+  </div>
+
+  <style>
+    .pages-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+      gap: 20px;
+      margin-top: 20px;
+    }
+    .page-card {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 15px;
+      padding: 30px 20px;
+      background: white;
+      border-radius: 12px;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+      text-align: center;
+      text-decoration: none;
+      color: inherit;
+      transition: all 0.3s ease;
+      border: 2px solid transparent;
+    }
+    .page-card:hover {
+      transform: translateY(-4px);
+      box-shadow: 0 4px 16px rgba(102, 126, 234, 0.2);
+      border-color: #667eea;
+    }
+    .page-icon {
+      font-size: 32px;
+      display: inline-block;
+    }
+    .page-title {
+      font-weight: 600;
+      font-size: 16px;
+      color: #333;
+    }
+    .page-desc {
+      font-size: 13px;
+      color: #666;
+    }
+    .dashboard-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 20px;
+      margin-bottom: 30px;
+    }
+    .stats-card {
+      padding: 20px;
+      background: white;
+      border-radius: 12px;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+    }
+    .stats-label {
+      font-size: 13px;
+      color: #666;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      margin-bottom: 8px;
+    }
+    .stats-value {
+      font-size: 28px;
+      font-weight: 700;
+      color: #667eea;
+      margin-bottom: 8px;
+    }
+    .stats-change {
+      font-size: 12px;
+      color: #999;
+    }
+    .stats-change.warning {
+      color: #f59e0b;
+      font-weight: 600;
+    }
+    .content-section h2 {
+      font-size: 20px;
+      font-weight: 600;
+      margin-top: 30px;
+      margin-bottom: 15px;
+      color: #333;
+    }
+  </style>
+
+  <script>
+    // ตั้งค่า user info
+    function initUserInfo() {
+      const user = {
+        name: 'Admin System',
+        role: 'ผู้ดูแลระบบ'
+      };
+      document.getElementById('userName').textContent = user.name;
+      document.getElementById('userRole').textContent = user.role;
+      const initial = user.name.charAt(0).toUpperCase();
+      document.getElementById('userAvatar').textContent = initial;
+      document.getElementById('topAvatar').textContent = initial;
+      document.getElementById('todayLabel').textContent = new Intl.DateTimeFormat('th-TH', { dateStyle: 'full' }).format(new Date());
+    }
+
+    // สร้าง navigation menu
+    function initNavigation() {
+      const pages = [
+        { label: 'ภาพรวม', icon: '▦', href: '#' },
+        { label: 'รายการสินค้า', icon: '◈', href: '/product-list.html' },
+        { label: 'จัดการ Lot', icon: '▤', href: '/lot-management.html' },
+        { label: 'ระบบคิดเงิน', icon: '▣', href: '/billing-system.html' },
+        { label: 'บิลขาย', icon: '▧', href: '/sales-invoices.html' },
+        { label: 'รายการตัดจ่าย', icon: '⇣', href: '/write-offs.html' },
+        { label: 'ความเคลื่อนไหว', icon: '↔', href: '/stock-movements.html' },
+        { label: 'จัดการผู้ใช้', icon: '♙', href: '/user-management.html' },
+      ];
+
+      const nav = document.getElementById('navigation');
+      nav.innerHTML = pages.map((page, idx) => `
+        <a class="nav-item${idx === 0 ? ' active' : ''}" href="${page.href}">
+          <span class="nav-icon">${page.icon}</span>
+          <span>${page.label}</span>
+        </a>
+      `).join('');
+    }
+
+    // โหลดข้อมูลสรุป
+    async function loadDashboardData() {
+      try {
+        const productsRes = await fetch('/api/products');
+        const productsData = await productsRes.json();
+        const products = Array.isArray(productsData) ? productsData : (productsData.data || []);
+
+        const lotsRes = await fetch('/api/lots');
+        const lotsData = await lotsRes.json();
+        const lots = Array.isArray(lotsData) ? lotsData : (lotsData.data || []);
+
+        // คำนวณสถิติ
+        document.getElementById('totalProducts').textContent = products.length;
+        document.getElementById('totalLots').textContent = lots.length;
+
+        const today = new Date().toISOString().split('T')[0];
+        const expiringCount = lots.filter(lot => {
+          const expiryDate = new Date(lot.expiry_date || lot.expiry);
+          const daysUntilExpiry = Math.ceil((expiryDate - new Date(today)) / (1000 * 60 * 60 * 24));
+          return daysUntilExpiry >= 0 && daysUntilExpiry <= 3;
+        }).length;
+        document.getElementById('expiringLots').textContent = expiringCount;
+
+        const totalValue = products.reduce((sum, p) => sum + (p.unit_price || 0), 0);
+        document.getElementById('totalValue').textContent = new Intl.NumberFormat('th-TH', {
+          style: 'currency',
+          currency: 'THB',
+          minimumFractionDigits: 0
+        }).format(totalValue);
+      } catch (error) {
+        console.error('Error loading dashboard data:', error);
+        document.getElementById('totalProducts').textContent = 'ข้อผิดพลาด';
+        document.getElementById('totalLots').textContent = 'ข้อผิดพลาด';
+        document.getElementById('expiringLots').textContent = 'ข้อผิดพลาด';
+        document.getElementById('totalValue').textContent = 'ข้อผิดพลาด';
+      }
+    }
+
+    // Mobile menu toggle
+    document.getElementById('menuToggle')?.addEventListener('click', () => {
+      document.getElementById('sidebar').classList.toggle('mobile-open');
+    });
+
+    // Theme toggle
+    document.getElementById('themeToggle')?.addEventListener('click', () => {
+      document.documentElement.classList.toggle('dark-mode');
+      localStorage.setItem('fefo-theme', document.documentElement.classList.contains('dark-mode') ? 'dark' : 'light');
+    });
+
+    // Initialize
+    document.addEventListener('DOMContentLoaded', () => {
+      initUserInfo();
+      initNavigation();
+      loadDashboardData();
+    });
+  </script>
 </body>
 </html>

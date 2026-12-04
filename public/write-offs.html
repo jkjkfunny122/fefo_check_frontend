@@ -1,501 +1,259 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="th">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>รายการตัดจ่าย - FEFO System</title>
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Kanit:wght@100;200;300;400;500;600;700;800;900&display=swap" rel="stylesheet">
-    <style>
-        * {
-            margin: 0;
-            padding: 0;
-            box-sizing: border-box;
-        }
-        
-        body {
-            font-family: 'Kanit', 'DM Sans', 'Noto Sans Thai', sans-serif !important;
-            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-            min-height: 100vh;
-            padding: 20px;
-            color: #333;
-        }
-        
-        .container {
-            max-width: 1200px;
-            margin: 0 auto;
-        }
-        
-        header {
-            background: white;
-            border-radius: 12px;
-            padding: 30px;
-            margin-bottom: 30px;
-            box-shadow: 0 10px 30px rgba(0,0,0,0.1);
-            animation: slideDown 0.6s ease-out;
-        }
-        
-        header h1 {
-            font-size: 32px;
-            color: #667eea;
-            margin-bottom: 10px;
-        }
-        
-        header p {
-            color: #666;
-            font-size: 16px;
-        }
-        
-        .nav-buttons {
-            margin-top: 20px;
-            display: flex;
-            gap: 10px;
-            flex-wrap: wrap;
-        }
-        
-        .nav-buttons a {
-            padding: 10px 20px;
-            background: #667eea;
-            color: white;
-            border-radius: 6px;
-            text-decoration: none;
-            transition: all 0.3s;
-            font-size: 14px;
-        }
-        
-        .nav-buttons a:hover {
-            background: #764ba2;
-            transform: translateY(-2px);
-        }
-        
-        .stats-grid {
-            display: grid;
-            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
-            gap: 20px;
-            margin-bottom: 30px;
-        }
-        
-        .stat-card {
-            background: white;
-            border-radius: 12px;
-            padding: 25px;
-            box-shadow: 0 10px 30px rgba(0,0,0,0.1);
-            animation: fadeIn 0.6s ease-out;
-        }
-        
-        .stat-card h3 {
-            color: #667eea;
-            font-size: 14px;
-            text-transform: uppercase;
-            letter-spacing: 0.5px;
-            margin-bottom: 15px;
-        }
-        
-        .stat-card .value {
-            font-size: 36px;
-            font-weight: 700;
-            color: #333;
-            margin-bottom: 10px;
-        }
-        
-        .stat-card .unit {
-            color: #999;
-            font-size: 14px;
-        }
-        
-        .content-section {
-            background: white;
-            border-radius: 12px;
-            padding: 30px;
-            margin-bottom: 30px;
-            box-shadow: 0 10px 30px rgba(0,0,0,0.1);
-            animation: fadeIn 0.8s ease-out;
-        }
-        
-        .content-section h2 {
-            color: #667eea;
-            font-size: 24px;
-            margin-bottom: 20px;
-            padding-bottom: 15px;
-            border-bottom: 2px solid #667eea;
-        }
-        
-        table {
-            width: 100%;
-            border-collapse: collapse;
-            margin-top: 20px;
-        }
-        
-        table th {
-            background: #667eea;
-            color: white;
-            padding: 15px;
-            text-align: left;
-            font-size: 14px;
-            font-weight: 600;
-        }
-        
-        table td {
-            padding: 15px;
-            border-bottom: 1px solid #eee;
-            font-size: 14px;
-        }
-        
-        table tr:hover {
-            background: #f5f5f5;
-        }
-        
-        .badge {
-            display: inline-block;
-            padding: 5px 12px;
-            border-radius: 20px;
-            font-size: 12px;
-            font-weight: 600;
-        }
-        
-        .badge-success {
-            background: #d4edda;
-            color: #155724;
-        }
-        
-        .badge-warning {
-            background: #fff3cd;
-            color: #856404;
-        }
-        
-        .badge-danger {
-            background: #f8d7da;
-            color: #721c24;
-        }
-        
-        .badge-info {
-            background: #d1ecf1;
-            color: #0c5460;
-        }
-        
-        .footer {
-            background: white;
-            border-radius: 12px;
-            padding: 20px;
-            text-align: center;
-            color: #666;
-            font-size: 14px;
-            box-shadow: 0 10px 30px rgba(0,0,0,0.1);
-        }
-        
-        .footer a {
-            color: #667eea;
-            text-decoration: none;
-        }
-        
-        .footer a:hover {
-            text-decoration: underline;
-        }
-        
-        @keyframes slideDown {
-            from {
-                opacity: 0;
-                transform: translateY(-20px);
-            }
-            to {
-                opacity: 1;
-                transform: translateY(0);
-            }
-        }
-        
-        @keyframes fadeIn {
-            from {
-                opacity: 0;
-            }
-            to {
-                opacity: 1;
-            }
-        }
-        
-        @media (max-width: 768px) {
-            header {
-                padding: 20px;
-            }
-            
-            header h1 {
-                font-size: 24px;
-            }
-            
-            .stats-grid {
-                grid-template-columns: 1fr;
-            }
-            
-            table {
-                font-size: 12px;
-            }
-            
-            table th, table td {
-                padding: 10px;
-            }
-        }
-    </style>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f5f7fb">
+  <title>รายการตัดจ่าย — FEFO</title>
+  <link rel="stylesheet" href="/asset/css/tailwind.css">
+  <link rel="stylesheet" href="/asset/css/fefo.css">
+  <link rel="stylesheet" href="/asset/css/kanit-font.css">
 </head>
 <body>
-    <div class="container">
-        <header>
-            <h1>✂️ รายการตัดจ่าย</h1>
-            <p>จัดการและติดตามข้อมูลการตัดจ่ายสินค้า</p>
-            <div class="nav-buttons">
-                <a href="index.html">← กลับไปหน้าแรก</a>
-                <a href="docs.html">📚 เอกสารทั้งหมด</a>
-                <a href="lot-management.html">📦 จัดการ Lot</a>
-                <a href="product-list.html">📋 รายการสินค้า</a>
-            </div>
-        </header>
-        
+  <div class="app-shell">
+    <aside class="sidebar" id="sidebar">
+      <a class="brand" href="/" aria-label="FEFO home">
+        <span class="brand-mark">F</span><span class="brand-copy"><b>fefo</b><small>STOCK MANAGEMENT</small></span>
+      </a>
+      <div class="workspace-label">WORKSPACE</div>
+      <nav class="navigation" id="navigation"></nav>
+      <div class="sidebar-bottom">
+        <div class="user-card">
+          <div class="avatar" id="userAvatar">A</div>
+          <div class="user-copy"><b id="userName">ผู้ใช้</b><small id="userRole">ระบบ</small></div>
+        </div>
+        <button class="theme-switch" id="themeToggle"><span class="theme-icon">◐</span><span>เปลี่ยนธีม</span><span class="shortcut">☼</span></button>
+        <div class="demo-note">ระบบจัดการสต็อก · Multi-page</div>
+      </div>
+    </aside>
+    <main class="main-content">
+      <header class="topbar">
+        <button class="icon-button mobile-menu" id="menuToggle" aria-label="เปิดเมนู">☰</button>
+        <div class="breadcrumb"><span>FEFO</span><span class="crumb-slash">/</span><b id="pageCrumb">รายการตัดจ่าย</b></div>
+        <div class="top-actions">
+          <span class="today-label" id="todayLabel"></span>
+          <button class="icon-button notification-button" title="การแจ้งเตือน">♧<i></i></button>
+          <div class="avatar top-avatar" id="topAvatar">A</div>
+        </div>
+      </header>
+      <section class="page-content">
         <div class="stats-grid">
-            <div class="stat-card">
-                <h3>จำนวนตัดจ่ายทั้งหมด</h3>
-                <div class="value">245</div>
-                <div class="unit">รายการ</div>
-            </div>
-            <div class="stat-card">
-                <h3>จำนวนเงินตัดจ่าย</h3>
-                <div class="value">฿485,250</div>
-                <div class="unit">บาท</div>
-            </div>
-            <div class="stat-card">
-                <h3>ตัดจ่ายตั้งอยู่เดือนนี้</h3>
-                <div class="value">28</div>
-                <div class="unit">รายการ</div>
-            </div>
-            <div class="stat-card">
-                <h3>รอการอนุมัติ</h3>
-                <div class="value">12</div>
-                <div class="unit">รายการ</div>
-            </div>
+          <div class="stats-card">
+            <div class="stats-label">รวมการตัดจ่าย</div>
+            <div class="stats-value" id="totalWriteoffs">-</div>
+          </div>
+          <div class="stats-card">
+            <div class="stats-label">รวมจำนวนสินค้า</div>
+            <div class="stats-value" id="totalQty">-</div>
+          </div>
+          <div class="stats-card">
+            <div class="stats-label">รอการอนุมัติ</div>
+            <div class="stats-value" id="pendingApproval">-</div>
+          </div>
+          <div class="stats-card">
+            <div class="stats-label">อนุมัติแล้ว</div>
+            <div class="stats-value" id="approvedCount">-</div>
+          </div>
         </div>
-        
+
         <div class="content-section">
-            <h2>📋 รายการตัดจ่ายล่าสุด</h2>
-            <table>
-                <thead>
-                    <tr>
-                        <th>เลขที่ตัดจ่าย</th>
-                        <th>เลขที่ Lot</th>
-                        <th>รหัสสินค้า</th>
-                        <th>ชื่อสินค้า</th>
-                        <th>จำนวน Unit</th>
-                        <th>จำนวนเงิน</th>
-                        <th>วันที่ตัดจ่าย</th>
-                        <th>สถานะ</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    <tr>
-                        <td>WO-001</td>
-                        <td>LOT-2024-001</td>
-                        <td>PRD-001</td>
-                        <td>ชิป IC ประเภท A</td>
-                        <td>250</td>
-                        <td>฿37,500</td>
-                        <td>2026-12-04</td>
-                        <td><span class="badge badge-success">ยืนยันแล้ว</span></td>
-                    </tr>
-                    <tr>
-                        <td>WO-002</td>
-                        <td>LOT-2024-045</td>
-                        <td>PRD-045</td>
-                        <td>หลอด LED บ้าน</td>
-                        <td>320</td>
-                        <td>฿28,480</td>
-                        <td>2026-12-04</td>
-                        <td><span class="badge badge-success">ยืนยันแล้ว</span></td>
-                    </tr>
-                    <tr>
-                        <td>WO-003</td>
-                        <td>LOT-2024-089</td>
-                        <td>PRD-089</td>
-                        <td>ยางล้อรถยนต์</td>
-                        <td>120</td>
-                        <td>฿300,000</td>
-                        <td>2026-12-03</td>
-                        <td><span class="badge badge-info">ตรวจสอบ</span></td>
-                    </tr>
-                    <tr>
-                        <td>WO-004</td>
-                        <td>LOT-2024-120</td>
-                        <td>PRD-120</td>
-                        <td>อุปกรณ์เคมี</td>
-                        <td>480</td>
-                        <td>฿216,000</td>
-                        <td>2026-12-02</td>
-                        <td><span class="badge badge-warning">รอการอนุมัติ</span></td>
-                    </tr>
-                    <tr>
-                        <td>WO-005</td>
-                        <td>LOT-2024-156</td>
-                        <td>PRD-156</td>
-                        <td>วัสดุก่อสร้าง</td>
-                        <td>340</td>
-                        <td>฿95,200</td>
-                        <td>2026-12-01</td>
-                        <td><span class="badge badge-warning">รอการอนุมัติ</span></td>
-                    </tr>
-                </tbody>
+          <div class="section-header">
+            <h2>รายการตัดจ่ายทั้งหมด</h2>
+            <div class="filter-group">
+              <select id="filterStatus" class="filter-select">
+                <option value="">ทั้งหมด</option>
+                <option value="pending">รอการอนุมัติ</option>
+                <option value="approved">อนุมัติแล้ว</option>
+                <option value="rejected">ปฏิเสธ</option>
+              </select>
+            </div>
+          </div>
+          <div class="table-container">
+            <table id="writeoffsTable">
+              <thead>
+                <tr>
+                  <th>หมายเลข</th>
+                  <th>สินค้า</th>
+                  <th>จำนวน</th>
+                  <th>หมวดหมู่</th>
+                  <th>เหตุผล</th>
+                  <th>ผู้ร้องขอ</th>
+                  <th>วันที่</th>
+                  <th>สถานะ</th>
+                </tr>
+              </thead>
+              <tbody id="writeoffsBody">
+                <tr><td colspan="8" style="text-align:center;color:#999">กำลังโหลดข้อมูล...</td></tr>
+              </tbody>
             </table>
+          </div>
         </div>
-        
+
         <div class="content-section">
-            <h2>📊 การตัดจ่ายตามสาเหตุ</h2>
-            <table>
-                <thead>
-                    <tr>
-                        <th>สาเหตุ</th>
-                        <th>จำนวน</th>
-                        <th>จำนวน Unit</th>
-                        <th>จำนวนเงิน</th>
-                        <th>เปอร์เซ็นต์</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    <tr>
-                        <td>หมดอายุ</td>
-                        <td>142</td>
-                        <td>8,450</td>
-                        <td>฿285,250</td>
-                        <td><span class="badge badge-danger">58%</span></td>
-                    </tr>
-                    <tr>
-                        <td>เสียหาย/ชำรุด</td>
-                        <td>65</td>
-                        <td>3,210</td>
-                        <td>฿128,400</td>
-                        <td><span class="badge badge-warning">26%</span></td>
-                    </tr>
-                    <tr>
-                        <td>หายหรือขาดมูลค่า</td>
-                        <td>28</td>
-                        <td>1,340</td>
-                        <td>฿53,600</td>
-                        <td><span class="badge badge-info">11%</span></td>
-                    </tr>
-                    <tr>
-                        <td>อื่น ๆ</td>
-                        <td>10</td>
-                        <td>480</td>
-                        <td>฿18,000</td>
-                        <td><span class="badge badge-info">4%</span></td>
-                    </tr>
-                </tbody>
-            </table>
+          <h2>เหตุผลการตัดจ่าย</h2>
+          <div class="reason-grid" id="reasonGrid">
+            <div style="text-align:center;color:#999">กำลังโหลดข้อมูล...</div>
+          </div>
         </div>
-        
-        <div class="content-section">
-            <h2>⏳ รายการตัดจ่ายรอการอนุมัติ (12 รายการ)</h2>
-            <table>
-                <thead>
-                    <tr>
-                        <th>เลขที่ตัดจ่าย</th>
-                        <th>รหัสสินค้า</th>
-                        <th>ชื่อสินค้า</th>
-                        <th>จำนวน Unit</th>
-                        <th>จำนวนเงิน</th>
-                        <th>สาเหตุ</th>
-                        <th>วันที่ส่งตรวจสอบ</th>
-                        <th>สถานะ</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    <tr>
-                        <td>WO-004</td>
-                        <td>PRD-120</td>
-                        <td>อุปกรณ์เคมี</td>
-                        <td>480</td>
-                        <td>฿216,000</td>
-                        <td>หมดอายุ</td>
-                        <td>2026-12-02</td>
-                        <td><span class="badge badge-warning">รอการอนุมัติ</span></td>
-                    </tr>
-                    <tr>
-                        <td>WO-005</td>
-                        <td>PRD-156</td>
-                        <td>วัสดุก่อสร้าง</td>
-                        <td>340</td>
-                        <td>฿95,200</td>
-                        <td>หมดอายุ</td>
-                        <td>2026-12-01</td>
-                        <td><span class="badge badge-warning">รอการอนุมัติ</span></td>
-                    </tr>
-                    <tr>
-                        <td>WO-006</td>
-                        <td>PRD-200</td>
-                        <td>อุปกรณ์ไฟฟ้า</td>
-                        <td>250</td>
-                        <td>฿75,000</td>
-                        <td>เสียหาย</td>
-                        <td>2026-11-30</td>
-                        <td><span class="badge badge-warning">รอการอนุมัติ</span></td>
-                    </tr>
-                    <tr>
-                        <td>WO-007</td>
-                        <td>PRD-215</td>
-                        <td>หลอดไฟ LED</td>
-                        <td>180</td>
-                        <td>฿31,500</td>
-                        <td>หาย</td>
-                        <td>2026-11-28</td>
-                        <td><span class="badge badge-warning">รอการอนุมัติ</span></td>
-                    </tr>
-                </tbody>
-            </table>
-        </div>
-        
-        <div class="content-section">
-            <h2>📈 สถิติการตัดจ่ายรายเดือน</h2>
-            <table>
-                <thead>
-                    <tr>
-                        <th>เดือน</th>
-                        <th>จำนวน</th>
-                        <th>จำนวน Unit</th>
-                        <th>จำนวนเงิน</th>
-                        <th>เฉลี่ย/รายการ</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    <tr>
-                        <td>ตุลา 2566</td>
-                        <td>18</td>
-                        <td>840</td>
-                        <td>฿28,500</td>
-                        <td>฿1,583</td>
-                    </tr>
-                    <tr>
-                        <td>พฤศจิกายน 2566</td>
-                        <td>22</td>
-                        <td>1,120</td>
-                        <td>฿38,250</td>
-                        <td>฿1,739</td>
-                    </tr>
-                    <tr>
-                        <td>ธันวาคม 2566</td>
-                        <td>28</td>
-                        <td>1,480</td>
-                        <td>฿48,100</td>
-                        <td>฿1,718</td>
-                    </tr>
-                    <tr>
-                        <td>มกราคม 2567</td>
-                        <td>35</td>
-                        <td>1,650</td>
-                        <td>฿58,900</td>
-                        <td>฿1,683</td>
-                    </tr>
-                </tbody>
-            </table>
-        </div>
-        
-        <div class="footer">
-            <p>FEFO Stock Management System | <a href="docs.html">อ่านเอกสารเพิ่มเติม</a></p>
-            <p>อัปเดตล่าสุด: 2026-12-04 | Font: Kanit | Status: ✅ Ready</p>
-        </div>
-    </div>
+      </section>
+    </main>
+  </div>
+
+  <style>
+    .stats-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 20px; margin-bottom: 30px; }
+    .stats-card { padding: 20px; background: white; border-radius: 12px; box-shadow: 0 2px 8px rgba(0,0,0,0.1); }
+    .stats-label { font-size: 13px; color: #666; text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 8px; }
+    .stats-value { font-size: 28px; font-weight: 700; color: #667eea; }
+    .content-section { margin-bottom: 30px; }
+    .content-section h2 { font-size: 18px; font-weight: 600; margin-bottom: 15px; color: #333; }
+    .section-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; gap: 20px; flex-wrap: wrap; }
+    .filter-group { display: flex; gap: 10px; }
+    .filter-select { padding: 8px 12px; border: 1px solid #ddd; border-radius: 6px; font-size: 14px; }
+    .table-container { background: white; border-radius: 12px; overflow-x: auto; box-shadow: 0 2px 8px rgba(0,0,0,0.1); }
+    table { width: 100%; border-collapse: collapse; font-size: 14px; }
+    thead { background: #f8f9fa; border-bottom: 2px solid #e9ecef; }
+    th { padding: 12px 16px; text-align: left; font-weight: 600; color: #495057; }
+    td { padding: 12px 16px; border-bottom: 1px solid #dee2e6; }
+    tbody tr:hover { background: #f8f9fa; }
+    .badge { display: inline-block; padding: 4px 8px; border-radius: 4px; font-size: 12px; font-weight: 600; }
+    .badge-warning { background: #fff3cd; color: #856404; }
+    .badge-success { background: #d4edda; color: #155724; }
+    .badge-danger { background: #f8d7da; color: #721c24; }
+    .reason-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 15px; }
+    .reason-card { background: white; padding: 15px; border-radius: 8px; box-shadow: 0 2px 6px rgba(0,0,0,0.1); text-align: center; }
+    .reason-name { font-weight: 600; color: #333; margin-bottom: 8px; }
+    .reason-count { font-size: 24px; font-weight: 700; color: #667eea; }
+  </style>
+
+  <script>
+    function initUserInfo() {
+      const user = { name: 'Admin System', role: 'ผู้ดูแลระบบ' };
+      document.getElementById('userName').textContent = user.name;
+      document.getElementById('userRole').textContent = user.role;
+      const initial = user.name.charAt(0).toUpperCase();
+      document.getElementById('userAvatar').textContent = initial;
+      document.getElementById('topAvatar').textContent = initial;
+      document.getElementById('todayLabel').textContent = new Intl.DateTimeFormat('th-TH', { dateStyle: 'full' }).format(new Date());
+    }
+
+    function initNavigation() {
+      const pages = [
+        { label: 'ภาพรวม', icon: '▦', href: '/' },
+        { label: 'รายการสินค้า', icon: '◈', href: '/product-list.html' },
+        { label: 'จัดการ Lot', icon: '▤', href: '/lot-management.html' },
+        { label: 'ระบบคิดเงิน', icon: '▣', href: '/billing-system.html' },
+        { label: 'บิลขาย', icon: '▧', href: '/sales-invoices.html' },
+        { label: 'รายการตัดจ่าย', icon: '⇣', href: '/write-offs.html' },
+        { label: 'ความเคลื่อนไหว', icon: '↔', href: '/stock-movements.html' },
+        { label: 'จัดการผู้ใช้', icon: '♙', href: '/user-management.html' },
+      ];
+
+      const nav = document.getElementById('navigation');
+      const isActive = (href) => window.location.pathname === href || window.location.pathname.endsWith(href.split('/').pop());
+      nav.innerHTML = pages.map((page) => `
+        <a class="nav-item${isActive(page.href) ? ' active' : ''}" href="${page.href}">
+          <span class="nav-icon">${page.icon}</span><span>${page.label}</span>
+        </a>
+      `).join('');
+    }
+
+    let allWriteoffs = [];
+
+    async function loadData() {
+      try {
+        const writeoffsRes = await fetch('/api/writeoffs');
+        const writeoffsData = await writeoffsRes.json();
+        allWriteoffs = Array.isArray(writeoffsData) ? writeoffsData : (writeoffsData.data || []);
+
+        // สถิติ
+        const totalQty = allWriteoffs.reduce((sum, wo) => sum + (wo.qty || wo.quantity || 0), 0);
+        const pending = allWriteoffs.filter(wo => wo.status === 'pending' || wo.status === 'waiting').length;
+        const approved = allWriteoffs.filter(wo => wo.status === 'approved').length;
+
+        document.getElementById('totalWriteoffs').textContent = allWriteoffs.length;
+        document.getElementById('totalQty').textContent = totalQty;
+        document.getElementById('pendingApproval').textContent = pending;
+        document.getElementById('approvedCount').textContent = approved;
+
+        renderWriteoffs(allWriteoffs);
+        renderReasons();
+      } catch (error) {
+        console.error('Error loading data:', error);
+        document.getElementById('writeoffsBody').innerHTML = `<tr><td colspan="8" style="text-align:center;color:red">เกิดข้อผิดพลาดในการโหลดข้อมูล</td></tr>`;
+      }
+    }
+
+    function renderWriteoffs(writeoffs) {
+      const writeoffsBody = document.getElementById('writeoffsBody');
+      if (writeoffs.length > 0) {
+        writeoffsBody.innerHTML = writeoffs.slice(0, 15).map(wo => {
+          let badge = 'badge-warning', status = 'รอการอนุมัติ';
+          if (wo.status === 'approved') { badge = 'badge-success'; status = 'อนุมัติแล้ว'; }
+          else if (wo.status === 'rejected') { badge = 'badge-danger'; status = 'ปฏิเสธ'; }
+          return `
+            <tr>
+              <td>${wo.writeoff_id || wo.id || '-'}</td>
+              <td>${wo.product_name || wo.product_id || '-'}</td>
+              <td>${wo.qty || wo.quantity || 0}</td>
+              <td>${wo.category || '-'}</td>
+              <td>${wo.reason || '-'}</td>
+              <td>${wo.requested_by || wo.user_name || '-'}</td>
+              <td>${wo.created_at || wo.request_date || '-'}</td>
+              <td><span class="badge ${badge}">${status}</span></td>
+            </tr>
+          `;
+        }).join('');
+      } else {
+        writeoffsBody.innerHTML = '<tr><td colspan="8" style="text-align:center;color:#999">ไม่มีข้อมูลการตัดจ่าย</td></tr>';
+      }
+    }
+
+    function renderReasons() {
+      const reasons = {};
+      allWriteoffs.forEach(wo => {
+        const reason = wo.reason || 'ไม่ระบุ';
+        reasons[reason] = (reasons[reason] || 0) + 1;
+      });
+
+      const reasonGrid = document.getElementById('reasonGrid');
+      if (Object.keys(reasons).length > 0) {
+        reasonGrid.innerHTML = Object.entries(reasons).map(([reason, count]) => `
+          <div class="reason-card">
+            <div class="reason-name">${reason}</div>
+            <div class="reason-count">${count}</div>
+            <div style="font-size:12px;color:#999">ครั้ง</div>
+          </div>
+        `).join('');
+      } else {
+        reasonGrid.innerHTML = '<div style="text-align:center;color:#999">ไม่มีข้อมูลเหตุผล</div>';
+      }
+    }
+
+    document.getElementById('filterStatus')?.addEventListener('change', (e) => {
+      const status = e.target.value;
+      let filtered = allWriteoffs;
+      if (status === 'pending') {
+        filtered = allWriteoffs.filter(wo => wo.status === 'pending' || wo.status === 'waiting');
+      } else if (status) {
+        filtered = allWriteoffs.filter(wo => wo.status === status);
+      }
+      renderWriteoffs(filtered);
+    });
+
+    document.getElementById('menuToggle')?.addEventListener('click', () => {
+      document.getElementById('sidebar').classList.toggle('mobile-open');
+    });
+
+    document.getElementById('themeToggle')?.addEventListener('click', () => {
+      document.documentElement.classList.toggle('dark-mode');
+      localStorage.setItem('fefo-theme', document.documentElement.classList.contains('dark-mode') ? 'dark' : 'light');
+    });
+
+    document.addEventListener('DOMContentLoaded', () => {
+      initUserInfo();
+      initNavigation();
+      loadData();
+    });
+  </script>
 </body>
 </html>

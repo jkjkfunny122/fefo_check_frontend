@@ -48,55 +48,6 @@ app.get('/api/barcode/:code.svg', async (req, res, next) => {
   }
 });
 
-// HTML Pages routing - accessible via /public/page-name.html
-app.get('/public/:page(*\\.html)', (req, res) => {
-  const { page } = req.params;
-  const filePath = path.join(publicDir, page);
-  
-  // Security: prevent directory traversal
-  if (!filePath.startsWith(publicDir)) {
-    return res.status(403).send('Forbidden');
-  }
-  
-  res.sendFile(filePath, (err) => {
-    if (err) {
-      if (err.code === 'ENOENT') {
-        res.status(404).send('Page not found');
-      } else {
-        res.status(500).send('Server error');
-      }
-    }
-  });
-});
-
-// Direct HTML Pages routing - accessible via /page-name.html
-app.get('/:page(*\\.html)', (req, res) => {
-  const { page } = req.params;
-  
-  // Skip API routes and known non-HTML routes
-  if (page.startsWith('api/') || page === '') {
-    return res.next();
-  }
-  
-  const filePath = path.join(publicDir, page);
-  
-  // Security: prevent directory traversal
-  if (!filePath.startsWith(publicDir)) {
-    return res.status(403).send('Forbidden');
-  }
-  
-  res.sendFile(filePath, (err) => {
-    if (err) {
-      if (err.code === 'ENOENT') {
-        // If HTML file not found, try fefo.html as fallback
-        res.sendFile(path.join(publicDir, 'fefo.html'));
-      } else {
-        res.status(500).send('Server error');
-      }
-    }
-  });
-});
-
 // Static files and default route
 app.get('/', (req, res) => res.sendFile(path.join(publicDir, 'index.html')));
 app.use(express.static(publicDir));
