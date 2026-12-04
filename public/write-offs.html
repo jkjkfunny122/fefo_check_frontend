@@ -75,7 +75,6 @@
                   <th>หมายเลข</th>
                   <th>สินค้า</th>
                   <th>จำนวน</th>
-                  <th>หมวดหมู่</th>
                   <th>เหตุผล</th>
                   <th>ผู้ร้องขอ</th>
                   <th>วันที่</th>
@@ -83,7 +82,7 @@
                 </tr>
               </thead>
               <tbody id="writeoffsBody">
-                <tr><td colspan="8" style="text-align:center;color:#999">กำลังโหลดข้อมูล...</td></tr>
+                <tr><td colspan="7" style="text-align:center;color:#999">กำลังโหลดข้อมูล...</td></tr>
               </tbody>
             </table>
           </div>
@@ -166,7 +165,7 @@
         allWriteoffs = Array.isArray(writeoffsData) ? writeoffsData : (writeoffsData.data || []);
 
         // สถิติ
-        const totalQty = allWriteoffs.reduce((sum, wo) => sum + (wo.qty || wo.quantity || 0), 0);
+        const totalQty = allWriteoffs.reduce((sum, wo) => sum + (wo.quantity || 0), 0);
         const pending = allWriteoffs.filter(wo => wo.status === 'pending' || wo.status === 'waiting').length;
         const approved = allWriteoffs.filter(wo => wo.status === 'approved').length;
 
@@ -179,7 +178,7 @@
         renderReasons();
       } catch (error) {
         console.error('Error loading data:', error);
-        document.getElementById('writeoffsBody').innerHTML = `<tr><td colspan="8" style="text-align:center;color:red">เกิดข้อผิดพลาดในการโหลดข้อมูล</td></tr>`;
+        document.getElementById('writeoffsBody').innerHTML = `<tr><td colspan="7" style="text-align:center;color:red">เกิดข้อผิดพลาดในการโหลดข้อมูล</td></tr>`;
       }
     }
 
@@ -192,19 +191,18 @@
           else if (wo.status === 'rejected') { badge = 'badge-danger'; status = 'ปฏิเสธ'; }
           return `
             <tr>
-              <td>${wo.writeoff_id || wo.id || '-'}</td>
+              <td>${wo.writeoff_code || wo.id || '-'}</td>
               <td>${wo.product_name || wo.product_id || '-'}</td>
-              <td>${wo.qty || wo.quantity || 0}</td>
-              <td>${wo.category || '-'}</td>
+              <td>${wo.quantity || 0}</td>
               <td>${wo.reason || '-'}</td>
-              <td>${wo.requested_by || wo.user_name || '-'}</td>
+              <td>${wo.user_id || wo.user_name || '-'}</td>
               <td>${wo.created_at || wo.request_date || '-'}</td>
               <td><span class="badge ${badge}">${status}</span></td>
             </tr>
           `;
         }).join('');
       } else {
-        writeoffsBody.innerHTML = '<tr><td colspan="8" style="text-align:center;color:#999">ไม่มีข้อมูลการตัดจ่าย</td></tr>';
+        writeoffsBody.innerHTML = '<tr><td colspan="7" style="text-align:center;color:#999">ไม่มีข้อมูลการตัดจ่าย</td></tr>';
       }
     }
 

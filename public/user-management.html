@@ -222,7 +222,7 @@
         usersBody.innerHTML = users.map(u => `
           <tr>
             <td>${u.username || u.user_code || '-'}</td>
-            <td>${u.full_name || u.name || '-'}</td>
+            <td>${u.display_name || u.full_name || '-'}</td>
             <td>${getRoleLabel(u.role)}</td>
             <td>${u.department || '-'}</td>
             <td><span class="badge ${u.status === 'active' ? 'badge-success' : 'badge-danger'}">${u.status === 'active' ? 'ใช้งาน' : 'ปิดใช้งาน'}</span></td>
@@ -242,7 +242,7 @@
           return `
             <div class="activity-item">
               <div class="activity-time">${time}</div>
-              <div class="activity-desc"><span class="activity-user">${u.full_name || u.name || '-'}</span> เข้าใช้งานระบบ</div>
+              <div class="activity-desc"><span class="activity-user">${u.display_name || u.full_name || '-'}</span> เข้าใช้งานระบบ</div>
             </div>
           `;
         }).join('');

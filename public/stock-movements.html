@@ -184,19 +184,19 @@
         allMovements = Array.isArray(movementsData) ? movementsData : (movementsData.data || []);
 
         // สถิติ
-        const inCount = allMovements.filter(m => (m.type || m.movement_type || '').toLowerCase().includes('in') || (m.quantity || m.qty || 0) > 0).length;
-        const outCount = allMovements.filter(m => (m.type || m.movement_type || '').toLowerCase().includes('out') || (m.quantity || m.qty || 0) < 0).length;
-        const adjustCount = allMovements.filter(m => (m.type || m.movement_type || '').toLowerCase().includes('adjust')).length;
+        const inCount = allMovements.filter(m => (m.movement_type || '').toLowerCase().includes('in') || (m.quantity || 0) > 0).length;
+        const outCount = allMovements.filter(m => (m.movement_type || '').toLowerCase().includes('out') || (m.quantity || 0) < 0).length;
+        const adjustCount = allMovements.filter(m => (m.movement_type || '').toLowerCase().includes('adjust')).length;
 
         const inQty = allMovements
-          .filter(m => (m.type || m.movement_type || '').toLowerCase().includes('in') || (m.quantity || m.qty || 0) > 0)
-          .reduce((sum, m) => sum + (m.quantity || m.qty || 0), 0);
+          .filter(m => (m.movement_type || '').toLowerCase().includes('in') || (m.quantity || 0) > 0)
+          .reduce((sum, m) => sum + (m.quantity || 0), 0);
         const outQty = Math.abs(allMovements
-          .filter(m => (m.type || m.movement_type || '').toLowerCase().includes('out') || (m.quantity || m.qty || 0) < 0)
-          .reduce((sum, m) => sum + (m.quantity || m.qty || 0), 0));
+          .filter(m => (m.movement_type || '').toLowerCase().includes('out') || (m.quantity || 0) < 0)
+          .reduce((sum, m) => sum + (m.quantity || 0), 0));
         const adjustQty = allMovements
-          .filter(m => (m.type || m.movement_type || '').toLowerCase().includes('adjust'))
-          .reduce((sum, m) => sum + Math.abs(m.quantity || m.qty || 0), 0);
+          .filter(m => (m.movement_type || '').toLowerCase().includes('adjust'))
+          .reduce((sum, m) => sum + Math.abs(m.quantity || 0), 0);
 
         document.getElementById('totalMovements').textContent = allMovements.length;
         document.getElementById('inCount').textContent = inCount;
@@ -214,7 +214,7 @@
     }
 
     function getMovementType(movement) {
-      const type = (movement.type || movement.movement_type || '').toLowerCase();
+      const type = (movement.movement_type || '').toLowerCase();
       if (type.includes('in')) return 'in';
       if (type.includes('out')) return 'out';
       if (type.includes('adjust')) return 'adjust';
@@ -233,13 +233,13 @@
 
           return `
             <tr>
-              <td>${m.movement_id || m.id || '-'}</td>
+              <td>${m.id || '-'}</td>
               <td><span class="badge ${badge}">${typeLabel}</span></td>
               <td>${m.product_name || m.product_id || '-'}</td>
               <td>${m.lot_code || m.lot_id || '-'}</td>
-              <td>${m.quantity || m.qty || 0}</td>
-              <td>${m.user_name || m.created_by || '-'}</td>
-              <td>${m.note || m.remarks || '-'}</td>
+              <td>${m.quantity || 0}</td>
+              <td>${m.user_id || m.user_name || '-'}</td>
+              <td>${m.notes || m.remarks || '-'}</td>
               <td>${m.created_at || m.movement_date || '-'}</td>
             </tr>
           `;
