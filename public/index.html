@@ -8,6 +8,7 @@
   <link rel="stylesheet" href="/asset/css/tailwind.css">
   <link rel="stylesheet" href="/asset/css/fefo.css">
   <link rel="stylesheet" href="/asset/css/kanit-font.css">
+  <script src="/asset/js/theme.js"></script>
 </head>
 <body>
   <div class="app-shell">
@@ -255,15 +256,19 @@
         document.getElementById('totalProducts').textContent = products.length;
         document.getElementById('totalLots').textContent = lots.length;
 
-        const today = new Date().toISOString().split('T')[0];
+        const today = new Date();
+        today.setHours(0, 0, 0, 0);
+        
         const expiringCount = lots.filter(lot => {
-          const expiryDate = new Date(lot.expiry_date || lot.expiry);
-          const daysUntilExpiry = Math.ceil((expiryDate - new Date(today)) / (1000 * 60 * 60 * 24));
+          if (!lot.expiry_date || lot.quantity <= 0) return false;
+          const expiryDate = new Date(lot.expiry_date);
+          expiryDate.setHours(0, 0, 0, 0);
+          const daysUntilExpiry = Math.ceil((expiryDate - today) / (1000 * 60 * 60 * 24));
           return daysUntilExpiry >= 0 && daysUntilExpiry <= 3;
         }).length;
         document.getElementById('expiringLots').textContent = expiringCount;
 
-        const totalValue = products.reduce((sum, p) => sum + (p.unit_price || 0), 0);
+        const totalValue = products.reduce((sum, p) => sum + (parseFloat(p.unit_price) || 0), 0);
         document.getElementById('totalValue').textContent = new Intl.NumberFormat('th-TH', {
           style: 'currency',
           currency: 'THB',
@@ -281,12 +286,6 @@
     // Mobile menu toggle
     document.getElementById('menuToggle')?.addEventListener('click', () => {
       document.getElementById('sidebar').classList.toggle('mobile-open');
-    });
-
-    // Theme toggle
-    document.getElementById('themeToggle')?.addEventListener('click', () => {
-      document.documentElement.classList.toggle('dark-mode');
-      localStorage.setItem('fefo-theme', document.documentElement.classList.contains('dark-mode') ? 'dark' : 'light');
     });
 
     // Initialize

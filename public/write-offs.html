@@ -8,6 +8,7 @@
   <link rel="stylesheet" href="/asset/css/tailwind.css">
   <link rel="stylesheet" href="/asset/css/fefo.css">
   <link rel="stylesheet" href="/asset/css/kanit-font.css">
+  <script src="/asset/js/theme.js"></script>
 </head>
 <body>
   <div class="app-shell">
@@ -240,11 +241,6 @@
 
     document.getElementById('menuToggle')?.addEventListener('click', () => {
       document.getElementById('sidebar').classList.toggle('mobile-open');
-    });
-
-    document.getElementById('themeToggle')?.addEventListener('click', () => {
-      document.documentElement.classList.toggle('dark-mode');
-      localStorage.setItem('fefo-theme', document.documentElement.classList.contains('dark-mode') ? 'dark' : 'light');
     });
 
     document.addEventListener('DOMContentLoaded', () => {
