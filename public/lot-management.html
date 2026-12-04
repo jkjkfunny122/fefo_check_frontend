@@ -154,47 +154,64 @@
 
     async function loadData() {
       try {
+        const productsRes = await fetch('/api/products');
+        const productsData = await productsRes.json();
+        const products = Array.isArray(productsData) ? productsData : (productsData.data || []);
+
         const lotsRes = await fetch('/api/lots');
         const lotsData = await lotsRes.json();
         allLots = Array.isArray(lotsData) ? lotsData : (lotsData.data || []);
 
-        renderLots(allLots);
+        // Map products for reference
+        const productMap = {};
+        products.forEach(p => productMap[p.id] = p);
+
+        renderLots(allLots, productMap);
         updateCounts();
       } catch (error) {
         console.error('Error loading data:', error);
-        document.getElementById('lotsBody').innerHTML = `<tr><td colspan="7" style="text-align:center;color:red">เกิดข้อผิดพลาดในการโหลดข้อมูล</td></tr>`;
+        document.getElementById('lotsBody').innerHTML = `<tr><td colspan="7" style="text-align:center;color:red">เกิดข้อผิดพลาดในการโหลดข้อมูล: ${error.message}</td></tr>`;
       }
     }
 
     function getLotStatus(lot) {
-      const today = new Date().toISOString().split('T')[0];
-      const expiryDate = new Date(lot.expiry_date || lot.expiry);
-      const daysUntilExpiry = Math.ceil((expiryDate - new Date(today)) / (1000 * 60 * 60 * 24));
+      const today = new Date();
+      today.setHours(0, 0, 0, 0);
+      const expiryDate = new Date(lot.expiry_date);
+      expiryDate.setHours(0, 0, 0, 0);
+      const daysUntilExpiry = Math.ceil((expiryDate - today) / (1000 * 60 * 60 * 24));
       
       if (daysUntilExpiry < 0) return 'expired';
       if (daysUntilExpiry <= 3) return 'expiring';
       return 'normal';
     }
 
-    function renderLots(lots) {
+    function renderLots(lots, productMap) {
       const lotsBody = document.getElementById('lotsBody');
       if (lots.length > 0) {
-        const today = new Date().toISOString().split('T')[0];
+        const today = new Date();
+        today.setHours(0, 0, 0, 0);
+        
         lotsBody.innerHTML = lots.map(lot => {
-          const expiryDate = new Date(lot.expiry_date || lot.expiry);
-          const daysUntilExpiry = Math.ceil((expiryDate - new Date(today)) / (1000 * 60 * 60 * 24));
+          const expiryDate = new Date(lot.expiry_date);
+          expiryDate.setHours(0, 0, 0, 0);
+          const daysUntilExpiry = Math.ceil((expiryDate - today) / (1000 * 60 * 60 * 24));
           
           let badge = 'badge-success', status = 'ปกติ';
           if (daysUntilExpiry < 0) { badge = 'badge-danger'; status = 'หมดอายุ'; }
           else if (daysUntilExpiry <= 3) { badge = 'badge-warning'; status = 'ใกล้หมดอายุ'; }
           
+          const productName = productMap && productMap[lot.product_id] 
+            ? productMap[lot.product_id].product_name 
+            : 'สินค้าที่ ' + lot.product_id;
+          
           return `
             <tr>
-              <td>${lot.lot_code || lot.code || '-'}</td>
-              <td>${lot.product_id || '-'}</td>
-              <td>${lot.qty || 0}</td>
-              <td>${lot.received_date || lot.received_at || '-'}</td>
-              <td>${lot.expiry_date || lot.expiry || '-'}</td>
+              <td>${lot.lot_code || '-'}</td>
+              <td>${productName}</td>
+              <td>${lot.quantity || 0}</td>
+              <td>${new Date(lot.created_at).toISOString().split('T')[0]}</td>
+              <td>${new Date(lot.expiry_date).toISOString().split('T')[0]}</td>
               <td>${daysUntilExpiry > 0 ? daysUntilExpiry + ' วัน' : (daysUntilExpiry === 0 ? 'วันนี้' : 'หมดอายุแล้ว')}</td>
               <td><span class="badge ${badge}">${status}</span></td>
             </tr>
@@ -206,12 +223,14 @@
     }
 
     function updateCounts() {
-      const today = new Date().toISOString().split('T')[0];
+      const today = new Date();
+      today.setHours(0, 0, 0, 0);
       let normal = 0, expiring = 0, expired = 0;
       
       allLots.forEach(lot => {
-        const expiryDate = new Date(lot.expiry_date || lot.expiry);
-        const daysUntilExpiry = Math.ceil((expiryDate - new Date(today)) / (1000 * 60 * 60 * 24));
+        const expiryDate = new Date(lot.expiry_date);
+        expiryDate.setHours(0, 0, 0, 0);
+        const daysUntilExpiry = Math.ceil((expiryDate - today) / (1000 * 60 * 60 * 24));
         
         if (daysUntilExpiry < 0) expired++;
         else if (daysUntilExpiry <= 3) expiring++;

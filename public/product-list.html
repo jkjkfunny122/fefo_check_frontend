@@ -50,15 +50,14 @@
                 <tr>
                   <th>รหัส</th>
                   <th>ชื่อสินค้า</th>
-                  <th>หมวดหมู่</th>
-                  <th>จำนวน</th>
-                  <th>ราคา/หน่วย</th>
                   <th>หน่วย</th>
+                  <th>ราคา/หน่วย</th>
+                  <th>รายละเอียด</th>
                   <th>สถานะ</th>
                 </tr>
               </thead>
               <tbody id="productsBody">
-                <tr><td colspan="7" style="text-align:center;color:#999">กำลังโหลดข้อมูล...</td></tr>
+                <tr><td colspan="6" style="text-align:center;color:#999">กำลังโหลดข้อมูล...</td></tr>
               </tbody>
             </table>
           </div>
@@ -140,7 +139,7 @@
         renderCategories();
       } catch (error) {
         console.error('Error loading data:', error);
-        document.getElementById('productsBody').innerHTML = `<tr><td colspan="7" style="text-align:center;color:red">เกิดข้อผิดพลาดในการโหลดข้อมูล</td></tr>`;
+        document.getElementById('productsBody').innerHTML = `<tr><td colspan="6" style="text-align:center;color:red">เกิดข้อผิดพลาดในการโหลดข้อมูล</td></tr>`;
       }
     }
 
@@ -149,39 +148,28 @@
       if (products.length > 0) {
         productsBody.innerHTML = products.map(p => `
           <tr>
-            <td>${p.product_code || p.code || '-'}</td>
-            <td>${p.product_name || p.name || '-'}</td>
-            <td>${p.category || '-'}</td>
-            <td>${p.qty || 0}</td>
+            <td>${p.product_code || '-'}</td>
+            <td>${p.product_name || '-'}</td>
+            <td>${p.unit || '-'}</td>
             <td>฿${(p.unit_price || 0).toFixed(2)}</td>
-            <td>${p.unit_of_measure || '-'}</td>
-            <td><span class="badge ${(p.qty || 0) > 0 ? 'badge-success' : 'badge-warning'}">${(p.qty || 0) > 0 ? 'มีสต็อก' : 'หมดสต็อก'}</span></td>
+            <td>${p.description || '-'}</td>
+            <td><span class="badge badge-success">ใช้งาน</span></td>
           </tr>
         `).join('');
       } else {
-        productsBody.innerHTML = '<tr><td colspan="7" style="text-align:center;color:#999">ไม่พบข้อมูล</td></tr>';
+        productsBody.innerHTML = '<tr><td colspan="6" style="text-align:center;color:#999">ไม่พบข้อมูล</td></tr>';
       }
     }
 
     function renderCategories() {
-      const categories = {};
-      allProducts.forEach(p => {
-        const cat = p.category || 'ไม่ระบุหมวดหมู่';
-        categories[cat] = (categories[cat] || 0) + 1;
-      });
-
       const categoryGrid = document.getElementById('categoryGrid');
-      if (Object.keys(categories).length > 0) {
-        categoryGrid.innerHTML = Object.entries(categories).map(([cat, count]) => `
-          <div class="category-card">
-            <div class="category-name">${cat}</div>
-            <div class="category-count">${count}</div>
-            <div style="font-size:12px;color:#999">สินค้า</div>
-          </div>
-        `).join('');
-      } else {
-        categoryGrid.innerHTML = '<div style="text-align:center;color:#999">ไม่มีข้อมูลหมวดหมู่</div>';
-      }
+      categoryGrid.innerHTML = `
+        <div class="category-card">
+          <div class="category-name">รวมสินค้า</div>
+          <div class="category-count">${allProducts.length}</div>
+          <div style="font-size:12px;color:#999">รายการ</div>
+        </div>
+      `;
     }
 
     document.getElementById('searchInput')?.addEventListener('input', (e) => {
