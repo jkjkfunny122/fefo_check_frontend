@@ -25,6 +25,7 @@
     "tailwindcss": "^3.4.17"
   },
   "dependencies": {
+    "bwip-js": "^4.11.4",
     "dotenv": "^18.0.10",
     "express": "^5.3.0",
     "mysql2": "^3.24.6"

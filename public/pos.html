@@ -7,54 +7,38 @@
     <script src="/asset/js/theme.js"></script>
     <link href="/asset/css/output.css" rel="stylesheet">
 </head>
-<body class="bg-slate-50 text-slate-800 min-h-screen flex flex-col">
-
-    <!-- Navbar -->
-    <nav class="bg-white border-b border-slate-200 sticky top-0 z-10">
-        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-            <div class="flex min-h-16 flex-wrap items-center justify-between py-2">
-                <div class="flex min-w-0 flex-1 items-center gap-2">
-                    <span class="bg-indigo-600 text-white font-bold px-2.5 py-1 rounded-lg text-sm">FEFO</span>
-                    <span class="max-w-[12rem] truncate font-bold text-sm text-slate-900 sm:max-w-none sm:text-lg">ระบบจัดการ Lot & วันหมดอายุ</span>
-                </div>
-                <button id="mobile-menu-toggle" type="button" aria-controls="primary-navigation" aria-expanded="false"
-                    aria-label="เปิดเมนูนำทาง" data-mobile-menu-toggle
-                    class="inline-flex h-10 w-10 items-center justify-center rounded-lg border border-slate-300 text-slate-600 hover:bg-slate-100 focus:outline-none focus:ring-2 focus:ring-indigo-500 md:hidden">
-                    <span data-mobile-menu-icon aria-hidden="true">☰</span>
-                </button>
-                <div id="primary-navigation"
-                    class="hidden w-full flex-col gap-1 pt-2 text-sm font-medium md:flex md:w-auto md:flex-row md:items-center md:gap-1 md:pt-0">
-                    <a href="index.html" class="rounded-lg px-3 py-2 text-slate-600 hover:bg-slate-100">ภาพรวม & แจ้งเตือน</a>
-                    <a href="products.html" class="rounded-lg px-3 py-2 text-slate-600 hover:bg-slate-100">จัดการสินค้า</a>
-                    <a href="receive.html" class="rounded-lg px-3 py-2 text-slate-600 hover:bg-slate-100">จัดการ Lot สินค้า</a>
-                    <a href="sales.html" class="rounded-lg px-3 py-2 text-slate-600 hover:bg-slate-100">รายการขาย</a>
-                    <a href="stock-movements.html" class="rounded-lg px-3 py-2 text-slate-600 hover:bg-slate-100">Stock Movement</a>
-                    <a href="pos.html" class="rounded-lg bg-indigo-50 px-3 py-2 text-indigo-700">จำลองการขาย (POS)</a>
-                    <button id="theme-toggle" type="button" aria-label="เปลี่ยนเป็นโหมดมืด" aria-pressed="false"
-                        class="inline-flex h-10 w-10 self-start items-center justify-center rounded-lg border border-slate-300 text-slate-600 hover:bg-slate-100 focus:outline-none focus:ring-2 focus:ring-indigo-500 md:self-auto">
-                        <span data-theme-icon aria-hidden="true">☾</span>
-                    </button>
-                </div>
-            </div>
-        </div>
+<body class="min-h-screen bg-slate-50 text-slate-800 md:flex">
+    <header class="fixed inset-x-0 top-0 z-20 flex h-16 items-center justify-between border-b border-slate-200 bg-white px-4 md:hidden">
+        <div class="flex min-w-0 items-center gap-2"><span class="rounded-lg bg-indigo-600 px-2.5 py-1 text-sm font-bold text-white">FEFO</span><span class="truncate text-sm font-bold text-slate-900">ระบบจัดการ Lot & วันหมดอายุ</span></div>
+        <button id="mobile-menu-toggle" type="button" aria-controls="primary-navigation" aria-expanded="false" aria-label="เปิดเมนูนำทาง" data-mobile-menu-toggle class="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-slate-300 text-slate-600 hover:bg-slate-100 focus:outline-none focus:ring-2 focus:ring-indigo-500"><span data-mobile-menu-icon aria-hidden="true">☰</span></button>
+    </header>
+    <nav id="primary-navigation" aria-label="เมนูหลัก" data-collapsible-sidebar class="fixed bottom-0 left-0 top-16 z-30 hidden w-72 flex-col gap-1 overflow-y-auto border-r border-slate-200 bg-white px-4 pb-4 pt-4 shadow-xl md:sticky md:top-0 md:flex md:h-screen md:w-64 md:shrink-0 md:pt-6 md:shadow-none">
+        <div data-sidebar-brand class="mb-4 hidden items-center gap-3 px-2 md:flex"><span class="rounded-lg bg-indigo-600 px-2.5 py-1 text-sm font-bold text-white">FEFO</span><span class="text-sm font-bold leading-tight text-slate-900">ระบบจัดการ Lot<br>& วันหมดอายุ</span></div>
+        <button type="button" data-sidebar-toggle aria-controls="primary-navigation" aria-expanded="true" aria-label="ย่อเมนูด้านข้าง" title="ย่อเมนูด้านข้าง" class="mb-2 hidden w-full items-center gap-3 rounded-lg px-3 py-2 text-left text-sm font-medium text-slate-600 hover:bg-slate-100 focus:outline-none focus:ring-2 focus:ring-indigo-500 md:flex"><svg data-sidebar-toggle-icon aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" class="h-5 w-5 shrink-0 transition-transform"><path d="m14 18-6-6 6-6" /></svg><span data-sidebar-label>ย่อเมนู</span></button>
+        <a href="index.html" aria-label="ภาพรวม & แจ้งเตือน" title="ภาพรวม & แจ้งเตือน" class="flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium text-slate-600 hover:bg-slate-100"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" class="h-5 w-5 shrink-0"><rect x="3" y="3" width="8" height="8" rx="1" /><rect x="13" y="3" width="8" height="5" rx="1" /><rect x="13" y="10" width="8" height="11" rx="1" /><rect x="3" y="13" width="8" height="8" rx="1" /></svg><span data-sidebar-label>ภาพรวม & แจ้งเตือน</span></a>
+        <a href="products.html" aria-label="จัดการสินค้า" title="จัดการสินค้า" class="flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium text-slate-600 hover:bg-slate-100"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" class="h-5 w-5 shrink-0"><path d="m12 3 9 5-9 5-9-5 9-5Z" /><path d="m3 8 9 5 9-5M3 8v9l9 5 9-5V8M12 13v9" /></svg><span data-sidebar-label>จัดการสินค้า</span></a>
+        <a href="receive.html" aria-label="จัดการ Lot สินค้า" title="จัดการ Lot สินค้า" class="flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium text-slate-600 hover:bg-slate-100"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" class="h-5 w-5 shrink-0"><path d="m12 3 9 5-9 5-9-5 9-5Z" /><path d="m3 8 9 5 9-5M3 8v9l9 5 9-5V8M12 13v7m-3-3 3 3 3-3" /></svg><span data-sidebar-label>จัดการ Lot สินค้า</span></a>
+        <a href="sales.html" aria-label="รายการขาย" title="รายการขาย" class="flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium text-slate-600 hover:bg-slate-100"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" class="h-5 w-5 shrink-0"><path d="M5 3h14v18l-3-2-2 2-2-2-2 2-2-2-3 2V3Z" /><path d="M8 8h8M8 12h8M8 16h4" /></svg><span data-sidebar-label>รายการขาย</span></a>
+        <a href="stock-movements.html" aria-label="Stock Movement" title="Stock Movement" class="flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium text-slate-600 hover:bg-slate-100"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" class="h-5 w-5 shrink-0"><path d="M7 7h14m0 0-3-3m3 3-3 3M17 17H3m0 0 3 3m-3-3 3-3" /></svg><span data-sidebar-label>Stock Movement</span></a>
+        <a href="pos.html" aria-current="page" aria-label="จำลองการขาย (POS)" title="จำลองการขาย (POS)" class="flex items-center gap-3 rounded-lg bg-indigo-50 px-3 py-2 text-sm font-medium text-indigo-700"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" class="h-5 w-5 shrink-0"><path d="M3 3h2l2.4 12.2a2 2 0 0 0 2 1.6h8.8a2 2 0 0 0 2-1.6L22 8H6" /><circle cx="10" cy="21" r="1" /><circle cx="18" cy="21" r="1" /></svg><span data-sidebar-label>จำลองการขาย (POS)</span></a>
+        <button id="theme-toggle" type="button" aria-label="เปลี่ยนเป็นโหมดมืด" aria-pressed="false" class="mt-2 inline-flex h-10 w-10 items-center justify-center rounded-lg border border-slate-300 text-slate-600 hover:bg-slate-100 focus:outline-none focus:ring-2 focus:ring-indigo-500"><span data-theme-icon aria-hidden="true">☾</span></button>
     </nav>
-
-    <!-- Main Content -->
-    <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 flex-1 w-full">
+    <main class="mx-auto w-full max-w-7xl flex-1 px-4 pb-8 pt-24 sm:px-6 lg:px-8 md:pt-8">
         <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
 
             <!-- ฝั่งซ้าย: สแกนบาร์โค้ด & รายการสินค้าพร้อมขาย -->
             <div class="lg:col-span-2 space-y-6">
                 <div class="bg-white p-6 rounded-xl border border-slate-200 shadow-sm">
-                    <h2 class="text-lg font-bold text-slate-900 mb-3">ค้นหาสินค้าด้วยชื่อหรือรหัสบาร์โค้ด</h2>
+                    <h2 class="text-lg font-bold text-slate-900 mb-3">สแกนหรือค้นหาฉลาก Lot ของสินค้าที่หยิบจากชั้น</h2>
                     <input type="search" id="scan-barcode" autocomplete="off" autofocus
-                        aria-label="ค้นหาสินค้าด้วยชื่อหรือรหัสบาร์โค้ด"
-                        placeholder="ค้นหาจากชื่อสินค้า หรือรหัสบาร์โค้ด..."
+                        aria-label="สแกนหรือค้นหาด้วย Lot Code"
+                        placeholder="สแกน Lot Code (เช่น LOT...) หรือค้นหาชื่อสินค้า..."
                         class="w-full rounded-lg border border-slate-300 px-4 py-2.5 focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                    <p class="mt-2 text-xs text-slate-500">Barcode สินค้าทั่วไประบุได้แค่ SKU; ต้องสแกนฉลาก Lot ภายในบนสินค้าที่ลูกค้าหยิบเพื่อระบุ Lot จริง</p>
                 </div>
 
                 <div class="bg-white p-6 rounded-xl border border-slate-200 shadow-sm">
-                    <h3 class="font-bold text-slate-900 mb-4">เลือกสินค้าที่มีสต็อกพร้อมขาย (ไม่รวมล็อตที่หมดอายุ)</h3>
+                    <h3 class="font-bold text-slate-900 mb-4">Lot ที่มีสินค้าอยู่บนชั้นและยังไม่หมดอายุ</h3>
                     <div id="product-grid" class="grid grid-cols-1 sm:grid-cols-2 gap-4"></div>
                     <nav id="product-pagination" aria-label="เปลี่ยนหน้ารายการสินค้าพร้อมขาย"
                         class="hidden items-center justify-between gap-3 border-t border-slate-200 pt-3 text-sm"></nav>
@@ -83,9 +67,9 @@
                     </div>
                 </div>
 
-                <!-- แสดงผลลัพธ์การตัดสต็อก FEFO -->
+                <!-- แสดงผลลัพธ์การตัดสต็อก Lot -->
                 <div id="pos-result-box" class="hidden bg-white p-5 rounded-xl border border-slate-200 shadow-sm">
-                    <h3 class="font-bold text-sm text-slate-900 mb-2">ผลลัพธ์การตัดสต็อก (FEFO Log)</h3>
+                    <h3 class="font-bold text-sm text-slate-900 mb-2">ผลลัพธ์การตัดสต็อก Lot</h3>
                     <div id="pos-result-content" class="text-xs space-y-2"></div>
                 </div>
             </div>
@@ -96,8 +80,8 @@
     <script src="/asset/js/app.js"></script>
     <script>
         let cart = [];
-        let sellableProducts = [];
-        const sellableProductsByBarcode = new Map();
+        let sellableLots = [];
+        const sellableLotsByCode = new Map();
         let checkoutInProgress = false;
         const PRODUCT_PAGE_SIZE = 10;
         let productPage = 1;
@@ -106,99 +90,106 @@
         let productSearchTimer;
         let productSearchSequence = 0;
 
-        async function renderProducts(query = barcodeInput.value.trim(), page = 1) {
+        async function renderLots(query = barcodeInput.value.trim(), page = 1) {
             const grid = document.getElementById('product-grid');
             const searchQuery = query.trim();
             const sequence = ++productSearchSequence;
             productPage = page;
 
             try {
-                const result = searchQuery
-                    ? await InventoryAPI.searchSellableProducts(searchQuery, productPage, PRODUCT_PAGE_SIZE)
-                    : await InventoryAPI.getSellableProducts(productPage, PRODUCT_PAGE_SIZE);
+                const result = await InventoryAPI.getSellableLots(searchQuery, productPage, PRODUCT_PAGE_SIZE);
                 if (sequence !== productSearchSequence || searchQuery !== barcodeInput.value.trim()) return;
 
-                sellableProducts = result.items;
-                sellableProducts.forEach(product => sellableProductsByBarcode.set(product.barcode, product));
+                sellableLots = result.items;
+                sellableLots.forEach(lot => sellableLotsByCode.set(lot.lotCode, lot));
                 productPagination = result.pagination;
                 productPage = productPagination.page;
-                renderProductGrid();
+                renderLotGrid();
                 clearAppError();
             } catch (error) {
                 if (sequence !== productSearchSequence || searchQuery !== barcodeInput.value.trim()) return;
                 showAppError(error.message);
-                grid.textContent = 'โหลดรายการสินค้าพร้อมขายไม่สำเร็จ';
+                grid.textContent = 'โหลดรายการ Lot บนชั้นไม่สำเร็จ';
                 renderPagination('product-pagination', 1, 0, () => {});
             }
         }
 
-        function renderProductGrid() {
+        function renderLotGrid() {
             const grid = document.getElementById('product-grid');
             const totalPages = productPagination ? productPagination.totalPages : 0;
             productPage = Math.min(productPage, Math.max(totalPages, 1));
-            const pageProducts = sellableProducts;
+            const pageLots = sellableLots;
 
-            if (pageProducts.length === 0) {
+            if (pageLots.length === 0) {
                 grid.innerHTML = barcodeInput.value.trim()
-                    ? '<p class="col-span-2 text-center text-slate-400 py-6">ไม่พบสินค้าที่พร้อมขายตรงกับคำค้นหา</p>'
-                    : '<p class="col-span-2 text-center text-slate-400 py-6">ไม่มีสินค้าพร้อมขายในสต็อก</p>';
+                    ? '<p class="col-span-2 text-center text-slate-400 py-6">ไม่พบ Lot ที่พร้อมขายตรงกับคำค้นหา</p>'
+                    : '<p class="col-span-2 text-center text-slate-400 py-6">ไม่มี Lot ที่พร้อมขายบนชั้น</p>';
             } else {
-                grid.innerHTML = pageProducts.map(product => `
+                grid.innerHTML = pageLots.map(lot => `
                     <div class="border border-slate-200 rounded-lg p-4 hover:border-indigo-400 transition flex flex-col justify-between">
                         <div>
-                            <div class="font-mono text-xs text-slate-400">${escapeHtml(product.barcode)}</div>
-                            <div class="font-bold text-slate-900 mt-0.5">${escapeHtml(product.name)}</div>
+                            <div class="font-mono text-xs font-semibold text-indigo-700">${escapeHtml(lot.lotCode)}</div>
+                            <div class="font-bold text-slate-900 mt-0.5">${escapeHtml(lot.name)}</div>
                             <div class="text-xs text-slate-500 mt-2">
-                                ยอดรวม Barcode: <span class="font-bold text-emerald-600">${product.availableQty.toLocaleString()} ชิ้น</span>
+                                Barcode SKU: ${escapeHtml(lot.barcode)} · หมดอายุ: ${escapeHtml(lot.expiryDate)}
+                            </div>
+                            <div class="text-xs text-slate-500 mt-1">
+                                บนชั้น: <span class="font-bold text-emerald-600">${lot.shelfQty.toLocaleString()} ชิ้น</span>
                             </div>
                         </div>
-                        <button data-add-barcode="${escapeHtml(product.barcode)}"
+                        <button data-add-lot="${escapeHtml(lot.lotCode)}"
                             class="mt-3 w-full bg-indigo-50 hover:bg-indigo-100 text-indigo-700 font-semibold py-1.5 px-3 rounded text-xs transition">
-                            + เพิ่มลงตะกร้า (1 ชิ้น)
+                            + เพิ่ม Lot นี้ลงตะกร้า
                         </button>
                     </div>
                 `).join('');
 
-                grid.querySelectorAll('[data-add-barcode]').forEach(button => {
-                    button.addEventListener('click', () => addToCart(button.dataset.addBarcode));
+                grid.querySelectorAll('[data-add-lot]').forEach(button => {
+                    button.addEventListener('click', () => addToCart(button.dataset.addLot));
                 });
             }
 
             renderPagination('product-pagination', productPage, totalPages, page => {
-                renderProducts(barcodeInput.value.trim(), page);
+                renderLots(barcodeInput.value.trim(), page);
             });
         }
 
-        function addToCart(barcode) {
-            const product = sellableProductsByBarcode.get(barcode);
-            if (!product) {
-                showAppError('ไม่พบสินค้านี้ หรือสินค้าอาจหมดอายุ/หมดสต็อกแล้ว');
+        function addToCart(lotCode) {
+            const lot = sellableLotsByCode.get(lotCode);
+            if (!lot) {
+                showAppError('ไม่พบ Lot นี้บนชั้น หรือ Lot อาจหมดอายุ/หมดสต็อกแล้ว');
                 return;
             }
 
-            const existing = cart.find(item => item.barcode === barcode);
+            const existing = cart.find(item => item.lotCode === lotCode);
             if (existing) {
-                if (existing.qty + 1 > product.availableQty) {
-                    showAppError(`สินค้า "${product.name}" มีพร้อมขายสูงสุด ${product.availableQty} ชิ้น`);
+                if (existing.qty + 1 > lot.availableQty) {
+                    showAppError(`Lot ${lotCode} มีบนชั้นสูงสุด ${lot.availableQty} ชิ้น`);
                     return;
                 }
                 existing.qty += 1;
             } else {
-                cart.push({ barcode: product.barcode, name: product.name, qty: 1 });
+                cart.push({
+                    lotCode: lot.lotCode,
+                    barcode: lot.barcode,
+                    name: lot.name,
+                    expiryDate: lot.expiryDate,
+                    qty: 1,
+                });
             }
             clearAppError();
             renderCart();
         }
 
-        function updateCartQty(barcode, delta) {
-            const item = cart.find(entry => entry.barcode === barcode);
+        function updateCartQty(lotCode, delta) {
+            const item = cart.find(entry => entry.lotCode === lotCode);
             if (!item) return;
-            const product = sellableProductsByBarcode.get(barcode);
+            const lot = sellableLotsByCode.get(lotCode);
             const newQty = item.qty + delta;
 
             if (newQty <= 0) {
-                cart = cart.filter(entry => entry.barcode !== barcode);
-            } else if (product && newQty <= product.availableQty) {
+                cart = cart.filter(entry => entry.lotCode !== lotCode);
+            } else if (lot && newQty <= lot.availableQty) {
                 item.qty = newQty;
             } else {
                 showAppError('จำนวนสินค้าในตะกร้าเกินสต็อกที่พร้อมขาย');
@@ -228,19 +219,20 @@
                 <div class="py-3 flex justify-between items-center gap-2">
                     <div>
                         <div class="font-medium text-sm text-slate-900">${escapeHtml(item.name)}</div>
-                        <div class="font-mono text-xs text-slate-400">${escapeHtml(item.barcode)}</div>
+                        <div class="font-mono text-xs text-indigo-700">${escapeHtml(item.lotCode)}</div>
+                        <div class="text-xs text-slate-500">หมดอายุ ${escapeHtml(item.expiryDate)}</div>
                     </div>
                     <div class="flex items-center gap-2">
-                        <button data-cart-barcode="${escapeHtml(item.barcode)}" data-cart-delta="-1" class="w-7 h-7 rounded bg-slate-100 hover:bg-slate-200 font-bold">-</button>
+                        <button data-cart-lot="${escapeHtml(item.lotCode)}" data-cart-delta="-1" class="w-7 h-7 rounded bg-slate-100 hover:bg-slate-200 font-bold">-</button>
                         <span class="w-6 text-center font-bold text-sm">${item.qty}</span>
-                        <button data-cart-barcode="${escapeHtml(item.barcode)}" data-cart-delta="1" class="w-7 h-7 rounded bg-slate-100 hover:bg-slate-200 font-bold">+</button>
+                        <button data-cart-lot="${escapeHtml(item.lotCode)}" data-cart-delta="1" class="w-7 h-7 rounded bg-slate-100 hover:bg-slate-200 font-bold">+</button>
                     </div>
                 </div>
             `).join('');
 
-            container.querySelectorAll('[data-cart-barcode]').forEach(button => {
+            container.querySelectorAll('[data-cart-lot]').forEach(button => {
                 button.addEventListener('click', () => {
-                    updateCartQty(button.dataset.cartBarcode, Number(button.dataset.cartDelta));
+                    updateCartQty(button.dataset.cartLot, Number(button.dataset.cartDelta));
                 });
             });
             totalQtyEl.textContent = `${total} ชิ้น`;
@@ -259,20 +251,20 @@
                 const result = await InventoryAPI.deductStock({
                     order_id: `POS-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
                     source: 'POS Simulator',
-                    items: cart.map(item => ({ barcode: item.barcode, qty: item.qty })),
+                    items: cart.map(item => ({ lotCode: item.lotCode, qty: item.qty })),
                 });
 
                 resultContent.innerHTML = `
                     <div class="p-3 bg-emerald-50 text-emerald-800 rounded-lg border border-emerald-200">
                         <div class="font-bold">✓ ${escapeHtml(result.message)} (${escapeHtml(result.order_id)})</div>
                         <ul class="mt-2 space-y-1 list-disc list-inside">
-                            ${result.deducted_products.map(product => `<li>${escapeHtml(product.product_name)} (${escapeHtml(product.barcode)}): ขาย ${product.deducted_qty} ชิ้น · คงเหลือ ${product.remaining_qty} ชิ้น</li>`).join('')}
+                            ${result.deducted_products.map(product => `<li>${escapeHtml(product.product_name)} · ${escapeHtml(product.lot_code)}: ขาย ${product.deducted_qty} ชิ้น · บนชั้นเหลือ ${product.shelf_qty} ชิ้น</li>`).join('')}
                         </ul>
                     </div>
                 `;
                 cart = [];
                 clearAppError();
-                await renderProducts();
+                await renderLots();
             } catch (error) {
                 showAppError(error.message);
                 resultContent.innerHTML = `<div class="p-3 bg-red-50 text-red-700 rounded-lg border border-red-200 font-medium">${escapeHtml(error.message)}</div>`;
@@ -285,12 +277,30 @@
         barcodeInput.addEventListener('input', () => {
             window.clearTimeout(productSearchTimer);
             productSearchTimer = window.setTimeout(() => {
-                renderProducts(barcodeInput.value.trim(), 1);
+                renderLots(barcodeInput.value.trim(), 1);
             }, 200);
+        });
+        barcodeInput.addEventListener('keydown', async event => {
+            if (event.key !== 'Enter') return;
+            event.preventDefault();
+            const lotCode = barcodeInput.value.trim();
+            if (!lotCode) return;
+            try {
+                const lot = await InventoryAPI.lookupSellableLot(lotCode);
+                if (!lot) {
+                    throw new Error('ไม่พบ Lot Code นี้บนชั้นที่พร้อมขาย กรุณาสแกนฉลาก Lot ภายใน ไม่ใช่ Barcode SKU');
+                }
+                sellableLotsByCode.set(lot.lotCode, { ...lot, availableQty: lot.shelfQty });
+                addToCart(lot.lotCode);
+                barcodeInput.value = '';
+                await renderLots('', 1);
+            } catch (error) {
+                showAppError(error.message);
+            }
         });
         document.addEventListener('DOMContentLoaded', () => {
             renderCart();
-            renderProducts();
+            renderLots();
         });
     </script>
     <script src="/asset/js/navigation.js"></script>

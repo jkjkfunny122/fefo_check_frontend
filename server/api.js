@@ -1,9 +1,17 @@
+const crypto = require('node:crypto');
 const express = require('express');
+const bwipjs = require('bwip-js');
 const { getPool, withTransaction } = require('./database');
 const { requireRoles } = require('./auth');
 
 const router = express.Router();
 const MAX_SEARCH_PAGE_SIZE = 10;
+const STOCK_LOCATIONS = new Set(['BACKROOM', 'SHELF', 'QUARANTINE']);
+const LOCATION_COLUMNS = {
+    BACKROOM: 'backroom_qty',
+    SHELF: 'shelf_qty',
+    QUARANTINE: 'quarantine_qty',
+};
 
 class ApiError extends Error {
     constructor(status, message) {
@@ -41,6 +49,13 @@ function requireNonZeroInteger(value, field) {
         throw new ApiError(400, `${field} ต้องเป็นจำนวนเต็มที่ไม่ใช่ 0`);
     }
     return parsed;
+}
+
+function requireStockLocation(value, field = 'ตำแหน่งสต็อก') {
+    if (!STOCK_LOCATIONS.has(value)) {
+        throw new ApiError(400, `${field} ต้องเป็น BACKROOM, SHELF หรือ QUARANTINE`);
+    }
+    return value;
 }
 
 function requireOptionalText(value, field, maxLength) {
@@ -135,6 +150,7 @@ function toSafeNumber(value, field) {
 function toLotDto(row) {
     return {
         id: toSafeNumber(row.lot_id, 'lot_id'),
+        lotCode: row.lot_code,
         barcode: row.barcode,
         name: row.product_name,
         receiveDate: row.receive_date,
@@ -143,6 +159,9 @@ function toLotDto(row) {
         itemsPerBox: toSafeNumber(row.items_per_box, 'items_per_box'),
         totalQty: toSafeNumber(row.received_qty, 'received_qty'),
         remainingQty: toSafeNumber(row.remaining_qty, 'remaining_qty'),
+        shelfQty: toSafeNumber(row.shelf_qty, 'shelf_qty'),
+        backroomQty: toSafeNumber(row.backroom_qty, 'backroom_qty'),
+        quarantineQty: toSafeNumber(row.quarantine_qty, 'quarantine_qty'),
         isArchived: row.archived_at !== null,
     };
 }
@@ -155,14 +174,19 @@ router.get('/health', requireRoles('cashier', 'stocker', 'admin'), async (reques
 router.get('/dashboard/summary', requireRoles('stocker', 'admin'), async (request, response) => {
     const [rows] = await getPool().execute(`
         SELECT (
-                   SELECT COUNT(*)
-                   FROM products
-                   WHERE is_active = TRUE AND archived_at IS NULL AND stock_qty > 0
+                   SELECT COUNT(DISTINCT p.product_id)
+                   FROM products AS p
+                   INNER JOIN stock_lots AS l ON l.product_id = p.product_id
+                   WHERE p.is_active = TRUE AND p.archived_at IS NULL
+                     AND l.archived_at IS NULL AND l.shelf_qty > 0
+                     AND l.expiry_date >= CURRENT_DATE
                ) AS active_products,
                (
-                   SELECT COALESCE(SUM(stock_qty), 0)
-                   FROM products
-                   WHERE is_active = TRUE AND archived_at IS NULL
+                   SELECT COALESCE(SUM(l.shelf_qty), 0)
+                   FROM stock_lots AS l
+                   INNER JOIN products AS p ON p.product_id = l.product_id
+                   WHERE p.is_active = TRUE AND p.archived_at IS NULL
+                     AND l.archived_at IS NULL AND l.expiry_date >= CURRENT_DATE
                ) AS sellable_qty,
                (
                    SELECT COUNT(*)
@@ -190,6 +214,43 @@ router.get('/dashboard/summary', requireRoles('stocker', 'admin'), async (reques
     });
 });
 
+router.get('/lots/expiry-alerts', requireRoles('stocker', 'admin'), async (request, response) => {
+    const { search, pattern, page, limit, offset } = getSearchPagination(request.query);
+    const alertFilter = `
+        l.archived_at IS NULL AND p.archived_at IS NULL
+        AND l.remaining_qty > 0
+        AND l.expiry_date <= DATE_ADD(CURRENT_DATE, INTERVAL 30 DAY)
+        AND (? = '' OR p.product_name LIKE ? ESCAPE '!' OR p.barcode LIKE ? ESCAPE '!'
+             OR l.lot_code LIKE ? ESCAPE '!')
+    `;
+    const pool = getPool();
+    const [[countRows], [rows]] = await Promise.all([
+        pool.execute(`
+            SELECT COUNT(*) AS total
+            FROM stock_lots AS l
+            INNER JOIN products AS p ON p.product_id = l.product_id
+            WHERE ${alertFilter}
+        `, [search, pattern, pattern, pattern]),
+        pool.execute(`
+            SELECT l.lot_id, l.lot_code, p.barcode, p.product_name, l.receive_date, l.expiry_date,
+                   l.boxes, l.items_per_box, l.received_qty, l.remaining_qty,
+                   l.shelf_qty, l.backroom_qty, l.quarantine_qty, l.archived_at
+            FROM stock_lots AS l
+            INNER JOIN products AS p ON p.product_id = l.product_id
+            WHERE ${alertFilter}
+            ORDER BY (l.expiry_date < CURRENT_DATE) DESC, l.expiry_date ASC,
+                     p.barcode ASC, l.lot_id ASC
+            LIMIT ? OFFSET ?
+        `, [search, pattern, pattern, pattern, limit, offset]),
+    ]);
+
+    const total = toSafeNumber(countRows[0].total, 'total');
+    response.json({
+        items: rows.map(toLotDto),
+        pagination: toPagination(page, limit, total),
+    });
+});
+
 router.get('/lots', requireRoles('stocker', 'admin'), async (request, response) => {
     const { page, limit, offset } = getPagination(request.query);
     const expiredOnly = getOptionalBoolean(request.query, 'expiredOnly');
@@ -213,8 +274,9 @@ router.get('/lots', requireRoles('stocker', 'admin'), async (request, response) 
             ${filter}
         `),
         pool.execute(`
-            SELECT l.lot_id, p.barcode, p.product_name, l.receive_date, l.expiry_date,
-                   l.boxes, l.items_per_box, l.received_qty, l.remaining_qty, l.archived_at
+            SELECT l.lot_id, l.lot_code, p.barcode, p.product_name, l.receive_date, l.expiry_date,
+                   l.boxes, l.items_per_box, l.received_qty, l.remaining_qty,
+                   l.shelf_qty, l.backroom_qty, l.quarantine_qty, l.archived_at
             FROM stock_lots AS l
             INNER JOIN products AS p ON p.product_id = l.product_id
             ${filter}
@@ -241,7 +303,8 @@ router.get('/lots/search', requireRoles('stocker', 'admin'), async (request, res
         ? '(l.archived_at IS NOT NULL OR p.archived_at IS NOT NULL)'
         : '(l.archived_at IS NULL AND p.archived_at IS NULL)';
     const searchCondition = `
-        (? = '' OR p.product_name LIKE ? ESCAPE '!' OR p.barcode LIKE ? ESCAPE '!')
+        (? = '' OR p.product_name LIKE ? ESCAPE '!' OR p.barcode LIKE ? ESCAPE '!'
+         OR l.lot_code LIKE ? ESCAPE '!')
         AND (? = FALSE OR l.expiry_date < CURRENT_DATE)
         AND ${archiveCondition}
     `;
@@ -252,16 +315,17 @@ router.get('/lots/search', requireRoles('stocker', 'admin'), async (request, res
             FROM stock_lots AS l
             INNER JOIN products AS p ON p.product_id = l.product_id
             WHERE ${searchCondition}
-        `, [search, pattern, pattern, expiredOnly]),
+        `, [search, pattern, pattern, pattern, expiredOnly]),
         pool.execute(`
-            SELECT l.lot_id, p.barcode, p.product_name, l.receive_date, l.expiry_date,
-                   l.boxes, l.items_per_box, l.received_qty, l.remaining_qty, l.archived_at
+            SELECT l.lot_id, l.lot_code, p.barcode, p.product_name, l.receive_date, l.expiry_date,
+                   l.boxes, l.items_per_box, l.received_qty, l.remaining_qty,
+                   l.shelf_qty, l.backroom_qty, l.quarantine_qty, l.archived_at
             FROM stock_lots AS l
             INNER JOIN products AS p ON p.product_id = l.product_id
             WHERE ${searchCondition}
             ORDER BY l.receive_date DESC, l.lot_id DESC
             LIMIT ? OFFSET ?
-        `, [search, pattern, pattern, expiredOnly, limit, offset]),
+        `, [search, pattern, pattern, pattern, expiredOnly, limit, offset]),
     ]);
 
     const total = toSafeNumber(countRows[0].total, 'total');
@@ -269,6 +333,95 @@ router.get('/lots/search', requireRoles('stocker', 'admin'), async (request, res
         items: rows.map(toLotDto),
         pagination: toPagination(page, limit, total),
     });
+});
+
+router.get('/lots/code/:lotCode', requireRoles('stocker', 'admin'), async (request, response) => {
+    const lotCode = requireText(request.params.lotCode, 'Lot Code', 100);
+    const [rows] = await getPool().execute(`
+        SELECT l.lot_id, l.lot_code, p.barcode, p.product_name, l.receive_date, l.expiry_date,
+               l.boxes, l.items_per_box, l.received_qty, l.remaining_qty,
+               l.shelf_qty, l.backroom_qty, l.quarantine_qty, l.archived_at
+        FROM stock_lots AS l
+        INNER JOIN products AS p ON p.product_id = l.product_id
+        WHERE l.lot_code = ?
+        LIMIT 1
+    `, [lotCode]);
+    response.json(rows.length === 0 ? null : toLotDto(rows[0]));
+});
+
+router.get('/lots/:lotId/label', requireRoles('stocker', 'admin'), async (request, response) => {
+    const lotId = requirePositiveInteger(request.params.lotId, 'Lot ID');
+    const [rows] = await getPool().execute(
+        'SELECT lot_code FROM stock_lots WHERE lot_id = ?',
+        [lotId],
+    );
+    if (rows.length === 0) {
+        throw new ApiError(404, 'ไม่พบ Lot ที่ต้องการพิมพ์ฉลาก');
+    }
+
+    const svg = bwipjs.toSVG({
+        bcid: 'code128',
+        text: rows[0].lot_code,
+        scale: 3,
+        height: 12,
+        includetext: true,
+        textxalign: 'center',
+    });
+    response.type('image/svg+xml').send(svg);
+});
+
+router.post('/lots/:lotId/transfer', requireRoles('stocker', 'admin'), async (request, response) => {
+    const lotId = requirePositiveInteger(request.params.lotId, 'Lot ID');
+    const fromLocation = requireStockLocation(request.body?.fromLocation, 'ตำแหน่งต้นทาง');
+    const toLocation = requireStockLocation(request.body?.toLocation, 'ตำแหน่งปลายทาง');
+    const quantity = requirePositiveInteger(request.body?.quantity, 'จำนวนที่โอน');
+    if (fromLocation === toLocation) {
+        throw new ApiError(400, 'ตำแหน่งต้นทางและปลายทางต้องไม่ซ้ำกัน');
+    }
+
+    const balances = await withTransaction(async (connection) => {
+        const [lots] = await connection.execute(`
+            SELECT lot_code, expiry_date, expiry_date < CURRENT_DATE AS is_expired,
+                   archived_at, shelf_qty, backroom_qty, quarantine_qty
+            FROM stock_lots
+            WHERE lot_id = ?
+            FOR UPDATE
+        `, [lotId]);
+        if (lots.length === 0) throw new ApiError(404, 'ไม่พบ Lot ที่ต้องการโอน');
+        const lot = lots[0];
+        if (lot.archived_at !== null) throw new ApiError(409, 'ไม่สามารถโอน Lot ใน Archive ได้');
+
+        const fromColumn = LOCATION_COLUMNS[fromLocation];
+        const toColumn = LOCATION_COLUMNS[toLocation];
+        const fromQty = toSafeNumber(lot[fromColumn], fromColumn);
+        const toQty = toSafeNumber(lot[toColumn], toColumn);
+        if (fromQty < quantity) {
+            throw new ApiError(409, `จำนวนในตำแหน่ง ${fromLocation} ไม่เพียงพอ (คงเหลือ ${fromQty} ชิ้น)`);
+        }
+        if (toLocation === 'SHELF' && lot.is_expired) {
+            throw new ApiError(409, 'ไม่สามารถโอน Lot ที่หมดอายุแล้วขึ้นชั้นขายได้');
+        }
+
+        await connection.execute(`
+            UPDATE stock_lots
+            SET ${fromColumn} = ?, ${toColumn} = ?
+            WHERE lot_id = ?
+        `, [fromQty - quantity, toQty + quantity, lotId]);
+        await connection.execute(`
+            INSERT INTO stock_movements
+                (lot_id, movement_type, quantity_change, from_location, to_location, note, created_by_user_id)
+            VALUES (?, 'TRANSFER', ?, ?, ?, 'โอนย้ายระหว่างตำแหน่ง', ?)
+        `, [lotId, quantity, fromLocation, toLocation, request.user.id]);
+        return {
+            lotCode: lot.lot_code,
+            fromLocation,
+            fromQty: fromQty - quantity,
+            toLocation,
+            toQty: toQty + quantity,
+        };
+    });
+
+    response.json({ message: 'โอนย้ายสต็อกเรียบร้อยแล้ว', ...balances });
 });
 
 router.get('/products/lookup/:barcode', requireRoles('stocker', 'admin'), async (request, response) => {
@@ -344,6 +497,7 @@ router.post('/lots', requireRoles('stocker', 'admin'), async (request, response)
         throw new ApiError(400, 'จำนวนสินค้ามากเกินกว่าที่ระบบรองรับ');
     }
 
+    const lotCode = `LOT${crypto.randomBytes(8).toString('hex').toUpperCase()}`;
     const lotId = await withTransaction(async (connection) => {
         const [products] = await connection.execute(
             'SELECT product_id, product_name, archived_at FROM products WHERE barcode = ? FOR UPDATE',
@@ -375,29 +529,39 @@ router.post('/lots', requireRoles('stocker', 'admin'), async (request, response)
 
         const [lotResult] = await connection.execute(`
             INSERT INTO stock_lots
-                (product_id, receive_date, expiry_date, boxes, items_per_box, remaining_qty)
-            VALUES (?, ?, ?, ?, ?, ?)
-        `, [productId, receiveDate, expiryDate, boxes, itemsPerBox, totalQty]);
+                (product_id, lot_code, receive_date, expiry_date, boxes, items_per_box,
+                 remaining_qty, backroom_qty)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+        `, [productId, lotCode, receiveDate, expiryDate, boxes, itemsPerBox, totalQty, totalQty]);
 
         await connection.execute(`
             INSERT INTO stock_movements
-                (lot_id, movement_type, quantity_change, note, created_by_user_id)
-            VALUES (?, 'RECEIVE', ?, 'รับสินค้าเข้าคลัง', ?)
+                (lot_id, movement_type, quantity_change, location, note, created_by_user_id)
+            VALUES (?, 'RECEIVE', ?, 'BACKROOM', 'รับสินค้าเข้าหลังร้าน', ?)
         `, [lotResult.insertId, totalQty, request.user.id]);
 
         return lotResult.insertId;
     });
 
-    response.status(201).json({ id: toSafeNumber(lotId, 'lot_id'), message: 'บันทึกรับสินค้าเรียบร้อยแล้ว' });
+    response.status(201).json({
+        id: toSafeNumber(lotId, 'lot_id'),
+        lotCode,
+        message: 'บันทึกรับสินค้าเข้าหลังร้านเรียบร้อยแล้ว',
+    });
 });
 
 router.put('/lots/:lotId', requireRoles('stocker', 'admin'), async (request, response) => {
     const lotId = requirePositiveInteger(request.params.lotId, 'Lot ID');
-    const remainingQty = requireNonNegativeInteger(request.body?.remainingQty, 'จำนวนคงเหลือ');
+    const body = request.body || {};
+    const location = requireStockLocation(body.location);
+    const quantity = requireNonNegativeInteger(body.quantity, 'จำนวนคงเหลือ');
+    const locationColumn = LOCATION_COLUMNS[location];
 
     await withTransaction(async (connection) => {
         const [lots] = await connection.execute(`
-            SELECT received_qty, remaining_qty, archived_at
+            SELECT product_id, expiry_date, expiry_date < CURRENT_DATE AS is_expired,
+                   received_qty, remaining_qty,
+                   shelf_qty, backroom_qty, quarantine_qty, archived_at
             FROM stock_lots
             WHERE lot_id = ?
             FOR UPDATE
@@ -409,26 +573,43 @@ router.put('/lots/:lotId', requireRoles('stocker', 'admin'), async (request, res
             throw new ApiError(409, 'Lot อยู่ใน Archive กรุณากู้คืนก่อนแก้ไข');
         }
 
+        const previousLocationQty = toSafeNumber(lots[0][locationColumn], locationColumn);
+        if (location === 'SHELF' && lots[0].is_expired
+            && quantity > previousLocationQty) {
+            throw new ApiError(409, 'ไม่สามารถเพิ่มสินค้าที่หมดอายุแล้วกลับขึ้นชั้นขายได้');
+        }
+
         const receivedQty = toSafeNumber(lots[0].received_qty, 'received_qty');
         const previousQty = toSafeNumber(lots[0].remaining_qty, 'remaining_qty');
-        if (remainingQty > receivedQty) {
+        const nextQty = previousQty + quantity - previousLocationQty;
+        if (!Number.isSafeInteger(nextQty) || nextQty < 0 || nextQty > receivedQty) {
             throw new ApiError(400, 'จำนวนคงเหลือต้องไม่มากกว่าจำนวนที่รับเข้า');
         }
 
-        if (remainingQty !== previousQty) {
-            await connection.execute(
-                'UPDATE stock_lots SET remaining_qty = ? WHERE lot_id = ?',
-                [remainingQty, lotId],
-            );
+        if (quantity !== previousLocationQty) {
+            await connection.execute(`
+                UPDATE stock_lots
+                SET ${locationColumn} = ?, remaining_qty = ?
+                WHERE lot_id = ?
+            `, [quantity, nextQty, lotId]);
+            const stockDelta = quantity - previousLocationQty;
+            const [productUpdateResult] = await connection.execute(`
+                UPDATE products
+                SET stock_qty = stock_qty + ?
+                WHERE product_id = ? AND stock_qty >= ?
+            `, [stockDelta, lots[0].product_id, Math.max(0, -stockDelta)]);
+            if (productUpdateResult.affectedRows !== 1) {
+                throw new ApiError(409, 'ยอดรวมสินค้าไม่เพียงพอสำหรับปรับตำแหน่งนี้');
+            }
             await connection.execute(`
                 INSERT INTO stock_movements
-                    (lot_id, movement_type, quantity_change, note, created_by_user_id)
-                VALUES (?, 'ADJUSTMENT', ?, 'เจ้าหน้าที่ปรับยอดคงเหลือ Lot', ?)
-            `, [lotId, remainingQty - previousQty, request.user.id]);
+                    (lot_id, movement_type, quantity_change, location, note, created_by_user_id)
+                VALUES (?, 'ADJUSTMENT', ?, ?, 'ปรับยอดตามการตรวจนับ', ?)
+            `, [lotId, quantity - previousLocationQty, location, request.user.id]);
         }
     });
 
-    response.json({ message: 'อัปเดตยอดคงเหลือ Lot เรียบร้อยแล้ว', remainingQty });
+    response.json({ message: 'อัปเดตยอดตำแหน่งสต็อกเรียบร้อยแล้ว', location, quantity });
 });
 
 router.get('/products', requireRoles('stocker', 'admin'), async (request, response) => {
@@ -500,7 +681,7 @@ router.put('/products/:productId', requireRoles('stocker', 'admin'), async (requ
 
     await withTransaction(async (connection) => {
         const [products] = await connection.execute(
-            'SELECT product_id, archived_at FROM products WHERE product_id = ? FOR UPDATE',
+            'SELECT product_id, stock_qty, archived_at FROM products WHERE product_id = ? FOR UPDATE',
             [productId],
         );
         if (products.length === 0) {
@@ -524,7 +705,7 @@ router.delete('/products/:productId', requireRoles('stocker', 'admin'), async (r
 
     await withTransaction(async (connection) => {
         const [products] = await connection.execute(
-            'SELECT product_id, archived_at FROM products WHERE product_id = ? FOR UPDATE',
+            'SELECT product_id, stock_qty, archived_at FROM products WHERE product_id = ? FOR UPDATE',
             [productId],
         );
         if (products.length === 0) {
@@ -532,6 +713,9 @@ router.delete('/products/:productId', requireRoles('stocker', 'admin'), async (r
         }
         if (products[0].archived_at !== null) {
             throw new ApiError(409, 'สินค้าอยู่ใน Archive อยู่แล้ว');
+        }
+        if (toSafeNumber(products[0].stock_qty, 'stock_qty') > 0) {
+            throw new ApiError(409, 'ไม่สามารถเก็บสินค้าที่มียอดคงเหลือใน Archive ได้ กรุณาจัดการสต็อกก่อน');
         }
 
         await connection.execute(`
@@ -585,7 +769,7 @@ router.delete('/lots/:lotId', requireRoles('stocker', 'admin'), async (request, 
 
     await withTransaction(async (connection) => {
         const [lots] = await connection.execute(
-            'SELECT lot_id, archived_at FROM stock_lots WHERE lot_id = ? FOR UPDATE',
+            'SELECT lot_id, remaining_qty, archived_at FROM stock_lots WHERE lot_id = ? FOR UPDATE',
             [lotId],
         );
         if (lots.length === 0) {
@@ -593,6 +777,9 @@ router.delete('/lots/:lotId', requireRoles('stocker', 'admin'), async (request, 
         }
         if (lots[0].archived_at !== null) {
             throw new ApiError(409, 'Lot อยู่ใน Archive อยู่แล้ว');
+        }
+        if (toSafeNumber(lots[0].remaining_qty, 'remaining_qty') > 0) {
+            throw new ApiError(409, 'ไม่สามารถเก็บ Lot ที่ยังมียอดคงเหลือใน Archive ได้ กรุณาย้ายหรือปรับยอดก่อน');
         }
 
         const [sales] = await connection.execute(`
@@ -641,6 +828,56 @@ router.post('/lots/:lotId/restore', requireRoles('admin'), async (request, respo
     });
 
     response.json({ message: 'กู้คืน Lot เรียบร้อยแล้ว' });
+});
+
+router.get('/sellable-lots/lookup/:lotCode', requireRoles('cashier', 'admin'), async (request, response) => {
+    const lotCode = requireText(request.params.lotCode, 'Lot Code', 100);
+    const [rows] = await getPool().execute(`
+        SELECT l.lot_id, l.lot_code, p.barcode, p.product_name, l.receive_date, l.expiry_date,
+               l.boxes, l.items_per_box, l.received_qty, l.remaining_qty,
+               l.shelf_qty, l.backroom_qty, l.quarantine_qty, l.archived_at
+        FROM stock_lots AS l
+        INNER JOIN products AS p ON p.product_id = l.product_id
+        WHERE l.lot_code = ? AND l.shelf_qty > 0
+          AND l.expiry_date >= CURRENT_DATE
+          AND l.archived_at IS NULL AND p.archived_at IS NULL AND p.is_active = TRUE
+        LIMIT 1
+    `, [lotCode]);
+    response.json(rows.length === 0 ? null : toLotDto(rows[0]));
+});
+
+router.get('/sellable-lots', requireRoles('cashier', 'admin'), async (request, response) => {
+    const { search, pattern, page, limit, offset } = getSearchPagination(request.query);
+    const filter = `
+        l.shelf_qty > 0 AND l.expiry_date >= CURRENT_DATE
+        AND l.archived_at IS NULL AND p.archived_at IS NULL AND p.is_active = TRUE
+        AND (? = '' OR l.lot_code LIKE ? ESCAPE '!' OR p.barcode LIKE ? ESCAPE '!'
+             OR p.product_name LIKE ? ESCAPE '!')
+    `;
+    const pool = getPool();
+    const [[countRows], [rows]] = await Promise.all([
+        pool.execute(`
+            SELECT COUNT(*) AS total
+            FROM stock_lots AS l
+            INNER JOIN products AS p ON p.product_id = l.product_id
+            WHERE ${filter}
+        `, [search, pattern, pattern, pattern]),
+        pool.execute(`
+            SELECT l.lot_id, l.lot_code, p.barcode, p.product_name, l.receive_date, l.expiry_date,
+                   l.boxes, l.items_per_box, l.received_qty, l.remaining_qty,
+                   l.shelf_qty, l.backroom_qty, l.quarantine_qty, l.archived_at
+            FROM stock_lots AS l
+            INNER JOIN products AS p ON p.product_id = l.product_id
+            WHERE ${filter}
+            ORDER BY l.expiry_date, l.lot_code
+            LIMIT ? OFFSET ?
+        `, [search, pattern, pattern, pattern, limit, offset]),
+    ]);
+    const total = toSafeNumber(countRows[0].total, 'total');
+    response.json({
+        items: rows.map((row) => ({ ...toLotDto(row), availableQty: toSafeNumber(row.shelf_qty, 'shelf_qty') })),
+        pagination: toPagination(page, limit, total),
+    });
 });
 
 router.get('/sellable-products', requireRoles('cashier', 'stocker', 'admin'), async (request, response) => {
@@ -751,7 +988,8 @@ router.get('/sales', requireRoles('cashier', 'admin'), async (request, response)
             SELECT so.sales_order_id, so.external_order_id AS order_id, so.source, so.status,
                    DATE_FORMAT(so.created_at, '%Y-%m-%d %H:%i:%s') AS timestamp,
                    soi.sales_order_item_id, soi.barcode_snapshot AS barcode,
-                   soi.product_name_snapshot AS product_name, soi.quantity
+                   soi.product_name_snapshot AS product_name, soi.lot_code_snapshot,
+                   soi.quantity
             FROM (
                 SELECT so.sales_order_id, so.external_order_id, so.source, so.status, so.created_at
                 FROM sales_orders AS so
@@ -780,6 +1018,7 @@ router.get('/sales', requireRoles('cashier', 'admin'), async (request, response)
             orders.get(row.sales_order_id).details.push({
                 barcode: row.barcode,
                 product_name: row.product_name,
+                lot_code: row.lot_code_snapshot,
                 quantity: toSafeNumber(row.quantity, 'quantity'),
             });
         }
@@ -806,6 +1045,7 @@ router.get('/stock-movements', requireRoles('stocker', 'admin'), async (request,
     const searchCondition = `
         (? = '' OR COALESCE(soi.barcode_snapshot, lot_product.barcode, '') LIKE ? ESCAPE '!'
          OR COALESCE(soi.product_name_snapshot, lot_product.product_name, '') LIKE ? ESCAPE '!'
+         OR COALESCE(l.lot_code, '') LIKE ? ESCAPE '!'
          OR COALESCE(so.external_order_id, '') LIKE ? ESCAPE '!'
          OR COALESCE(sm.note, '') LIKE ? ESCAPE '!')
     `;
@@ -815,14 +1055,14 @@ router.get('/stock-movements', requireRoles('stocker', 'admin'), async (request,
             SELECT COUNT(*) AS total
             ${movementSource}
             WHERE ${searchCondition}
-        `, [search, pattern, pattern, pattern, pattern]),
+        `, [search, pattern, pattern, pattern, pattern, pattern]),
         pool.execute(`
             SELECT sm.stock_movement_id, sm.lot_id, sm.sales_order_item_id,
-                   sm.movement_type, sm.quantity_change, sm.note,
+                   sm.movement_type, sm.quantity_change, sm.location, sm.from_location, sm.to_location, sm.note,
                    DATE_FORMAT(sm.created_at, '%Y-%m-%d %H:%i:%s') AS timestamp,
                    COALESCE(soi.barcode_snapshot, lot_product.barcode) AS barcode,
                    COALESCE(soi.product_name_snapshot, lot_product.product_name) AS product_name,
-                   l.expiry_date, l.archived_at AS lot_archived_at,
+                   l.lot_code, l.expiry_date, l.archived_at AS lot_archived_at,
                    so.external_order_id AS order_id, so.status AS order_status,
                    created_user.display_name AS created_by,
                    updated_user.display_name AS updated_by
@@ -830,7 +1070,7 @@ router.get('/stock-movements', requireRoles('stocker', 'admin'), async (request,
             WHERE ${searchCondition}
             ORDER BY sm.created_at DESC, sm.stock_movement_id DESC
             LIMIT ? OFFSET ?
-        `, [search, pattern, pattern, pattern, pattern, limit, offset]),
+        `, [search, pattern, pattern, pattern, pattern, pattern, limit, offset]),
     ]);
 
     const total = toSafeNumber(countRows[0].total, 'total');
@@ -843,6 +1083,10 @@ router.get('/stock-movements', requireRoles('stocker', 'admin'), async (request,
                 : toSafeNumber(row.sales_order_item_id, 'sales_order_item_id'),
             type: row.movement_type,
             quantityChange: toSafeNumber(row.quantity_change, 'quantity_change'),
+            location: row.location,
+            fromLocation: row.from_location,
+            toLocation: row.to_location,
+            lotCode: row.lot_code,
             note: row.note,
             timestamp: row.timestamp,
             barcode: row.barcode,
@@ -854,6 +1098,7 @@ router.get('/stock-movements', requireRoles('stocker', 'admin'), async (request,
             updatedBy: row.updated_by,
             canEdit: row.movement_type === 'ADJUSTMENT'
                 && row.lot_id !== null
+                && row.sales_order_item_id === null
                 && row.lot_archived_at === null,
         })),
         pagination: toPagination(page, limit, total),
@@ -867,7 +1112,7 @@ router.put('/stock-movements/:movementId', requireRoles('stocker', 'admin'), asy
 
     await withTransaction(async (connection) => {
         const [movements] = await connection.execute(`
-            SELECT lot_id, movement_type, quantity_change
+            SELECT lot_id, sales_order_item_id, movement_type, quantity_change, location
             FROM stock_movements
             WHERE stock_movement_id = ?
             FOR UPDATE
@@ -877,12 +1122,14 @@ router.put('/stock-movements/:movementId', requireRoles('stocker', 'admin'), asy
         }
 
         const movement = movements[0];
-        if (movement.movement_type !== 'ADJUSTMENT' || movement.lot_id === null) {
+        if (movement.movement_type !== 'ADJUSTMENT' || movement.lot_id === null
+            || movement.sales_order_item_id !== null) {
             throw new ApiError(409, 'แก้ไขได้เฉพาะรายการ ADJUSTMENT ของ Lot');
         }
 
         const [lots] = await connection.execute(`
-            SELECT received_qty, remaining_qty, archived_at
+            SELECT product_id, received_qty, remaining_qty, shelf_qty, backroom_qty, quarantine_qty,
+                   expiry_date < CURRENT_DATE AS is_expired, archived_at
             FROM stock_lots
             WHERE lot_id = ?
             FOR UPDATE
@@ -897,15 +1144,40 @@ router.put('/stock-movements/:movementId', requireRoles('stocker', 'admin'), asy
         const previousQuantityChange = toSafeNumber(movement.quantity_change, 'quantity_change');
         const previousQty = toSafeNumber(lots[0].remaining_qty, 'remaining_qty');
         const receivedQty = toSafeNumber(lots[0].received_qty, 'received_qty');
+        const location = movement.location || 'BACKROOM';
+        const locationColumn = LOCATION_COLUMNS[location];
+        const previousLocationQty = toSafeNumber(lots[0][locationColumn], locationColumn);
+        const adjustedLocationQty = previousLocationQty + quantityChange - previousQuantityChange;
         const adjustedQty = previousQty + quantityChange - previousQuantityChange;
         if (!Number.isSafeInteger(adjustedQty) || adjustedQty < 0 || adjustedQty > receivedQty) {
             throw new ApiError(409, 'ปรับรายการนี้แล้วจะทำให้ยอดคงเหลือ Lot อยู่นอกช่วงที่รับเข้า');
         }
+        if (!Number.isSafeInteger(adjustedLocationQty) || adjustedLocationQty < 0
+            || (location === 'SHELF' && lots[0].is_expired
+                && adjustedLocationQty > previousLocationQty)) {
+            throw new ApiError(409, 'ปรับรายการนี้แล้วตำแหน่งสต็อกจะไม่ถูกต้อง');
+        }
 
-        await connection.execute(
-            'UPDATE stock_lots SET remaining_qty = ? WHERE lot_id = ?',
-            [adjustedQty, movement.lot_id],
-        );
+        await connection.execute(`
+            UPDATE stock_lots SET remaining_qty = ?, ${locationColumn} = ? WHERE lot_id = ?
+        `, [adjustedQty, adjustedLocationQty, movement.lot_id]);
+        const stockDelta = quantityChange - previousQuantityChange;
+        if (stockDelta !== 0) {
+            const [productUpdate] = await connection.execute(`
+                UPDATE products
+                SET stock_qty = stock_qty + ?
+                WHERE product_id = ? AND stock_qty >= ?
+            `, [stockDelta, lots[0].product_id, Math.max(0, -stockDelta)]);
+            if (productUpdate.affectedRows !== 1) {
+                throw new ApiError(409, 'ยอดรวมสินค้าไม่เพียงพอสำหรับแก้ไข Movement');
+            }
+        }
+        if (movement.location === null) {
+            await connection.execute(
+                'UPDATE stock_movements SET location = ? WHERE stock_movement_id = ?',
+                [location, movementId],
+            );
+        }
         if (note === undefined) {
             await connection.execute(
                 'UPDATE stock_movements SET quantity_change = ?, updated_by_user_id = ? WHERE stock_movement_id = ?',
@@ -927,7 +1199,7 @@ router.delete('/stock-movements/:movementId', requireRoles('stocker', 'admin'), 
 
     await withTransaction(async (connection) => {
         const [movements] = await connection.execute(`
-            SELECT lot_id, movement_type, quantity_change
+            SELECT lot_id, sales_order_item_id, movement_type, quantity_change, location
             FROM stock_movements
             WHERE stock_movement_id = ?
             FOR UPDATE
@@ -937,12 +1209,13 @@ router.delete('/stock-movements/:movementId', requireRoles('stocker', 'admin'), 
         }
 
         const movement = movements[0];
-        if (movement.movement_type !== 'ADJUSTMENT' || movement.lot_id === null) {
+        if (movement.movement_type !== 'ADJUSTMENT' || movement.lot_id === null
+            || movement.sales_order_item_id !== null) {
             throw new ApiError(409, 'ลบได้เฉพาะรายการ ADJUSTMENT ของ Lot');
         }
 
         const [lots] = await connection.execute(`
-            SELECT received_qty, remaining_qty, archived_at
+            SELECT product_id, received_qty, remaining_qty, shelf_qty, backroom_qty, quarantine_qty, archived_at
             FROM stock_lots
             WHERE lot_id = ?
             FOR UPDATE
@@ -957,14 +1230,24 @@ router.delete('/stock-movements/:movementId', requireRoles('stocker', 'admin'), 
         const quantityChange = toSafeNumber(movement.quantity_change, 'quantity_change');
         const remainingQty = toSafeNumber(lots[0].remaining_qty, 'remaining_qty') - quantityChange;
         const receivedQty = toSafeNumber(lots[0].received_qty, 'received_qty');
-        if (!Number.isSafeInteger(remainingQty) || remainingQty < 0 || remainingQty > receivedQty) {
+        const location = movement.location || 'BACKROOM';
+        const locationColumn = LOCATION_COLUMNS[location];
+        const locationQty = toSafeNumber(lots[0][locationColumn], locationColumn) - quantityChange;
+        if (!Number.isSafeInteger(remainingQty) || remainingQty < 0 || remainingQty > receivedQty
+            || !Number.isSafeInteger(locationQty) || locationQty < 0) {
             throw new ApiError(409, 'ยกเลิกรายการนี้แล้วจะทำให้ยอดคงเหลือ Lot อยู่นอกช่วงที่รับเข้า');
         }
 
-        await connection.execute(
-            'UPDATE stock_lots SET remaining_qty = ? WHERE lot_id = ?',
-            [remainingQty, movement.lot_id],
+        await connection.execute(`
+            UPDATE stock_lots SET remaining_qty = ?, ${locationColumn} = ? WHERE lot_id = ?
+        `, [remainingQty, locationQty, movement.lot_id]);
+        const [productUpdate] = await connection.execute(
+            'UPDATE products SET stock_qty = stock_qty - ? WHERE product_id = ? AND stock_qty >= ?',
+            [quantityChange, lots[0].product_id, quantityChange],
         );
+        if (productUpdate.affectedRows !== 1) {
+            throw new ApiError(409, 'ลบรายการนี้แล้วจะทำให้ยอดสินค้าติดลบ');
+        }
         await connection.execute('DELETE FROM stock_movements WHERE stock_movement_id = ?', [movementId]);
     });
 
@@ -1031,19 +1314,19 @@ router.post('/sales', requireRoles('cashier', 'admin'), async (request, response
         throw new ApiError(400, 'รายการสินค้าต้องมีตั้งแต่ 1 ถึง 100 รายการ');
     }
 
-    const itemsByBarcode = new Map();
+    const itemsByLotCode = new Map();
     for (const item of body.items) {
-        const barcode = requireText(item?.barcode, 'Barcode', 64);
+        const lotCode = requireText(item?.lotCode, 'Lot Code', 100);
         const quantity = requirePositiveInteger(item?.qty, 'จำนวนสินค้า');
-        const total = (itemsByBarcode.get(barcode) || 0) + quantity;
+        const total = (itemsByLotCode.get(lotCode) || 0) + quantity;
         if (!Number.isSafeInteger(total)) {
             throw new ApiError(400, 'จำนวนสินค้าเกินกว่าที่ระบบรองรับ');
         }
-        itemsByBarcode.set(barcode, total);
+        itemsByLotCode.set(lotCode, total);
     }
 
-    const items = Array.from(itemsByBarcode, ([barcode, quantity]) => ({ barcode, quantity }))
-        .sort((left, right) => left.barcode.localeCompare(right.barcode));
+    const items = Array.from(itemsByLotCode, ([lotCode, quantity]) => ({ lotCode, quantity }))
+        .sort((left, right) => left.lotCode.localeCompare(right.lotCode));
 
     const deductedProducts = await withTransaction(async (connection) => {
         const [orderResult] = await connection.execute(`
@@ -1054,48 +1337,77 @@ router.post('/sales', requireRoles('cashier', 'admin'), async (request, response
         const deductions = [];
 
         for (const item of items) {
-            const [products] = await connection.execute(`
-                SELECT product_id, barcode, product_name, stock_qty
-                FROM products
-                WHERE barcode = ? AND is_active = TRUE
+            const [lots] = await connection.execute(`
+                SELECT l.lot_id, l.product_id, l.lot_code, l.expiry_date,
+                       l.expiry_date < CURRENT_DATE AS is_expired,
+                       l.remaining_qty, l.shelf_qty, l.archived_at,
+                       p.barcode, p.product_name, p.stock_qty, p.is_active, p.archived_at AS product_archived_at
+                FROM stock_lots AS l
+                INNER JOIN products AS p ON p.product_id = l.product_id
+                WHERE l.lot_code = ?
                 FOR UPDATE
-            `, [item.barcode]);
-            if (products.length === 0) {
-                throw new ApiError(404, `ไม่พบสินค้า Barcode ${item.barcode}`);
+            `, [item.lotCode]);
+            if (lots.length === 0) {
+                throw new ApiError(404, `ไม่พบ Lot Code ${item.lotCode}`);
             }
 
-            const product = products[0];
+            const product = lots[0];
+            if (product.archived_at !== null || product.product_archived_at !== null || !product.is_active) {
+                throw new ApiError(409, `Lot ${item.lotCode} ถูกเก็บใน Archive หรือสินค้าไม่พร้อมขาย`);
+            }
+            if (product.is_expired) {
+                throw new ApiError(409, `Lot ${item.lotCode} หมดอายุแล้ว ไม่สามารถขายได้`);
+            }
             const availableQty = toSafeNumber(product.stock_qty, 'stock_qty');
-            if (availableQty < item.quantity) {
-                throw new ApiError(409, `สินค้า ${product.product_name} มีไม่พอขาย (คงเหลือ ${availableQty} ชิ้น)`);
+            const shelfQty = toSafeNumber(product.shelf_qty, 'shelf_qty');
+            if (shelfQty < item.quantity) {
+                throw new ApiError(409, `Lot ${item.lotCode} บนชั้นมีไม่พอขาย (คงเหลือ ${shelfQty} ชิ้น)`);
             }
 
             const [itemResult] = await connection.execute(`
                 INSERT INTO sales_order_items
-                    (sales_order_id, product_id, barcode_snapshot, product_name_snapshot, quantity)
-                VALUES (?, ?, ?, ?, ?)
-            `, [salesOrderId, product.product_id, product.barcode, product.product_name, item.quantity]);
+                    (sales_order_id, product_id, barcode_snapshot, product_name_snapshot, lot_code_snapshot, quantity)
+                VALUES (?, ?, ?, ?, ?, ?)
+            `, [
+                salesOrderId,
+                product.product_id,
+                product.barcode,
+                product.product_name,
+                product.lot_code,
+                item.quantity,
+            ]);
 
-            const [updateResult] = await connection.execute(`
+            const [lotUpdateResult] = await connection.execute(`
+                UPDATE stock_lots
+                SET shelf_qty = shelf_qty - ?, remaining_qty = remaining_qty - ?
+                WHERE lot_id = ? AND shelf_qty >= ? AND expiry_date >= CURRENT_DATE
+            `, [item.quantity, item.quantity, product.lot_id, item.quantity]);
+            if (lotUpdateResult.affectedRows !== 1) {
+                throw new ApiError(409, `Lot ${item.lotCode} บนชั้นมีสต็อกไม่เพียงพอหรือหมดอายุแล้ว`);
+            }
+
+            const [productUpdateResult] = await connection.execute(`
                 UPDATE products
                 SET stock_qty = stock_qty - ?
                 WHERE product_id = ? AND stock_qty >= ?
             `, [item.quantity, product.product_id, item.quantity]);
-            if (updateResult.affectedRows !== 1) {
+            if (productUpdateResult.affectedRows !== 1) {
                 throw new ApiError(409, `สินค้า ${product.product_name} มีสต็อกไม่เพียงพอ`);
             }
 
             await connection.execute(`
                 INSERT INTO stock_movements
-                    (lot_id, sales_order_item_id, movement_type, quantity_change, note, created_by_user_id)
-                VALUES (NULL, ?, 'SALE', ?, 'ขายตาม Barcode', ?)
-            `, [itemResult.insertId, -item.quantity, request.user.id]);
+                    (lot_id, sales_order_item_id, movement_type, quantity_change, location, note, created_by_user_id)
+                VALUES (?, ?, 'SALE', ?, 'SHELF', 'ขายตามฉลาก Lot', ?)
+            `, [product.lot_id, itemResult.insertId, -item.quantity, request.user.id]);
 
             deductions.push({
                 barcode: product.barcode,
                 product_name: product.product_name,
+                lot_code: product.lot_code,
                 deducted_qty: item.quantity,
                 remaining_qty: availableQty - item.quantity,
+                shelf_qty: shelfQty - item.quantity,
             });
         }
 
@@ -1128,16 +1440,40 @@ router.post('/sales/:salesOrderId/cancel', requireRoles('admin'), async (request
         }
 
         const [items] = await connection.execute(`
-            SELECT sales_order_item_id, product_id, quantity
-            FROM sales_order_items
-            WHERE sales_order_id = ?
-            ORDER BY barcode_snapshot, sales_order_item_id
+            SELECT soi.sales_order_item_id, soi.product_id, soi.quantity,
+                   sm.lot_id, sm.quantity_change AS sold_quantity_change,
+                   l.expiry_date < CURRENT_DATE AS is_expired,
+                   l.archived_at AS lot_archived_at, l.received_qty, l.remaining_qty
+            FROM sales_order_items AS soi
+            LEFT JOIN stock_movements AS sm
+                ON sm.sales_order_item_id = soi.sales_order_item_id
+               AND sm.movement_type = 'SALE'
+            LEFT JOIN stock_lots AS l ON l.lot_id = sm.lot_id
+            WHERE soi.sales_order_id = ?
+            ORDER BY soi.sales_order_item_id
             FOR UPDATE
         `, [salesOrderId]);
 
         const restored = [];
         for (const item of items) {
+            if (item.lot_id === null || item.sold_quantity_change === null) {
+                throw new ApiError(409, 'รายการขายเดิมไม่มีข้อมูล Lot จึงไม่สามารถคืนสต็อกไปยัง Lot ที่ถูกต้องได้');
+            }
+            if (item.lot_archived_at !== null) {
+                throw new ApiError(409, 'Lot ที่ขายถูกเก็บใน Archive จึงไม่สามารถคืนสต็อกได้');
+            }
             const quantity = toSafeNumber(item.quantity, 'quantity');
+            if (toSafeNumber(item.sold_quantity_change, 'sold_quantity_change') !== -quantity) {
+                throw new ApiError(409, 'จำนวนในประวัติ Lot ไม่ตรงกับรายการขาย จึงยกเลิกไม่ได้');
+            }
+            const location = item.is_expired
+                ? 'QUARANTINE'
+                : 'SHELF';
+            const locationColumn = LOCATION_COLUMNS[location];
+            const nextRemainingQty = toSafeNumber(item.remaining_qty, 'remaining_qty') + quantity;
+            if (nextRemainingQty > toSafeNumber(item.received_qty, 'received_qty')) {
+                throw new ApiError(409, 'คืนสต็อกแล้วจะทำให้ยอด Lot เกินจำนวนที่รับเข้า');
+            }
             const [updateResult] = await connection.execute(`
                 UPDATE products
                 SET stock_qty = stock_qty + ?
@@ -1148,11 +1484,20 @@ router.post('/sales/:salesOrderId/cancel', requireRoles('admin'), async (request
             }
 
             await connection.execute(`
+                UPDATE stock_lots
+                SET ${locationColumn} = ${locationColumn} + ?, remaining_qty = remaining_qty + ?
+                WHERE lot_id = ?
+            `, [quantity, quantity, item.lot_id]);
+            await connection.execute(`
                 INSERT INTO stock_movements
-                    (lot_id, sales_order_item_id, movement_type, quantity_change, note, created_by_user_id)
-                VALUES (NULL, ?, 'ADJUSTMENT', ?, 'คืนสต็อกจากการยกเลิกคำสั่งขาย', ?)
-            `, [item.sales_order_item_id, quantity, request.user.id]);
-            restored.push({ salesOrderItemId: toSafeNumber(item.sales_order_item_id, 'sales_order_item_id'), quantity });
+                    (lot_id, sales_order_item_id, movement_type, quantity_change, location, note, created_by_user_id)
+                VALUES (?, ?, 'ADJUSTMENT', ?, ?, 'คืนสต็อกจากการยกเลิกคำสั่งขาย', ?)
+            `, [item.lot_id, item.sales_order_item_id, quantity, location, request.user.id]);
+            restored.push({
+                salesOrderItemId: toSafeNumber(item.sales_order_item_id, 'sales_order_item_id'),
+                quantity,
+                location,
+            });
         }
 
         const [updateOrderResult] = await connection.execute(`

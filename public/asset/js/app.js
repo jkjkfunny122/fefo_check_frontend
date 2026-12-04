@@ -185,11 +185,20 @@ window.InventoryAPI = {
     getLots: (page = 1, limit = 10, expiredOnly = false, archivedOnly = false) => requestApi(
         `/api/lots?page=${encodeURIComponent(page)}&limit=${encodeURIComponent(limit)}&expiredOnly=${encodeURIComponent(expiredOnly)}&archivedOnly=${encodeURIComponent(archivedOnly)}`,
     ),
+    getExpiryAlerts: (search = '', page = 1, limit = 10) => requestApi(
+        `/api/lots/expiry-alerts?search=${encodeURIComponent(search)}&page=${encodeURIComponent(page)}&limit=${encodeURIComponent(limit)}`,
+    ),
     getLogs: (page = 1, limit = 10) => requestApi(
         `/api/logs?page=${encodeURIComponent(page)}&limit=${encodeURIComponent(limit)}`,
     ),
     getSellableProducts: (page = 1, limit = 10) => requestApi(
         `/api/sellable-products?page=${encodeURIComponent(page)}&limit=${encodeURIComponent(limit)}`,
+    ),
+    getSellableLots: (search = '', page = 1, limit = 10) => requestApi(
+        `/api/sellable-lots?search=${encodeURIComponent(search)}&page=${encodeURIComponent(page)}&limit=${encodeURIComponent(limit)}`,
+    ),
+    lookupSellableLot: (lotCode) => requestApi(
+        `/api/sellable-lots/lookup/${encodeURIComponent(lotCode)}`,
     ),
     searchSellableProducts: (search, page = 1, limit = 10) => requestApi(
         `/api/sellable-products/search?search=${encodeURIComponent(search)}&page=${encodeURIComponent(page)}&limit=${encodeURIComponent(limit)}`,
@@ -202,10 +211,15 @@ window.InventoryAPI = {
         `/api/products/search?search=${encodeURIComponent(search)}&page=${encodeURIComponent(page)}&limit=${encodeURIComponent(limit)}`,
     ),
     addNewLot: (lot) => requestApi('/api/lots', jsonOptions('POST', lot)),
-    updateLotRemainingQty: (id, remainingQty) => requestApi(
+    updateLotLocationQty: (id, location, quantity) => requestApi(
         `/api/lots/${encodeURIComponent(id)}`,
-        jsonOptions('PUT', { remainingQty }),
+        jsonOptions('PUT', { location, quantity }),
     ),
+    transferLot: (id, fromLocation, toLocation, quantity) => requestApi(
+        `/api/lots/${encodeURIComponent(id)}/transfer`,
+        jsonOptions('POST', { fromLocation, toLocation, quantity }),
+    ),
+    getLotLabelUrl: (id) => `/api/lots/${encodeURIComponent(id)}/label`,
     deleteLot: (id) => requestApi(`/api/lots/${encodeURIComponent(id)}`, { method: 'DELETE' }),
     restoreLot: (id) => requestApi(
         `/api/lots/${encodeURIComponent(id)}/restore`,

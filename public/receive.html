@@ -7,40 +7,87 @@
     <script src="/asset/js/theme.js"></script>
     <link href="/asset/css/output.css" rel="stylesheet">
 </head>
-<body class="bg-slate-50 text-slate-800 min-h-screen flex flex-col">
-
-    <!-- Navbar -->
-    <nav class="bg-white border-b border-slate-200 sticky top-0 z-10">
-        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-            <div class="flex min-h-16 flex-wrap items-center justify-between py-2">
-                <div class="flex min-w-0 flex-1 items-center gap-2">
-                    <span class="bg-indigo-600 text-white font-bold px-2.5 py-1 rounded-lg text-sm">FEFO</span>
-                    <span class="max-w-[12rem] truncate font-bold text-sm text-slate-900 sm:max-w-none sm:text-lg">ระบบจัดการ Lot & วันหมดอายุ</span>
-                </div>
-                <button id="mobile-menu-toggle" type="button" aria-controls="primary-navigation" aria-expanded="false"
-                    aria-label="เปิดเมนูนำทาง" data-mobile-menu-toggle
-                    class="inline-flex h-10 w-10 items-center justify-center rounded-lg border border-slate-300 text-slate-600 hover:bg-slate-100 focus:outline-none focus:ring-2 focus:ring-indigo-500 md:hidden">
-                    <span data-mobile-menu-icon aria-hidden="true">☰</span>
-                </button>
-                <div id="primary-navigation"
-                    class="hidden w-full flex-col gap-1 pt-2 text-sm font-medium md:flex md:w-auto md:flex-row md:items-center md:gap-1 md:pt-0">
-                    <a href="index.html" class="rounded-lg px-3 py-2 text-slate-600 hover:bg-slate-100">ภาพรวม & แจ้งเตือน</a>
-                    <a href="products.html" class="rounded-lg px-3 py-2 text-slate-600 hover:bg-slate-100">จัดการสินค้า</a>
-                    <a href="receive.html" class="rounded-lg bg-indigo-50 px-3 py-2 text-indigo-700">จัดการ Lot สินค้า</a>
-                    <a href="sales.html" class="rounded-lg px-3 py-2 text-slate-600 hover:bg-slate-100">รายการขาย</a>
-                    <a href="stock-movements.html" class="rounded-lg px-3 py-2 text-slate-600 hover:bg-slate-100">Stock Movement</a>
-                    <a href="pos.html" class="rounded-lg px-3 py-2 text-slate-600 hover:bg-slate-100">จำลองการขาย (POS)</a>
-                    <button id="theme-toggle" type="button" aria-label="เปลี่ยนเป็นโหมดมืด" aria-pressed="false"
-                        class="inline-flex h-10 w-10 self-start items-center justify-center rounded-lg border border-slate-300 text-slate-600 hover:bg-slate-100 focus:outline-none focus:ring-2 focus:ring-indigo-500 md:self-auto">
-                        <span data-theme-icon aria-hidden="true">☾</span>
-                    </button>
-                </div>
-            </div>
+<body class="min-h-screen bg-slate-50 text-slate-800 md:flex">
+    <header class="fixed inset-x-0 top-0 z-20 flex h-16 items-center justify-between border-b border-slate-200 bg-white px-4 md:hidden">
+        <div class="flex min-w-0 items-center gap-2">
+            <span class="rounded-lg bg-indigo-600 px-2.5 py-1 text-sm font-bold text-white">FEFO</span>
+            <span class="truncate text-sm font-bold text-slate-900">ระบบจัดการ Lot & วันหมดอายุ</span>
         </div>
+        <button id="mobile-menu-toggle" type="button" aria-controls="primary-navigation" aria-expanded="false"
+            aria-label="เปิดเมนูนำทาง" data-mobile-menu-toggle
+            class="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-slate-300 text-slate-600 hover:bg-slate-100 focus:outline-none focus:ring-2 focus:ring-indigo-500">
+            <span data-mobile-menu-icon aria-hidden="true">☰</span>
+        </button>
+    </header>
+
+    <nav id="primary-navigation" aria-label="เมนูหลัก"
+        data-collapsible-sidebar
+        class="fixed bottom-0 left-0 top-16 z-30 hidden w-72 flex-col gap-1 overflow-y-auto border-r border-slate-200 bg-white px-4 pb-4 pt-4 shadow-xl md:sticky md:top-0 md:flex md:h-screen md:w-64 md:shrink-0 md:pt-6 md:shadow-none">
+        <div data-sidebar-brand class="mb-4 hidden items-center gap-3 px-2 md:flex">
+            <span class="rounded-lg bg-indigo-600 px-2.5 py-1 text-sm font-bold text-white">FEFO</span>
+            <span class="text-sm font-bold leading-tight text-slate-900">ระบบจัดการ Lot<br>& วันหมดอายุ</span>
+        </div>
+        <button type="button" data-sidebar-toggle aria-controls="primary-navigation" aria-expanded="true"
+            aria-label="ย่อเมนูด้านข้าง" title="ย่อเมนูด้านข้าง"
+            class="mb-2 hidden w-full items-center gap-3 rounded-lg px-3 py-2 text-left text-sm font-medium text-slate-600 hover:bg-slate-100 focus:outline-none focus:ring-2 focus:ring-indigo-500 md:flex">
+            <svg data-sidebar-toggle-icon aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"
+                class="h-5 w-5 shrink-0 transition-transform">
+                <path d="m14 18-6-6 6-6" />
+            </svg>
+            <span data-sidebar-label>ย่อเมนู</span>
+        </button>
+        <a href="index.html" aria-label="ภาพรวม & แจ้งเตือน" title="ภาพรวม & แจ้งเตือน"
+            class="flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium text-slate-600 hover:bg-slate-100">
+            <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" class="h-5 w-5 shrink-0">
+                <rect x="3" y="3" width="8" height="8" rx="1" /><rect x="13" y="3" width="8" height="5" rx="1" />
+                <rect x="13" y="10" width="8" height="11" rx="1" /><rect x="3" y="13" width="8" height="8" rx="1" />
+            </svg>
+            <span data-sidebar-label>ภาพรวม & แจ้งเตือน</span>
+        </a>
+        <a href="products.html" aria-label="จัดการสินค้า" title="จัดการสินค้า"
+            class="flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium text-slate-600 hover:bg-slate-100">
+            <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" class="h-5 w-5 shrink-0">
+                <path d="m12 3 9 5-9 5-9-5 9-5Z" /><path d="m3 8 9 5 9-5M3 8v9l9 5 9-5V8M12 13v9" />
+            </svg>
+            <span data-sidebar-label>จัดการสินค้า</span>
+        </a>
+        <a href="receive.html" aria-current="page" aria-label="จัดการ Lot สินค้า" title="จัดการ Lot สินค้า"
+            class="flex items-center gap-3 rounded-lg bg-indigo-50 px-3 py-2 text-sm font-medium text-indigo-700">
+            <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" class="h-5 w-5 shrink-0">
+                <path d="m12 3 9 5-9 5-9-5 9-5Z" /><path d="m3 8 9 5 9-5M3 8v9l9 5 9-5V8M12 13v7m-3-3 3 3 3-3" />
+            </svg>
+            <span data-sidebar-label>จัดการ Lot สินค้า</span>
+        </a>
+        <a href="sales.html" aria-label="รายการขาย" title="รายการขาย"
+            class="flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium text-slate-600 hover:bg-slate-100">
+            <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" class="h-5 w-5 shrink-0">
+                <path d="M5 3h14v18l-3-2-2 2-2-2-2 2-2-2-3 2V3Z" /><path d="M8 8h8M8 12h8M8 16h4" />
+            </svg>
+            <span data-sidebar-label>รายการขาย</span>
+        </a>
+        <a href="stock-movements.html" aria-label="Stock Movement" title="Stock Movement"
+            class="flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium text-slate-600 hover:bg-slate-100">
+            <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" class="h-5 w-5 shrink-0">
+                <path d="M7 7h14m0 0-3-3m3 3-3 3M17 17H3m0 0 3 3m-3-3 3-3" />
+            </svg>
+            <span data-sidebar-label>Stock Movement</span>
+        </a>
+        <a href="pos.html" aria-label="จำลองการขาย (POS)" title="จำลองการขาย (POS)"
+            class="flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium text-slate-600 hover:bg-slate-100">
+            <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" class="h-5 w-5 shrink-0">
+                <path d="M3 3h2l2.4 12.2a2 2 0 0 0 2 1.6h8.8a2 2 0 0 0 2-1.6L22 8H6" />
+                <circle cx="10" cy="21" r="1" /><circle cx="18" cy="21" r="1" />
+            </svg>
+            <span data-sidebar-label>จำลองการขาย (POS)</span>
+        </a>
+        <button id="theme-toggle" type="button" aria-label="เปลี่ยนเป็นโหมดมืด" aria-pressed="false"
+            class="mt-2 inline-flex h-10 w-10 items-center justify-center rounded-lg border border-slate-300 text-slate-600 hover:bg-slate-100 focus:outline-none focus:ring-2 focus:ring-indigo-500">
+            <span data-theme-icon aria-hidden="true">☾</span>
+        </button>
     </nav>
 
-    <!-- Main Content -->
-    <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 flex-1 w-full">
+    <main class="mx-auto w-full max-w-7xl flex-1 px-4 pb-8 pt-24 sm:px-6 lg:px-8 md:pt-8">
         <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
             
             <!-- Form บันทึกรับ Lot สินค้า -->
@@ -114,7 +161,7 @@
                             <p class="mt-1 text-xs text-slate-500">ปรับหรือลบ Lot ตามการตรวจนับหน้างาน โดยไม่เปลี่ยนยอดรวมพร้อมขายตาม Barcode</p>
                         </div>
                         <div class="flex w-full flex-col gap-2 sm:w-auto sm:flex-row sm:items-center">
-                            <input type="text" id="search-input" placeholder="ค้นหาชื่อสินค้า หรือ Barcode..." autocomplete="off"
+                            <input type="text" id="search-input" placeholder="ค้นหาชื่อสินค้า, Barcode หรือ Lot Code..." autocomplete="off"
                                 class="w-full px-3 py-1.5 border border-slate-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 sm:w-72">
                             <div class="flex flex-row flex-wrap items-center gap-x-4 gap-y-2">
                                 <label for="expired-only-filter" class="inline-flex cursor-pointer items-center gap-2 whitespace-nowrap text-sm text-slate-600">
@@ -139,7 +186,7 @@
                                     <th class="py-3 px-4">วันที่รับ</th>
                                     <th class="py-3 px-4">วันหมดอายุ</th>
                                     <th class="py-3 px-4 text-right">รับเข้า (ลัง×ชิ้น)</th>
-                                    <th class="py-3 px-4 text-right">คงเหลือ Lot</th>
+                                    <th class="py-3 px-4 text-right">ยอดตามตำแหน่ง</th>
                                     <th class="py-3 px-4 text-center">จัดการ</th>
                                 </tr>
                             </thead>
@@ -392,6 +439,7 @@
                     <td class="py-3 px-4">
                         <div class="font-medium text-slate-900">${escapeHtml(lot.name)}</div>
                         <div class="font-mono text-xs text-slate-500">${escapeHtml(lot.barcode)}</div>
+                        <div class="font-mono text-xs font-semibold text-indigo-700">${escapeHtml(lot.lotCode)}</div>
                     </td>
                     <td class="py-3 px-4 text-slate-600 whitespace-nowrap">${escapeHtml(lot.receiveDate)}</td>
                     <td class="py-3 px-4 whitespace-nowrap">
@@ -406,19 +454,32 @@
                     <td class="py-3 px-4 text-right whitespace-nowrap">
                         ${lot.isArchived
                             ? `<span>${lot.remainingQty.toLocaleString()} ชิ้น</span>`
-                            : `<div class="flex items-center justify-end gap-2">
-                                   <input type="number" min="0" max="${lot.totalQty}" step="1" value="${lot.remainingQty}"
-                                       data-lot-remaining="${lot.id}" aria-label="ยอดคงเหลือ Lot ${lot.id}"
-                                       class="rounded border border-slate-300 px-2 py-1 text-right">
-                                   <span class="text-xs text-slate-500">ชิ้น</span>
-                               </div>
-                               <div class="mt-1 text-xs text-slate-500">(${escapeHtml(formatBoxAndPieces(lot.remainingQty, lot.itemsPerBox))})</div>`}
+                            : `<div class="space-y-2 text-left">
+                                   ${[
+                                       ['SHELF', 'ชั้นขาย', lot.shelfQty],
+                                       ['BACKROOM', 'หลังร้าน', lot.backroomQty],
+                                       ['QUARANTINE', 'กักกัน', lot.quarantineQty],
+                                   ].map(([location, label, quantity]) => `
+                                       <div class="flex items-center justify-between gap-2">
+                                           <label class="text-xs text-slate-600" for="lot-${lot.id}-${location}">${label}</label>
+                                           <div class="flex items-center gap-1">
+                                               <input id="lot-${lot.id}-${location}" type="number" min="0" max="${lot.totalQty}" step="1" value="${quantity}"
+                                                   data-lot-location="${lot.id}" data-location="${location}" aria-label="${label} Lot ${lot.id}"
+                                                   class="w-20 rounded border border-slate-300 px-2 py-1 text-right">
+                                               <button type="button" data-save-location="${lot.id}" data-location="${location}"
+                                                   class="text-xs font-medium text-indigo-600 hover:underline">บันทึก</button>
+                                           </div>
+                                       </div>
+                                   `).join('')}
+                                   <div class="text-xs text-slate-500">รวม ${lot.remainingQty.toLocaleString()} ชิ้น</div>
+                               </div>`}
                     </td>
                     <td class="py-3 px-4 text-center">
                         ${lot.isArchived
                             ? `<button data-restore-lot="${lot.id}" class="text-xs font-medium text-emerald-700 hover:underline">กู้คืน Lot</button>`
                             : `<div class="flex flex-col items-center gap-2">
-                                   <button data-save-lot="${lot.id}" class="text-xs font-medium text-indigo-600 hover:underline">บันทึกยอด</button>
+                                   <button data-transfer-lot="${lot.id}" class="text-xs font-medium text-indigo-600 hover:underline">โอนตำแหน่ง</button>
+                                   <button data-print-lot="${lot.id}" class="text-xs font-medium text-slate-600 hover:underline">เปิดฉลาก Lot</button>
                                    <button data-delete-lot="${lot.id}" class="text-xs text-red-600 hover:underline">เก็บใน Archive</button>
                                </div>`}
                     </td>
@@ -426,25 +487,55 @@
                 tbody.appendChild(tr);
             });
 
-            tbody.querySelectorAll('[data-save-lot]').forEach(button => {
+            tbody.querySelectorAll('[data-save-location]').forEach(button => {
                 button.addEventListener('click', async () => {
-                    const lotId = button.dataset.saveLot;
-                    const input = tbody.querySelector(`[data-lot-remaining="${lotId}"]`);
-                    const remainingQty = Number(input.value);
-                    if (!Number.isSafeInteger(remainingQty) || remainingQty < 0 || remainingQty > Number(input.max)) {
-                        showAppError(`จำนวนคงเหลือ Lot ต้องอยู่ระหว่าง 0 ถึง ${input.max}`);
+                    const lotId = button.dataset.saveLocation;
+                    const location = button.dataset.location;
+                    const input = tbody.querySelector(`[data-lot-location="${lotId}"][data-location="${location}"]`);
+                    const quantity = Number(input.value);
+                    if (!Number.isSafeInteger(quantity) || quantity < 0 || quantity > Number(input.max)) {
+                        showAppError(`จำนวน ${location} ต้องอยู่ระหว่าง 0 ถึง ${input.max}`);
                         return;
                     }
 
                     button.disabled = true;
                     try {
-                        await InventoryAPI.updateLotRemainingQty(lotId, remainingQty);
+                        await InventoryAPI.updateLotLocationQty(lotId, location, quantity);
                         clearAppError();
                         await loadLots();
                     } catch (error) {
                         showAppError(error.message);
                         button.disabled = false;
                     }
+                });
+            });
+
+            tbody.querySelectorAll('[data-transfer-lot]').forEach(button => {
+                button.addEventListener('click', async () => {
+                    const fromLocation = prompt('ตำแหน่งต้นทาง: BACKROOM, SHELF หรือ QUARANTINE');
+                    if (!fromLocation) return;
+                    const toLocation = prompt('ตำแหน่งปลายทาง: BACKROOM, SHELF หรือ QUARANTINE');
+                    if (!toLocation) return;
+                    const quantity = Number(prompt('จำนวนชิ้นที่ต้องการโอน'));
+                    if (!Number.isSafeInteger(quantity) || quantity <= 0) {
+                        showAppError('จำนวนที่โอนต้องเป็นจำนวนเต็มมากกว่า 0');
+                        return;
+                    }
+                    button.disabled = true;
+                    try {
+                        await InventoryAPI.transferLot(button.dataset.transferLot, fromLocation.trim().toUpperCase(), toLocation.trim().toUpperCase(), quantity);
+                        clearAppError();
+                        await loadLots();
+                    } catch (error) {
+                        showAppError(error.message);
+                        button.disabled = false;
+                    }
+                });
+            });
+            tbody.querySelectorAll('[data-print-lot]').forEach(button => {
+                button.addEventListener('click', () => {
+                    const labelWindow = window.open(InventoryAPI.getLotLabelUrl(button.dataset.printLot), '_blank');
+                    if (!labelWindow) showAppError('เบราว์เซอร์บล็อกหน้าต่างฉลาก กรุณาอนุญาต pop-up แล้วลองใหม่');
                 });
             });
 

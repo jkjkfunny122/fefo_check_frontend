@@ -7,37 +7,30 @@
     <script src="/asset/js/theme.js"></script>
     <link href="/asset/css/output.css" rel="stylesheet">
 </head>
-<body class="bg-slate-50 text-slate-800 min-h-screen flex flex-col">
-    <nav class="bg-white border-b border-slate-200 sticky top-0 z-10">
-        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-            <div class="flex min-h-16 flex-wrap items-center justify-between py-2">
-                <div class="flex min-w-0 flex-1 items-center gap-2">
-                    <span class="bg-indigo-600 text-white font-bold px-2.5 py-1 rounded-lg text-sm">FEFO</span>
-                    <span class="max-w-[12rem] truncate font-bold text-sm text-slate-900 sm:max-w-none sm:text-lg">ระบบจัดการ Lot & วันหมดอายุ</span>
-                </div>
-                <button id="mobile-menu-toggle" type="button" aria-controls="primary-navigation" aria-expanded="false"
-                    aria-label="เปิดเมนูนำทาง" data-mobile-menu-toggle
-                    class="inline-flex h-10 w-10 items-center justify-center rounded-lg border border-slate-300 text-slate-600 hover:bg-slate-100 focus:outline-none focus:ring-2 focus:ring-indigo-500 md:hidden">
-                    <span data-mobile-menu-icon aria-hidden="true">☰</span>
-                </button>
-                <div id="primary-navigation"
-                    class="hidden w-full flex-col gap-1 pt-2 text-sm font-medium md:flex md:w-auto md:flex-row md:items-center md:gap-1 md:pt-0">
-                    <a href="index.html" class="rounded-lg px-3 py-2 text-slate-600 hover:bg-slate-100">ภาพรวม & แจ้งเตือน</a>
-                    <a href="products.html" class="rounded-lg bg-indigo-50 px-3 py-2 text-indigo-700">จัดการสินค้า</a>
-                    <a href="receive.html" class="rounded-lg px-3 py-2 text-slate-600 hover:bg-slate-100">จัดการ Lot สินค้า</a>
-                    <a href="sales.html" class="rounded-lg px-3 py-2 text-slate-600 hover:bg-slate-100">รายการขาย</a>
-                    <a href="stock-movements.html" class="rounded-lg px-3 py-2 text-slate-600 hover:bg-slate-100">Stock Movement</a>
-                    <a href="pos.html" class="rounded-lg px-3 py-2 text-slate-600 hover:bg-slate-100">จำลองการขาย (POS)</a>
-                    <button id="theme-toggle" type="button" aria-label="เปลี่ยนเป็นโหมดมืด" aria-pressed="false"
-                        class="inline-flex h-10 w-10 self-start items-center justify-center rounded-lg border border-slate-300 text-slate-600 hover:bg-slate-100 focus:outline-none focus:ring-2 focus:ring-indigo-500 md:self-auto">
-                        <span data-theme-icon aria-hidden="true">☾</span>
-                    </button>
-                </div>
-            </div>
+<body class="min-h-screen bg-slate-50 text-slate-800 md:flex">
+    <header class="fixed inset-x-0 top-0 z-20 flex h-16 items-center justify-between border-b border-slate-200 bg-white px-4 md:hidden">
+        <div class="flex min-w-0 items-center gap-2">
+            <span class="rounded-lg bg-indigo-600 px-2.5 py-1 text-sm font-bold text-white">FEFO</span>
+            <span class="truncate text-sm font-bold text-slate-900">ระบบจัดการ Lot & วันหมดอายุ</span>
         </div>
+        <button id="mobile-menu-toggle" type="button" aria-controls="primary-navigation" aria-expanded="false" aria-label="เปิดเมนูนำทาง" data-mobile-menu-toggle class="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-slate-300 text-slate-600 hover:bg-slate-100 focus:outline-none focus:ring-2 focus:ring-indigo-500">
+            <span data-mobile-menu-icon aria-hidden="true">☰</span>
+        </button>
+    </header>
+    <nav id="primary-navigation" aria-label="เมนูหลัก" data-collapsible-sidebar class="fixed bottom-0 left-0 top-16 z-30 hidden w-72 flex-col gap-1 overflow-y-auto border-r border-slate-200 bg-white px-4 pb-4 pt-4 shadow-xl md:sticky md:top-0 md:flex md:h-screen md:w-64 md:shrink-0 md:pt-6 md:shadow-none">
+        <div data-sidebar-brand class="mb-4 hidden items-center gap-3 px-2 md:flex"><span class="rounded-lg bg-indigo-600 px-2.5 py-1 text-sm font-bold text-white">FEFO</span><span class="text-sm font-bold leading-tight text-slate-900">ระบบจัดการ Lot<br>& วันหมดอายุ</span></div>
+        <button type="button" data-sidebar-toggle aria-controls="primary-navigation" aria-expanded="true" aria-label="ย่อเมนูด้านข้าง" title="ย่อเมนูด้านข้าง" class="mb-2 hidden w-full items-center gap-3 rounded-lg px-3 py-2 text-left text-sm font-medium text-slate-600 hover:bg-slate-100 focus:outline-none focus:ring-2 focus:ring-indigo-500 md:flex">
+            <svg data-sidebar-toggle-icon aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" class="h-5 w-5 shrink-0 transition-transform"><path d="m14 18-6-6 6-6" /></svg><span data-sidebar-label>ย่อเมนู</span>
+        </button>
+        <a href="index.html" aria-label="ภาพรวม & แจ้งเตือน" title="ภาพรวม & แจ้งเตือน" class="flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium text-slate-600 hover:bg-slate-100"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" class="h-5 w-5 shrink-0"><rect x="3" y="3" width="8" height="8" rx="1" /><rect x="13" y="3" width="8" height="5" rx="1" /><rect x="13" y="10" width="8" height="11" rx="1" /><rect x="3" y="13" width="8" height="8" rx="1" /></svg><span data-sidebar-label>ภาพรวม & แจ้งเตือน</span></a>
+        <a href="products.html" aria-current="page" aria-label="จัดการสินค้า" title="จัดการสินค้า" class="flex items-center gap-3 rounded-lg bg-indigo-50 px-3 py-2 text-sm font-medium text-indigo-700"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" class="h-5 w-5 shrink-0"><path d="m12 3 9 5-9 5-9-5 9-5Z" /><path d="m3 8 9 5 9-5M3 8v9l9 5 9-5V8M12 13v9" /></svg><span data-sidebar-label>จัดการสินค้า</span></a>
+        <a href="receive.html" aria-label="จัดการ Lot สินค้า" title="จัดการ Lot สินค้า" class="flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium text-slate-600 hover:bg-slate-100"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" class="h-5 w-5 shrink-0"><path d="m12 3 9 5-9 5-9-5 9-5Z" /><path d="m3 8 9 5 9-5M3 8v9l9 5 9-5V8M12 13v7m-3-3 3 3 3-3" /></svg><span data-sidebar-label>จัดการ Lot สินค้า</span></a>
+        <a href="sales.html" aria-label="รายการขาย" title="รายการขาย" class="flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium text-slate-600 hover:bg-slate-100"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" class="h-5 w-5 shrink-0"><path d="M5 3h14v18l-3-2-2 2-2-2-2 2-2-2-3 2V3Z" /><path d="M8 8h8M8 12h8M8 16h4" /></svg><span data-sidebar-label>รายการขาย</span></a>
+        <a href="stock-movements.html" aria-label="Stock Movement" title="Stock Movement" class="flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium text-slate-600 hover:bg-slate-100"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" class="h-5 w-5 shrink-0"><path d="M7 7h14m0 0-3-3m3 3-3 3M17 17H3m0 0 3 3m-3-3 3-3" /></svg><span data-sidebar-label>Stock Movement</span></a>
+        <a href="pos.html" aria-label="จำลองการขาย (POS)" title="จำลองการขาย (POS)" class="flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium text-slate-600 hover:bg-slate-100"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" class="h-5 w-5 shrink-0"><path d="M3 3h2l2.4 12.2a2 2 0 0 0 2 1.6h8.8a2 2 0 0 0 2-1.6L22 8H6" /><circle cx="10" cy="21" r="1" /><circle cx="18" cy="21" r="1" /></svg><span data-sidebar-label>จำลองการขาย (POS)</span></a>
+        <button id="theme-toggle" type="button" aria-label="เปลี่ยนเป็นโหมดมืด" aria-pressed="false" class="mt-2 inline-flex h-10 w-10 items-center justify-center rounded-lg border border-slate-300 text-slate-600 hover:bg-slate-100 focus:outline-none focus:ring-2 focus:ring-indigo-500"><span data-theme-icon aria-hidden="true">☾</span></button>
     </nav>
-
-    <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 flex-1 w-full">
+    <main class="mx-auto w-full max-w-7xl flex-1 px-4 pb-8 pt-24 sm:px-6 lg:px-8 md:pt-8">
         <div class="mb-6">
             <h1 class="text-2xl font-bold text-slate-900">จัดการสินค้า</h1>
             <p class="mt-1 text-sm text-slate-500">จัดการข้อมูลสินค้าและเก็บสินค้าเข้า Archive ได้โดยไม่ลบประวัติการขายหรือ Stock Movement</p>

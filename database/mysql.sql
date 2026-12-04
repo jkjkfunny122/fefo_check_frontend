@@ -51,18 +51,22 @@ CREATE TABLE IF NOT EXISTS auth_sessions (
 CREATE TABLE IF NOT EXISTS stock_lots (
     lot_id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
     product_id BIGINT UNSIGNED NOT NULL,
-    lot_code VARCHAR(100) NULL,
+    lot_code VARCHAR(100) NOT NULL,
     receive_date DATE NOT NULL,
     expiry_date DATE NOT NULL,
     boxes INT UNSIGNED NOT NULL,
     items_per_box INT UNSIGNED NOT NULL,
     archived_at DATETIME NULL,
     archived_by_product BOOLEAN NOT NULL DEFAULT FALSE,
+    shelf_qty BIGINT UNSIGNED NOT NULL DEFAULT 0,
+    backroom_qty BIGINT UNSIGNED NOT NULL DEFAULT 0,
+    quarantine_qty BIGINT UNSIGNED NOT NULL DEFAULT 0,
     received_qty BIGINT UNSIGNED
         GENERATED ALWAYS AS (boxes * items_per_box) STORED,
     remaining_qty BIGINT UNSIGNED NOT NULL,
     created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
     PRIMARY KEY (lot_id),
+    UNIQUE KEY uq_stock_lots_lot_code (lot_code),
     KEY idx_stock_lots_fefo (product_id, expiry_date, lot_id),
     KEY idx_stock_lots_archived_at (archived_at),
     CONSTRAINT fk_stock_lots_product
@@ -70,7 +74,10 @@ CREATE TABLE IF NOT EXISTS stock_lots (
         ON UPDATE CASCADE ON DELETE RESTRICT,
     CONSTRAINT chk_stock_lots_boxes CHECK (boxes > 0),
     CONSTRAINT chk_stock_lots_items_per_box CHECK (items_per_box > 0),
-    CONSTRAINT chk_stock_lots_remaining CHECK (remaining_qty <= received_qty)
+    CONSTRAINT chk_stock_lots_remaining CHECK (remaining_qty <= received_qty),
+    CONSTRAINT chk_stock_lots_location_total CHECK (
+        remaining_qty = shelf_qty + backroom_qty + quarantine_qty
+    )
 ) ENGINE=InnoDB;
 
 CREATE TABLE IF NOT EXISTS sales_orders (
@@ -89,6 +96,7 @@ CREATE TABLE IF NOT EXISTS sales_order_items (
     product_id BIGINT UNSIGNED NOT NULL,
     barcode_snapshot VARCHAR(64) NOT NULL,
     product_name_snapshot VARCHAR(255) NOT NULL,
+    lot_code_snapshot VARCHAR(100) NULL,
     quantity BIGINT UNSIGNED NOT NULL,
     PRIMARY KEY (sales_order_item_id),
     KEY idx_sales_order_items_order (sales_order_id),
@@ -106,8 +114,11 @@ CREATE TABLE IF NOT EXISTS stock_movements (
     stock_movement_id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
     lot_id BIGINT UNSIGNED NULL,
     sales_order_item_id BIGINT UNSIGNED NULL,
-    movement_type ENUM('RECEIVE', 'SALE', 'ADJUSTMENT') NOT NULL,
+    movement_type ENUM('RECEIVE', 'SALE', 'ADJUSTMENT', 'TRANSFER') NOT NULL,
     quantity_change BIGINT NOT NULL,
+    location ENUM('BACKROOM', 'SHELF', 'QUARANTINE') NULL,
+    from_location ENUM('BACKROOM', 'SHELF', 'QUARANTINE') NULL,
+    to_location ENUM('BACKROOM', 'SHELF', 'QUARANTINE') NULL,
     note VARCHAR(255) NULL,
     created_by_user_id BIGINT UNSIGNED NULL,
     updated_by_user_id BIGINT UNSIGNED NULL,
@@ -131,8 +142,13 @@ CREATE TABLE IF NOT EXISTS stock_movements (
         (movement_type = 'RECEIVE' AND quantity_change > 0)
         OR (movement_type = 'SALE' AND quantity_change < 0)
         OR (movement_type = 'ADJUSTMENT' AND quantity_change <> 0)
+        OR (
+            movement_type = 'TRANSFER' AND quantity_change > 0
+            AND from_location IS NOT NULL AND to_location IS NOT NULL
+            AND from_location <> to_location
+        )
     )
 ) ENGINE=InnoDB;
 
--- stock_qty is the product-level quantity used for sales; Lot quantities are managed separately.
--- Product-level SALE movements link through sales_order_item_id and have no lot_id.
+-- Product stock_qty and each Lot's remaining_qty are updated together; remaining_qty is split
+-- across shelf, backroom, and quarantine locations. Every new sale movement references its Lot.
