@@ -6,6 +6,8 @@
   "scripts": {
     "start": "npm run build:css && node app-server.js",
     "build:css": "tailwindcss -i ./asset/css/fefo.input.css -o ./public/asset/css/tailwind.css --minify",
+    "init:db": "node scripts/init-db.js",
+    "test:db": "node scripts/test-connection.js",
     "bootstrap:admin": "node scripts/bootstrap-admin.js",
     "test": "echo \"Error: no test specified\" && exit 1"
   },

@@ -1,0 +1,291 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ตัวอย่างฟอนต์ Kanit</title>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Kanit:wght@100;300;400;500;600;700;800;900&display=swap');
+
+    * {
+      font-family: "Kanit", "DM Sans", "Noto Sans Thai", sans-serif;
+    }
+
+    body {
+      margin: 0;
+      padding: 40px;
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      min-height: 100vh;
+    }
+
+    .container {
+      max-width: 900px;
+      margin: 0 auto;
+      background: white;
+      border-radius: 16px;
+      padding: 40px;
+      box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+    }
+
+    h1 {
+      color: #667eea;
+      font-size: 36px;
+      margin: 0 0 10px 0;
+    }
+
+    .subtitle {
+      color: #999;
+      font-size: 16px;
+      margin-bottom: 30px;
+      border-bottom: 2px solid #eee;
+      padding-bottom: 20px;
+    }
+
+    h2 {
+      color: #333;
+      font-size: 24px;
+      margin-top: 30px;
+      margin-bottom: 15px;
+    }
+
+    .sample-text {
+      background: #f8f9ff;
+      border-left: 4px solid #667eea;
+      padding: 20px;
+      margin: 15px 0;
+      border-radius: 8px;
+      line-height: 1.8;
+    }
+
+    .sample-text.large {
+      font-size: 20px;
+    }
+
+    .sample-text.normal {
+      font-size: 16px;
+    }
+
+    .sample-text.small {
+      font-size: 14px;
+    }
+
+    .font-weight-example {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 20px;
+      margin: 20px 0;
+    }
+
+    .weight-box {
+      background: #f8f9ff;
+      padding: 20px;
+      border-radius: 8px;
+      text-align: center;
+    }
+
+    .weight-box .label {
+      font-size: 12px;
+      color: #999;
+      margin-bottom: 10px;
+    }
+
+    .weight-box .text {
+      font-size: 18px;
+      margin-bottom: 10px;
+    }
+
+    .weight-100 { font-weight: 100; }
+    .weight-300 { font-weight: 300; }
+    .weight-400 { font-weight: 400; }
+    .weight-500 { font-weight: 500; }
+    .weight-600 { font-weight: 600; }
+    .weight-700 { font-weight: 700; }
+    .weight-800 { font-weight: 800; }
+    .weight-900 { font-weight: 900; }
+
+    .comparison {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 20px;
+      margin: 20px 0;
+    }
+
+    .comparison-box {
+      background: white;
+      border: 2px solid #eee;
+      padding: 20px;
+      border-radius: 8px;
+    }
+
+    .comparison-box h3 {
+      margin: 0 0 15px 0;
+      font-size: 14px;
+      color: #667eea;
+    }
+
+    .comparison-box .text {
+      font-size: 16px;
+      line-height: 1.6;
+      color: #333;
+    }
+
+    .old-font {
+      font-family: "DM Sans", sans-serif;
+      color: #999;
+    }
+
+    .footer {
+      margin-top: 40px;
+      padding-top: 20px;
+      border-top: 1px solid #eee;
+      text-align: center;
+      color: #999;
+      font-size: 14px;
+    }
+
+    .check {
+      color: #667eea;
+      font-weight: 700;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>✨ ฟอนต์ Kanit Integration</h1>
+    <div class="subtitle">ตัวอย่างการแสดงผลฟอนต์ Kanit ที่ขนาดใหญ่ขึ้น</div>
+
+    <h2>📝 ตัวอย่างข้อความขนาดต่างๆ</h2>
+    
+    <div class="sample-text large">
+      <strong>ขนาดใหญ่ (20px)</strong> - ข้อความหลักขนาดใหญ่ เหมาะสำหรับหัวข้อและหัวเรื่องสำคัญ
+    </div>
+
+    <div class="sample-text normal">
+      <strong>ขนาดปกติ (16px)</strong> - ข้อความปกติขนาด 16px เหมาะสำหรับเนื้อหาหลัก อ่านได้ชัดเจนและสะดวก
+    </div>
+
+    <div class="sample-text small">
+      <strong>ขนาดเล็ก (14px)</strong> - ข้อความเล็กขนาด 14px เหมาะสำหรับข้อมูลเพิ่มเติมและหมายเหตุ
+    </div>
+
+    <h2>🎨 ตัวอย่างความหนาของฟอนต์</h2>
+    <div class="font-weight-example">
+      <div class="weight-box">
+        <div class="label">Weight: 100 (Thin)</div>
+        <div class="text weight-100">ฟอนต์บาง</div>
+      </div>
+      <div class="weight-box">
+        <div class="label">Weight: 300 (Light)</div>
+        <div class="text weight-300">ฟอนต์เบา</div>
+      </div>
+      <div class="weight-box">
+        <div class="label">Weight: 400 (Regular)</div>
+        <div class="text weight-400">ฟอนต์ปกติ</div>
+      </div>
+      <div class="weight-box">
+        <div class="label">Weight: 500 (Medium)</div>
+        <div class="text weight-500">ฟอนต์กลาง</div>
+      </div>
+      <div class="weight-box">
+        <div class="label">Weight: 600 (SemiBold)</div>
+        <div class="text weight-600">ฟอนต์ค่อนข้างหนัก</div>
+      </div>
+      <div class="weight-box">
+        <div class="label">Weight: 700 (Bold)</div>
+        <div class="text weight-700">ฟอนต์หนัก</div>
+      </div>
+      <div class="weight-box">
+        <div class="label">Weight: 800 (ExtraBold)</div>
+        <div class="text weight-800">ฟอนต์หนักมาก</div>
+      </div>
+      <div class="weight-box">
+        <div class="label">Weight: 900 (Black)</div>
+        <div class="text weight-900">ฟอนต์หนักเกินไป</div>
+      </div>
+    </div>
+
+    <h2>🔄 เปรียบเทียบกับฟอนต์เดิม</h2>
+    <div class="comparison">
+      <div class="comparison-box">
+        <h3>❌ ฟอนต์เดิม (DM Sans)</h3>
+        <div class="text old-font">
+          ข้อความขนาด 16px ด้วยฟอนต์เดิม<br>
+          อ่านได้แต่อาจลำบาก<br>
+          สำหรับผู้ใช้บางท่าน
+        </div>
+      </div>
+      <div class="comparison-box">
+        <h3><span class="check">✅ ฟอนต์ใหม่ (Kanit)</span></h3>
+        <div class="text">
+          ข้อความขนาด 16px ด้วยฟอนต์ Kanit<br>
+          อ่านได้ชัดเจนง่ายขึ้น<br>
+          สำหรับผู้ใช้ทั้งหมด
+        </div>
+      </div>
+    </div>
+
+    <h2>📊 ตารางเปรียบเทียบขนาดฟอนต์</h2>
+    <table style="width: 100%; border-collapse: collapse; margin: 20px 0;">
+      <thead>
+        <tr style="background: #f8f9ff;">
+          <th style="padding: 12px; text-align: left; border: 1px solid #ddd;">องค์ประกอบ</th>
+          <th style="padding: 12px; text-align: center; border: 1px solid #ddd;">ขนาดเดิม</th>
+          <th style="padding: 12px; text-align: center; border: 1px solid #ddd;">ขนาดใหม่</th>
+          <th style="padding: 12px; text-align: center; border: 1px solid #ddd;">เพิ่มขึ้น</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td style="padding: 12px; border: 1px solid #ddd;">ฟอนต์ฐาน</td>
+          <td style="padding: 12px; text-align: center; border: 1px solid #ddd;">14px</td>
+          <td style="padding: 12px; text-align: center; border: 1px solid #ddd;">16px</td>
+          <td style="padding: 12px; text-align: center; border: 1px solid #ddd;"><span class="check">+2px</span></td>
+        </tr>
+        <tr style="background: #f8f9ff;">
+          <td style="padding: 12px; border: 1px solid #ddd;">หัวเรื่องหลัก</td>
+          <td style="padding: 12px; text-align: center; border: 1px solid #ddd;">24px</td>
+          <td style="padding: 12px; text-align: center; border: 1px solid #ddd;">32px</td>
+          <td style="padding: 12px; text-align: center; border: 1px solid #ddd;"><span class="check">+8px</span></td>
+        </tr>
+        <tr>
+          <td style="padding: 12px; border: 1px solid #ddd;">ปุ่มข้อความ</td>
+          <td style="padding: 12px; text-align: center; border: 1px solid #ddd;">11px</td>
+          <td style="padding: 12px; text-align: center; border: 1px solid #ddd;">13px</td>
+          <td style="padding: 12px; text-align: center; border: 1px solid #ddd;"><span class="check">+2px</span></td>
+        </tr>
+        <tr style="background: #f8f9ff;">
+          <td style="padding: 12px; border: 1px solid #ddd;">เซลล์ตาราง</td>
+          <td style="padding: 12px; text-align: center; border: 1px solid #ddd;">10px</td>
+          <td style="padding: 12px; text-align: center; border: 1px solid #ddd;">12px</td>
+          <td style="padding: 12px; text-align: center; border: 1px solid #ddd;"><span class="check">+2px</span></td>
+        </tr>
+      </tbody>
+    </table>
+
+    <h2>✨ ประโยชน์ของฟอนต์ Kanit</h2>
+    <div style="display: grid; grid-template-columns: repeat(2, 1fr); gap: 15px; margin: 20px 0;">
+      <div style="background: #f8f9ff; padding: 15px; border-radius: 8px;">
+        <strong style="color: #667eea;">📖 อ่านได้ชัดเจน</strong><br>
+        <span style="font-size: 14px; color: #666;">ตัวอักษร Kanit ออกแบบมาให้สวยงามและอ่านได้ง่ายมากขึ้น</span>
+      </div>
+      <div style="background: #f8f9ff; padding: 15px; border-radius: 8px;">
+        <strong style="color: #667eea;">🌐 รองรับภาษาไทย</strong><br>
+        <span style="font-size: 14px; color: #666;">ออกแบบพิเศษสำหรับตัวอักษรไทยเป็นอย่างดี</span>
+      </div>
+      <div style="background: #f8f9ff; padding: 15px; border-radius: 8px;">
+        <strong style="color: #667eea;">⚡ ความเร็ว</strong><br>
+        <span style="font-size: 14px; color: #666;">โหลดเร็วจาก Google Fonts CDN</span>
+      </div>
+      <div style="background: #f8f9ff; padding: 15px; border-radius: 8px;">
+        <strong style="color: #667eea;">🎯 ใช้งานง่าย</strong><br>
+        <span style="font-size: 14px; color: #666;">ไม่ต้องติดตั้ง ใช้ได้ทันที</span>
+      </div>
+    </div>
+
+    <div class="footer">
+      <p>✅ ฟอนต์ Kanit ได้รับการผสานรวมสำเร็จแล้ว</p>
+      <p>เปิดแอปพลิเคชันหลักเพื่อเห็นการเปลี่ยนแปลง: <a href="/" style="color: #667eea; text-decoration: none; font-weight: 600;">http://localhost:3000</a></p>
+    </div>
+  </div>
+</body>
+</html>

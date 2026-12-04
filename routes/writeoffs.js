@@ -1,0 +1,126 @@
+const express = require('express');
+const { query, getConnection } = require('../lib/database');
+
+const router = express.Router();
+
+// Get all write-offs
+router.get('/', async (req, res, next) => {
+  try {
+    const writeoffs = await query(`
+      SELECT w.*, l.lot_code, p.product_name, u.display_name as user_name
+      FROM writeoffs w
+      JOIN lots l ON w.lot_id = l.id
+      JOIN products p ON l.product_id = p.id
+      JOIN users u ON w.user_id = u.id
+      ORDER BY w.created_at DESC
+    `);
+    res.json(writeoffs);
+  } catch (error) {
+    next(error);
+  }
+});
+
+// Get write-off by ID
+router.get('/:id', async (req, res, next) => {
+  try {
+    const [writeoff] = await query(
+      `SELECT w.*, l.lot_code, p.product_name, u.display_name as user_name
+       FROM writeoffs w
+       JOIN lots l ON w.lot_id = l.id
+       JOIN products p ON l.product_id = p.id
+       JOIN users u ON w.user_id = u.id
+       WHERE w.id = ?`,
+      [req.params.id]
+    );
+    if (!writeoff) {
+      return res.status(404).json({ error: 'Write-off not found' });
+    }
+    res.json(writeoff);
+  } catch (error) {
+    next(error);
+  }
+});
+
+// Create write-off
+router.post('/', async (req, res, next) => {
+  const { lot_id, quantity, reason, notes, user_id } = req.body;
+  
+  if (!lot_id || quantity === undefined || !reason || !user_id) {
+    return res.status(400).json({ error: 'Missing required fields' });
+  }
+
+  try {
+    const dateStr = new Date().toISOString().slice(0, 10).replace(/-/g, '');
+    const writeoffCode = `WO-${dateStr}-${Math.random().toString(36).substring(7).toUpperCase()}`;
+
+    const result = await query(
+      `INSERT INTO writeoffs (writeoff_code, lot_id, quantity, reason, notes, user_id, status)
+       VALUES (?, ?, ?, ?, ?, ?, 'pending')`,
+      [writeoffCode, lot_id, quantity, reason, notes || null, user_id]
+    );
+    res.status(201).json({ id: result.insertId, writeoff_code: writeoffCode });
+  } catch (error) {
+    next(error);
+  }
+});
+
+// Approve write-off (and deduct from stock)
+router.post('/:id/approve', async (req, res, next) => {
+  const connection = await getConnection();
+  try {
+    await connection.beginTransaction();
+
+    // Get write-off details
+    const [writeoff] = await connection.execute(
+      'SELECT * FROM writeoffs WHERE id = ?',
+      [req.params.id]
+    );
+
+    if (!writeoff) {
+      await connection.rollback();
+      return res.status(404).json({ error: 'Write-off not found' });
+    }
+
+    // Update write-off status
+    await connection.execute(
+      'UPDATE writeoffs SET status = ? WHERE id = ?',
+      ['approved', req.params.id]
+    );
+
+    // Deduct from lot
+    await connection.execute(
+      'UPDATE lots SET quantity = quantity - ? WHERE id = ?',
+      [writeoff.quantity, writeoff.lot_id]
+    );
+
+    // Record stock movement
+    await connection.execute(
+      `INSERT INTO stock_movements (lot_id, movement_type, quantity, user_id, reference_id, reference_type)
+       VALUES (?, ?, ?, ?, ?, 'writeoff')`,
+      [writeoff.lot_id, writeoff.reason === 'expired' ? 'expired' : 'adjustment', writeoff.quantity, writeoff.user_id, req.params.id]
+    );
+
+    await connection.commit();
+    res.json({ id: req.params.id, message: 'Write-off approved' });
+  } catch (error) {
+    await connection.rollback();
+    next(error);
+  } finally {
+    connection.release();
+  }
+});
+
+// Reject write-off
+router.post('/:id/reject', async (req, res, next) => {
+  try {
+    await query(
+      'UPDATE writeoffs SET status = ? WHERE id = ?',
+      ['rejected', req.params.id]
+    );
+    res.json({ id: req.params.id, message: 'Write-off rejected' });
+  } catch (error) {
+    next(error);
+  }
+});
+
+module.exports = router;

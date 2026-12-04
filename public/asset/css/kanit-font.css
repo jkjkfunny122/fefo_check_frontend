@@ -1,0 +1,230 @@
+/* Kanit Font Import from Google Fonts */
+@import url('https://fonts.googleapis.com/css2?family=Kanit:wght@100;300;400;500;600;700;800;900&display=swap');
+
+/* Override root font to use Kanit */
+:root {
+  font-family: "Kanit", "DM Sans", "Noto Sans Thai", sans-serif !important;
+  font-size: 16px;
+}
+
+body {
+  font-family: "Kanit", "DM Sans", "Noto Sans Thai", sans-serif !important;
+  font-size: 16px;
+}
+
+/* Increase font sizes across the board */
+button, input, select, textarea {
+  font-family: "Kanit", "DM Sans", "Noto Sans Thai", sans-serif !important;
+  font-size: 15px;
+}
+
+/* Sidebar adjustments */
+.brand-copy b {
+  font-size: 24px !important;
+}
+
+.brand-copy small {
+  font-size: 11px !important;
+}
+
+.workspace-label {
+  font-size: 11px !important;
+}
+
+.nav-item {
+  font-size: 15px !important;
+}
+
+/* Topbar adjustments */
+.breadcrumb {
+  font-size: 13px !important;
+}
+
+.breadcrumb b {
+  font-size: 13px !important;
+}
+
+.today-label {
+  font-size: 13px !important;
+}
+
+/* Page content adjustments */
+.page-heading h1 {
+  font-size: 32px !important;
+}
+
+.page-heading p {
+  font-size: 15px !important;
+}
+
+.eyebrow {
+  font-size: 12px !important;
+}
+
+/* Button adjustments */
+.button {
+  font-size: 13px !important;
+}
+
+.button.small {
+  font-size: 12px !important;
+}
+
+/* Metric card adjustments */
+.metric-top {
+  font-size: 13px !important;
+}
+
+.metric-value {
+  font-size: 32px !important;
+}
+
+.metric-foot {
+  font-size: 12px !important;
+}
+
+/* Panel heading */
+.panel-heading h2,
+.table-title {
+  font-size: 16px !important;
+}
+
+.panel-heading p {
+  font-size: 12px !important;
+}
+
+/* Table adjustments */
+.data-table th {
+  font-size: 11px !important;
+}
+
+.data-table td {
+  font-size: 12px !important;
+}
+
+.product-name b {
+  font-size: 12px !important;
+}
+
+.product-name small {
+  font-size: 11px !important;
+}
+
+/* Modal */
+.modal-header h2 {
+  font-size: 18px !important;
+}
+
+.modal-header p {
+  font-size: 12px !important;
+}
+
+.field label {
+  font-size: 12px !important;
+}
+
+.field input,
+.field select,
+.field textarea {
+  font-size: 13px !important;
+}
+
+/* Search and input */
+.search-box input {
+  font-size: 12px !important;
+}
+
+.filter-select,
+.field select {
+  font-size: 12px !important;
+}
+
+/* Cart items */
+.cart-row-info b {
+  font-size: 13px !important;
+}
+
+.cart-row-info small {
+  font-size: 11px !important;
+}
+
+/* Toast */
+.toast {
+  font-size: 13px !important;
+}
+
+/* User card */
+.user-copy b {
+  font-size: 13px !important;
+}
+
+.user-copy small {
+  font-size: 11px !important;
+}
+
+/* Theme switch */
+.theme-switch {
+  font-size: 13px !important;
+}
+
+/* Demo note */
+.demo-note {
+  font-size: 11px !important;
+}
+
+/* Text link */
+.text-link {
+  font-size: 12px !important;
+}
+
+/* Chart label */
+.chart-label {
+  font-size: 11px !important;
+}
+
+/* Expiry list */
+.expiry-product b {
+  font-size: 12px !important;
+}
+
+.expiry-product small {
+  font-size: 11px !important;
+}
+
+.expiry-date {
+  font-size: 11px !important;
+}
+
+.expiry-date b {
+  font-size: 12px !important;
+}
+
+/* Pills */
+.pill {
+  font-size: 11px !important;
+}
+
+/* Table footer */
+.table-footer {
+  font-size: 11px !important;
+}
+
+/* Quick actions */
+.quick-action b {
+  font-size: 12px !important;
+}
+
+.quick-action small {
+  font-size: 11px !important;
+}
+
+/* Responsive */
+@media(max-width:760px) {
+  .page-heading h1 {
+    font-size: 26px !important;
+  }
+
+  .metric-value {
+    font-size: 28px !important;
+  }
+}

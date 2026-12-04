@@ -1,17 +1,32 @@
+require('dotenv').config();
+
 const express = require('express');
 const bwipjs = require('bwip-js');
 const path = require('path');
+const { initializePool, closePool } = require('./lib/database');
 
 const app = express();
 const publicDir = path.join(__dirname, 'public');
 
+// Middleware
 app.disable('x-powered-by');
+app.use(express.json());
+app.use(express.urlencoded({ extended: true }));
 app.use((req, res, next) => {
   res.setHeader('X-Content-Type-Options', 'nosniff');
   res.setHeader('Referrer-Policy', 'no-referrer');
   next();
 });
 
+// API Routes
+app.use('/api/products', require('./routes/products'));
+app.use('/api/lots', require('./routes/lots'));
+app.use('/api/invoices', require('./routes/invoices'));
+app.use('/api/users', require('./routes/users'));
+app.use('/api/stock-movements', require('./routes/stock-movements'));
+app.use('/api/writeoffs', require('./routes/writeoffs'));
+
+// Barcode generation
 app.get('/api/barcode/:code.svg', async (req, res, next) => {
   const { code } = req.params;
   if (!/^[A-Za-z0-9._-]{1,48}$/.test(code)) {
@@ -33,12 +48,39 @@ app.get('/api/barcode/:code.svg', async (req, res, next) => {
   }
 });
 
+// Static files and default route
 app.get('/', (req, res) => res.sendFile(path.join(publicDir, 'fefo.html')));
 app.use(express.static(publicDir));
+
+// Error handling
 app.use((error, req, res, next) => {
   console.error(error);
-  res.status(500).type('text').send('Unable to generate barcode');
+  const status = error.status || 500;
+  const message = error.message || 'Internal Server Error';
+  res.status(status).json({ error: message });
 });
 
+// Initialize database and start server
 const port = Number(process.env.PORT) || 3000;
-app.listen(port, () => console.log(`FEFO demo is running at http://localhost:${port}`));
+
+(async () => {
+  try {
+    await initializePool();
+    console.log('Database pool initialized');
+    
+    app.listen(port, () => {
+      console.log(`FEFO system is running at http://localhost:${port}`);
+      console.log('Database:', process.env.DB_NAME || 'stocklot_fefo');
+    });
+  } catch (error) {
+    console.error('Failed to start server:', error);
+    process.exit(1);
+  }
+})();
+
+// Graceful shutdown
+process.on('SIGINT', async () => {
+  console.log('\nShutting down...');
+  await closePool();
+  process.exit(0);
+});

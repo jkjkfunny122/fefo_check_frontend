@@ -1,3 +1,24 @@
+@import url('https://fonts.googleapis.com/css2?family=Kanit:wght@100;300;400;500;600;700;800;900&display=swap');
+
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
+
+/* Override all fonts to use Kanit */
+* {
+  font-family: "Kanit", "DM Sans", "Noto Sans Thai", sans-serif !important;
+}
+
+html, body {
+  font-size: 16px;
+}
+
+/* Increase default font sizes */
+p, div, span {
+  font-size: 15px;
+}
+
+button, input, select, textarea {
+  font-size: 15px;
+  font-family: "Kanit", "DM Sans", "Noto Sans Thai", sans-serif !important;
+}
