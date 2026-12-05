@@ -4,6 +4,7 @@ const express = require('express');
 const bwipjs = require('bwip-js');
 const path = require('path');
 const { initializePool, closePool } = require('./lib/database');
+const { requireApiAuth, requirePageAuth } = require('./lib/auth');
 
 const app = express();
 const publicDir = path.join(__dirname, 'public');
@@ -17,6 +18,10 @@ app.use((req, res, next) => {
   res.setHeader('Referrer-Policy', 'no-referrer');
   next();
 });
+
+// Auth routes stay public; everything else under /api requires a session
+app.use('/api/auth', require('./routes/auth'));
+app.use('/api', requireApiAuth);
 
 // API Routes
 app.use('/api/products', require('./routes/products'));
@@ -46,6 +51,15 @@ app.get('/api/barcode/:code.svg', async (req, res, next) => {
   } catch (error) {
     next(error);
   }
+});
+
+// Pages require a session, except the login page itself
+const PUBLIC_PAGES = new Set(['/login.html']);
+app.use((req, res, next) => {
+  const isGet = req.method === 'GET' || req.method === 'HEAD';
+  const isPage = req.path === '/' || req.path.endsWith('.html');
+  if (!isGet || !isPage || PUBLIC_PAGES.has(req.path)) return next();
+  return requirePageAuth(req, res, next);
 });
 
 // Static files and default route

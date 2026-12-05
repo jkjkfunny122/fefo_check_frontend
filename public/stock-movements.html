@@ -9,6 +9,8 @@
   <link rel="stylesheet" href="/asset/css/fefo.css">
   <link rel="stylesheet" href="/asset/css/kanit-font.css">
   <script src="/asset/js/theme.js"></script>
+  <script src="/asset/js/navigation.js"></script>
+  <script src="/asset/js/pagination.js"></script>
 </head>
 <body>
   <div class="app-shell">
@@ -155,93 +157,60 @@
       document.getElementById('todayLabel').textContent = new Intl.DateTimeFormat('th-TH', { dateStyle: 'full' }).format(new Date());
     }
 
-    function initNavigation() {
-      const pages = [
-        { label: 'ภาพรวม', icon: '▦', href: '/' },
-        { label: 'รายการสินค้า', icon: '◈', href: '/product-list.html' },
-        { label: 'จัดการ Lot', icon: '▤', href: '/lot-management.html' },
-        { label: 'ระบบคิดเงิน', icon: '▣', href: '/billing-system.html' },
-        { label: 'บิลขาย', icon: '▧', href: '/sales-invoices.html' },
-        { label: 'รายการตัดจ่าย', icon: '⇣', href: '/write-offs.html' },
-        { label: 'ความเคลื่อนไหว', icon: '↔', href: '/stock-movements.html' },
-        { label: 'จัดการผู้ใช้', icon: '♙', href: '/user-management.html' },
-      ];
 
-      const nav = document.getElementById('navigation');
-      const isActive = (href) => window.location.pathname === href || window.location.pathname.endsWith(href.split('/').pop());
-      nav.innerHTML = pages.map((page) => `
-        <a class="nav-item${isActive(page.href) ? ' active' : ''}" href="${page.href}">
-          <span class="nav-icon">${page.icon}</span><span>${page.label}</span>
-        </a>
-      `).join('');
+    let latestMovementsRequest = 0;
+
+    async function loadSummary() {
+      const response = await fetch('/api/stock-movements/summary');
+      if (!response.ok) throw new Error(`API request failed: /api/stock-movements/summary (${response.status})`);
+      const summary = await response.json();
+
+      document.getElementById('totalMovements').textContent = summary.totalCount;
+      document.getElementById('inCount').textContent = summary.inCount;
+      document.getElementById('outCount').textContent = summary.outCount;
+      document.getElementById('adjustCount').textContent = summary.adjustCount;
+      document.getElementById('inQty').textContent = summary.inQty;
+      document.getElementById('outQty').textContent = summary.outQty;
+      document.getElementById('adjustQty').textContent = summary.adjustQty;
     }
 
-    let allMovements = [];
-
-    async function loadData() {
+    async function loadData(type = '') {
+      const requestId = ++latestMovementsRequest;
+      const url = type ? `/api/stock-movements?type=${encodeURIComponent(type)}` : '/api/stock-movements';
       try {
-        const movementsRes = await fetch('/api/stock-movements');
-        const movementsData = await movementsRes.json();
-        allMovements = Array.isArray(movementsData) ? movementsData : (movementsData.data || []);
-
-        // สถิติ
-        const inCount = allMovements.filter(m => (m.movement_type || '').toLowerCase().includes('in') || (m.quantity || 0) > 0).length;
-        const outCount = allMovements.filter(m => (m.movement_type || '').toLowerCase().includes('out') || (m.quantity || 0) < 0).length;
-        const adjustCount = allMovements.filter(m => (m.movement_type || '').toLowerCase().includes('adjust')).length;
-
-        const inQty = allMovements
-          .filter(m => (m.movement_type || '').toLowerCase().includes('in') || (m.quantity || 0) > 0)
-          .reduce((sum, m) => sum + (m.quantity || 0), 0);
-        const outQty = Math.abs(allMovements
-          .filter(m => (m.movement_type || '').toLowerCase().includes('out') || (m.quantity || 0) < 0)
-          .reduce((sum, m) => sum + (m.quantity || 0), 0));
-        const adjustQty = allMovements
-          .filter(m => (m.movement_type || '').toLowerCase().includes('adjust'))
-          .reduce((sum, m) => sum + Math.abs(m.quantity || 0), 0);
-
-        document.getElementById('totalMovements').textContent = allMovements.length;
-        document.getElementById('inCount').textContent = inCount;
-        document.getElementById('outCount').textContent = outCount;
-        document.getElementById('adjustCount').textContent = adjustCount;
-        document.getElementById('inQty').textContent = inQty;
-        document.getElementById('outQty').textContent = outQty;
-        document.getElementById('adjustQty').textContent = adjustQty;
-
-        renderMovements(allMovements);
+        const movements = await fetchAllPages(url);
+        if (requestId !== latestMovementsRequest) return;
+        renderMovements(movements);
       } catch (error) {
+        if (requestId !== latestMovementsRequest) return;
         console.error('Error loading data:', error);
         document.getElementById('movementsBody').innerHTML = `<tr><td colspan="8" style="text-align:center;color:red">เกิดข้อผิดพลาดในการโหลดข้อมูล</td></tr>`;
       }
     }
 
-    function getMovementType(movement) {
-      const type = (movement.movement_type || '').toLowerCase();
-      if (type.includes('in')) return 'in';
-      if (type.includes('out')) return 'out';
-      if (type.includes('adjust')) return 'adjust';
-      return 'other';
+    function renderMovements(movements) {
+      renderPaginated('movementsBody', movements, renderMovementPage);
     }
 
-    function renderMovements(movements) {
+    function renderMovementPage(movements) {
       const movementsBody = document.getElementById('movementsBody');
       if (movements.length > 0) {
-        movementsBody.innerHTML = movements.slice(0, 20).map(m => {
-          const type = getMovementType(m);
+        movementsBody.innerHTML = movements.map(m => {
           let badge = 'badge-info', typeLabel = 'อื่น ๆ';
-          if (type === 'in') { badge = 'badge-success'; typeLabel = 'รับเข้า'; }
-          else if (type === 'out') { badge = 'badge-warning'; typeLabel = 'ส่งออก'; }
-          else if (type === 'adjust') { badge = 'badge-warning'; typeLabel = 'ปรับปรุง'; }
+          if (m.category === 'in') { badge = 'badge-success'; typeLabel = 'รับเข้า'; }
+          else if (m.category === 'out') { badge = 'badge-warning'; typeLabel = 'ส่งออก'; }
+          else if (m.category === 'adjust') { badge = 'badge-warning'; typeLabel = 'ปรับปรุง'; }
 
           return `
             <tr>
               <td>${m.id || '-'}</td>
               <td><span class="badge ${badge}">${typeLabel}</span></td>
-              <td>${m.product_name || m.product_id || '-'}</td>
-              <td>${m.lot_code || m.lot_id || '-'}</td>
+              <td>${m.product_name || '-'}</td>
+              <td>${m.lot_code || '-'}</td>
               <td>${m.quantity || 0}</td>
-              <td>${m.user_id || m.user_name || '-'}</td>
-              <td>${m.notes || m.remarks || '-'}</td>
-              <td>${m.created_at || m.movement_date || '-'}</td>
+              <td>${m.user_name || '-'}</td>
+              <td>${m.notes || '-'}</td>
+              <td>${m.created_at || '-'}</td>
             </tr>
           `;
         }).join('');
@@ -251,12 +220,7 @@
     }
 
     document.getElementById('filterType')?.addEventListener('change', (e) => {
-      const type = e.target.value;
-      let filtered = allMovements;
-      if (type) {
-        filtered = allMovements.filter(m => getMovementType(m) === type);
-      }
-      renderMovements(filtered);
+      loadData(e.target.value);
     });
 
     document.getElementById('menuToggle')?.addEventListener('click', () => {
@@ -266,6 +230,12 @@
     document.addEventListener('DOMContentLoaded', () => {
       initUserInfo();
       initNavigation();
+      loadSummary().catch(error => {
+        console.error('Error loading summary:', error);
+        ['totalMovements', 'inCount', 'outCount', 'adjustCount', 'inQty', 'outQty', 'adjustQty'].forEach(id => {
+          document.getElementById(id).textContent = 'โหลดไม่สำเร็จ';
+        });
+      });
       loadData();
     });
   </script>

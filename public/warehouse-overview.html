@@ -9,6 +9,8 @@
   <link rel="stylesheet" href="/asset/css/fefo.css">
   <link rel="stylesheet" href="/asset/css/kanit-font.css">
   <script src="/asset/js/theme.js"></script>
+  <script src="/asset/js/navigation.js"></script>
+  <script src="/asset/js/pagination.js"></script>
 </head>
 <body>
   <div class="app-shell">
@@ -212,39 +214,15 @@
     }
 
     // สร้าง navigation
-    function initNavigation() {
-      const pages = [
-        { label: 'ภาพรวม', icon: '▦', href: '/' },
-        { label: 'รายการสินค้า', icon: '◈', href: '/product-list.html' },
-        { label: 'จัดการ Lot', icon: '▤', href: '/lot-management.html' },
-        { label: 'ระบบคิดเงิน', icon: '▣', href: '/billing-system.html' },
-        { label: 'บิลขาย', icon: '▧', href: '/sales-invoices.html' },
-        { label: 'รายการตัดจ่าย', icon: '⇣', href: '/write-offs.html' },
-        { label: 'ความเคลื่อนไหว', icon: '↔', href: '/stock-movements.html' },
-        { label: 'จัดการผู้ใช้', icon: '♙', href: '/user-management.html' },
-      ];
-
-      const nav = document.getElementById('navigation');
-      const isActive = (href) => window.location.pathname === href || (href !== '/' && window.location.pathname.endsWith(href.split('/').pop()));
-      nav.innerHTML = pages.map((page) => `
-        <a class="nav-item${isActive(page.href) ? ' active' : ''}" href="${page.href}">
-          <span class="nav-icon">${page.icon}</span><span>${page.label}</span>
-        </a>
-      `).join('');
-    }
 
     // โหลดข้อมูล
     async function loadData() {
       try {
         // โหลดสินค้า
-        const productsRes = await fetch('/api/products');
-        const productsData = await productsRes.json();
-        const products = Array.isArray(productsData) ? productsData : (productsData.data || []);
+        const products = await fetchAllPages('/api/products');
 
         // โหลด Lot
-        const lotsRes = await fetch('/api/lots');
-        const lotsData = await lotsRes.json();
-        const lots = Array.isArray(lotsData) ? lotsData : (lotsData.data || []);
+        const lots = await fetchAllPages('/api/lots');
 
         // อัปเดต stats
         document.getElementById('totalProducts').textContent = products.length;

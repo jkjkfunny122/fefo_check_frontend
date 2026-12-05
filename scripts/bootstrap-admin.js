@@ -1,9 +1,9 @@
 #!/usr/bin/env node
 
 require('dotenv').config();
-const crypto = require('crypto');
 const readline = require('readline');
 const mysql = require('mysql2/promise');
+const { hashPassword } = require('../lib/password');
 
 const rl = readline.createInterface({
   input: process.stdin,
@@ -14,10 +14,6 @@ function question(prompt) {
   return new Promise((resolve) => {
     rl.question(prompt, resolve);
   });
-}
-
-function hashPassword(password) {
-  return crypto.createHash('sha256').update(password).digest('hex');
 }
 
 async function createAdminUser() {

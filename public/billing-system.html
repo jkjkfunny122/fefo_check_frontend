@@ -9,6 +9,8 @@
   <link rel="stylesheet" href="/asset/css/fefo.css">
   <link rel="stylesheet" href="/asset/css/kanit-font.css">
   <script src="/asset/js/theme.js"></script>
+  <script src="/asset/js/navigation.js"></script>
+  <script src="/asset/js/pagination.js"></script>
 </head>
 <body>
   <div class="app-shell">
@@ -135,52 +137,22 @@
       document.getElementById('todayLabel').textContent = new Intl.DateTimeFormat('th-TH', { dateStyle: 'full' }).format(new Date());
     }
 
-    function initNavigation() {
-      const pages = [
-        { label: 'ภาพรวม', icon: '▦', href: '/' },
-        { label: 'รายการสินค้า', icon: '◈', href: '/product-list.html' },
-        { label: 'จัดการ Lot', icon: '▤', href: '/lot-management.html' },
-        { label: 'ระบบคิดเงิน', icon: '▣', href: '/billing-system.html' },
-        { label: 'บิลขาย', icon: '▧', href: '/sales-invoices.html' },
-        { label: 'รายการตัดจ่าย', icon: '⇣', href: '/write-offs.html' },
-        { label: 'ความเคลื่อนไหว', icon: '↔', href: '/stock-movements.html' },
-        { label: 'จัดการผู้ใช้', icon: '♙', href: '/user-management.html' },
-      ];
-
-      const nav = document.getElementById('navigation');
-      const isActive = (href) => window.location.pathname === href || window.location.pathname.endsWith(href.split('/').pop());
-      nav.innerHTML = pages.map((page) => `
-        <a class="nav-item${isActive(page.href) ? ' active' : ''}" href="${page.href}">
-          <span class="nav-icon">${page.icon}</span><span>${page.label}</span>
-        </a>
-      `).join('');
-    }
 
     async function loadData() {
       try {
-        const invoicesRes = await fetch('/api/invoices');
-        const invoicesData = await invoicesRes.json();
-        const invoices = Array.isArray(invoicesData) ? invoicesData : (invoicesData.data || []);
-
-        // คำนวณสถิติ
-        const today = new Date().toISOString().split('T')[0];
-        const thisMonth = new Date().toISOString().slice(0, 7);
-
-        const todayInvoices = invoices.filter(inv => (inv.created_at || inv.invoice_date || '').startsWith(today));
-        const monthInvoices = invoices.filter(inv => (inv.created_at || inv.invoice_date || '').startsWith(thisMonth));
-
-        const todaySales = todayInvoices.reduce((sum, inv) => sum + (inv.total_amount || inv.total || 0), 0);
-        const monthSales = monthInvoices.reduce((sum, inv) => sum + (inv.total_amount || inv.total || 0), 0);
-
-        document.getElementById('todaySales').textContent = new Intl.NumberFormat('th-TH', { style: 'currency', currency: 'THB', minimumFractionDigits: 0 }).format(todaySales);
-        document.getElementById('monthSales').textContent = new Intl.NumberFormat('th-TH', { style: 'currency', currency: 'THB', minimumFractionDigits: 0 }).format(monthSales);
-        document.getElementById('billsToday').textContent = todayInvoices.length;
-        document.getElementById('paidStatus').textContent = invoices.filter(inv => inv.status === 'paid').length + ' / ' + invoices.length;
+        const invoices = (await fetchAllPages('/api/invoices')).map(inv => {
+          const amount = Number(inv.total_amount);
+          if (inv.total_amount == null || String(inv.total_amount).trim() === '' || !Number.isFinite(amount)) {
+            throw new TypeError('Invalid invoice total');
+          }
+          return { ...inv, total_amount: amount };
+        });
 
         // ตารางประวัติ
         const paymentsBody = document.getElementById('paymentsBody');
-        if (invoices.length > 0) {
-          paymentsBody.innerHTML = invoices.slice(0, 10).map(inv => `
+        renderPaginated('paymentsBody', invoices, page => {
+        if (page.length > 0) {
+          paymentsBody.innerHTML = page.map(inv => `
             <tr>
               <td>${inv.invoice_no || inv.id || '-'}</td>
               <td>${inv.created_at || inv.invoice_date || '-'}</td>
@@ -193,24 +165,41 @@
         } else {
           paymentsBody.innerHTML = '<tr><td colspan="6" style="text-align:center;color:#999">ไม่มีข้อมูลการชำระเงิน</td></tr>';
         }
-
-        // วิเคราะห์
-        if (invoices.length > 0) {
-          const amounts = invoices.map(inv => inv.total_amount || inv.total || 0);
-          const avg = amounts.reduce((a, b) => a + b, 0) / amounts.length;
-          const max = Math.max(...amounts);
-          const min = Math.min(...amounts);
-          const paid = invoices.filter(inv => inv.status === 'paid').length;
-          const successRate = ((paid / invoices.length) * 100).toFixed(1);
-
-          document.getElementById('avgBill').textContent = new Intl.NumberFormat('th-TH', { style: 'currency', currency: 'THB', minimumFractionDigits: 0 }).format(avg);
-          document.getElementById('maxBill').textContent = new Intl.NumberFormat('th-TH', { style: 'currency', currency: 'THB', minimumFractionDigits: 0 }).format(max);
-          document.getElementById('minBill').textContent = new Intl.NumberFormat('th-TH', { style: 'currency', currency: 'THB', minimumFractionDigits: 0 }).format(min);
-          document.getElementById('successRate').textContent = successRate + '%';
-        }
+        });
       } catch (error) {
         console.error('Error loading data:', error);
         document.getElementById('paymentsBody').innerHTML = `<tr><td colspan="6" style="text-align:center;color:red">เกิดข้อผิดพลาดในการโหลดข้อมูล</td></tr>`;
+      }
+    }
+
+    async function loadSummary() {
+      const money = value => new Intl.NumberFormat('th-TH', { style: 'currency', currency: 'THB', minimumFractionDigits: 0 }).format(value);
+      try {
+        const response = await fetch('/api/invoices/summary');
+        if (!response.ok) throw new Error(`Invoice summary API error: ${response.status}`);
+        const summary = await response.json();
+        const keys = ['todaySales', 'monthSales', 'billsToday', 'paidCount', 'totalCount', 'avgBill', 'maxBill', 'minBill'];
+        if (!summary || keys.some(key => !Number.isFinite(summary[key]) || summary[key] < 0)) {
+          throw new TypeError('Invalid invoice summary');
+        }
+
+        document.getElementById('todaySales').textContent = money(summary.todaySales);
+        document.getElementById('monthSales').textContent = money(summary.monthSales);
+        document.getElementById('billsToday').textContent = summary.billsToday;
+        document.getElementById('paidStatus').textContent = summary.paidCount + ' / ' + summary.totalCount;
+
+        if (summary.totalCount > 0) {
+          const successRate = ((summary.paidCount / summary.totalCount) * 100).toFixed(1);
+          document.getElementById('avgBill').textContent = money(summary.avgBill);
+          document.getElementById('maxBill').textContent = money(summary.maxBill);
+          document.getElementById('minBill').textContent = money(summary.minBill);
+          document.getElementById('successRate').textContent = successRate + '%';
+        }
+      } catch (error) {
+        console.error('Error loading summary:', error);
+        for (const id of ['todaySales', 'monthSales', 'billsToday', 'paidStatus', 'avgBill', 'maxBill', 'minBill', 'successRate']) {
+          document.getElementById(id).textContent = 'โหลดไม่สำเร็จ';
+        }
       }
     }
 
@@ -222,6 +211,7 @@
       initUserInfo();
       initNavigation();
       loadData();
+      loadSummary();
     });
   </script>
 </body>

@@ -9,6 +9,8 @@
   <link rel="stylesheet" href="/asset/css/fefo.css">
   <link rel="stylesheet" href="/asset/css/kanit-font.css">
   <script src="/asset/js/theme.js"></script>
+  <script src="/asset/js/navigation.js"></script>
+  <script src="/asset/js/pagination.js"></script>
 </head>
 <body>
   <div class="app-shell">
@@ -53,22 +55,22 @@
           <div class="stats-card">
             <div class="stats-label">รวมสินค้า</div>
             <div class="stats-value" id="totalProducts">-</div>
-            <div class="stats-change">กำลังโหลด...</div>
+            <div class="stats-change" id="productsChange">กำลังโหลด...</div>
           </div>
           <div class="stats-card">
             <div class="stats-label">รวม Lot</div>
             <div class="stats-value" id="totalLots">-</div>
-            <div class="stats-change">กำลังโหลด...</div>
+            <div class="stats-change" id="lotsChange">กำลังโหลด...</div>
           </div>
           <div class="stats-card">
             <div class="stats-label">ใกล้หมดอายุ</div>
             <div class="stats-value" id="expiringLots">-</div>
-            <div class="stats-change warning">⚠️ ตรวจสอบ Lot</div>
+            <div class="stats-change warning" id="expiringChange">กำลังโหลด...</div>
           </div>
           <div class="stats-card">
-            <div class="stats-label">ค่านวณยอด</div>
+            <div class="stats-label">รวมราคาต่อหน่วย</div>
             <div class="stats-value" id="totalValue">-</div>
-            <div class="stats-change">กำลังโหลด...</div>
+            <div class="stats-change" id="valueChange">กำลังโหลด...</div>
           </div>
         </div>
 
@@ -219,67 +221,67 @@
       document.getElementById('todayLabel').textContent = new Intl.DateTimeFormat('th-TH', { dateStyle: 'full' }).format(new Date());
     }
 
-    // สร้าง navigation menu
-    function initNavigation() {
-      const pages = [
-        { label: 'ภาพรวม', icon: '▦', href: '#' },
-        { label: 'รายการสินค้า', icon: '◈', href: '/product-list.html' },
-        { label: 'จัดการ Lot', icon: '▤', href: '/lot-management.html' },
-        { label: 'ระบบคิดเงิน', icon: '▣', href: '/billing-system.html' },
-        { label: 'บิลขาย', icon: '▧', href: '/sales-invoices.html' },
-        { label: 'รายการตัดจ่าย', icon: '⇣', href: '/write-offs.html' },
-        { label: 'ความเคลื่อนไหว', icon: '↔', href: '/stock-movements.html' },
-        { label: 'จัดการผู้ใช้', icon: '♙', href: '/user-management.html' },
-      ];
-
-      const nav = document.getElementById('navigation');
-      nav.innerHTML = pages.map((page, idx) => `
-        <a class="nav-item${idx === 0 ? ' active' : ''}" href="${page.href}">
-          <span class="nav-icon">${page.icon}</span>
-          <span>${page.label}</span>
-        </a>
-      `).join('');
-    }
-
     // โหลดข้อมูลสรุป
     async function loadDashboardData() {
       try {
-        const productsRes = await fetch('/api/products');
-        const productsData = await productsRes.json();
-        const products = Array.isArray(productsData) ? productsData : (productsData.data || []);
-
-        const lotsRes = await fetch('/api/lots');
-        const lotsData = await lotsRes.json();
-        const lots = Array.isArray(lotsData) ? lotsData : (lotsData.data || []);
-
-        // คำนวณสถิติ
-        document.getElementById('totalProducts').textContent = products.length;
-        document.getElementById('totalLots').textContent = lots.length;
+        const [products, lots] = await Promise.all([
+          fetchAllPages('/api/products'),
+          fetchAllPages('/api/lots'),
+        ]);
 
         const today = new Date();
         today.setHours(0, 0, 0, 0);
-        
-        const expiringCount = lots.filter(lot => {
-          if (!lot.expiry_date || lot.quantity <= 0) return false;
+
+        const stockedProductIds = new Set();
+        let stockedLots = 0;
+        let expiringCount = 0;
+        let expiredCount = 0;
+        lots.forEach(lot => {
+          if (typeof lot.quantity !== 'number' || !Number.isFinite(lot.quantity) || !lot.expiry_date) {
+            throw new TypeError('Invalid lot data');
+          }
           const expiryDate = new Date(lot.expiry_date);
+          if (Number.isNaN(expiryDate.getTime())) throw new TypeError('Invalid lot expiry date');
+          if (lot.quantity <= 0) return;
+          stockedProductIds.add(lot.product_id);
+          stockedLots++;
           expiryDate.setHours(0, 0, 0, 0);
           const daysUntilExpiry = Math.ceil((expiryDate - today) / (1000 * 60 * 60 * 24));
-          return daysUntilExpiry >= 0 && daysUntilExpiry <= 3;
-        }).length;
-        document.getElementById('expiringLots').textContent = expiringCount;
+          if (daysUntilExpiry < 0) expiredCount++;
+          else if (daysUntilExpiry <= 3) expiringCount++;
+        });
 
-        const totalValue = products.reduce((sum, p) => sum + (parseFloat(p.unit_price) || 0), 0);
+        const totalValue = products.reduce((sum, product) => {
+          const price = product.unit_price;
+          if ((typeof price !== 'string' && typeof price !== 'number') ||
+              (typeof price === 'string' && price.trim() === '') ||
+              !Number.isFinite(Number(price))) {
+            throw new TypeError('Invalid product unit price');
+          }
+          return sum + Number(price);
+        }, 0);
+        const stockedProducts = products.filter(product => stockedProductIds.has(product.id)).length;
+
+        document.getElementById('totalProducts').textContent = products.length;
+        document.getElementById('productsChange').textContent = `มีจำนวนคงเหลือ ${stockedProducts} รายการ`;
+        document.getElementById('totalLots').textContent = lots.length;
+        document.getElementById('lotsChange').textContent = `มีจำนวนคงเหลือ ${stockedLots} Lot`;
+        document.getElementById('expiringLots').textContent = expiringCount;
+        document.getElementById('expiringChange').textContent = `หมดอายุแล้ว ${expiredCount} Lot ที่มีจำนวนคงเหลือ`;
         document.getElementById('totalValue').textContent = new Intl.NumberFormat('th-TH', {
           style: 'currency',
           currency: 'THB',
           minimumFractionDigits: 0
         }).format(totalValue);
+        document.getElementById('valueChange').textContent = `รวมราคาต่อหน่วยของสินค้า ${products.length} รายการ`;
       } catch (error) {
         console.error('Error loading dashboard data:', error);
-        document.getElementById('totalProducts').textContent = 'ข้อผิดพลาด';
-        document.getElementById('totalLots').textContent = 'ข้อผิดพลาด';
-        document.getElementById('expiringLots').textContent = 'ข้อผิดพลาด';
-        document.getElementById('totalValue').textContent = 'ข้อผิดพลาด';
+        for (const id of ['totalProducts', 'totalLots', 'expiringLots', 'totalValue']) {
+          document.getElementById(id).textContent = 'ข้อผิดพลาด';
+        }
+        for (const id of ['productsChange', 'lotsChange', 'expiringChange', 'valueChange']) {
+          document.getElementById(id).textContent = 'ไม่สามารถโหลดข้อมูลจาก API';
+        }
       }
     }
 

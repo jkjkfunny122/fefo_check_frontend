@@ -9,6 +9,8 @@
   <link rel="stylesheet" href="/asset/css/fefo.css">
   <link rel="stylesheet" href="/asset/css/kanit-font.css">
   <script src="/asset/js/theme.js"></script>
+  <script src="/asset/js/navigation.js"></script>
+  <script src="/asset/js/pagination.js"></script>
 </head>
 <body>
   <div class="app-shell">
@@ -124,92 +126,87 @@
       document.getElementById('todayLabel').textContent = new Intl.DateTimeFormat('th-TH', { dateStyle: 'full' }).format(new Date());
     }
 
-    function initNavigation() {
-      const pages = [
-        { label: 'ภาพรวม', icon: '▦', href: '/' },
-        { label: 'รายการสินค้า', icon: '◈', href: '/product-list.html' },
-        { label: 'จัดการ Lot', icon: '▤', href: '/lot-management.html' },
-        { label: 'ระบบคิดเงิน', icon: '▣', href: '/billing-system.html' },
-        { label: 'บิลขาย', icon: '▧', href: '/sales-invoices.html' },
-        { label: 'รายการตัดจ่าย', icon: '⇣', href: '/write-offs.html' },
-        { label: 'ความเคลื่อนไหว', icon: '↔', href: '/stock-movements.html' },
-        { label: 'จัดการผู้ใช้', icon: '♙', href: '/user-management.html' },
-      ];
-
-      const nav = document.getElementById('navigation');
-      const isActive = (href) => window.location.pathname === href || window.location.pathname.endsWith(href.split('/').pop());
-      nav.innerHTML = pages.map((page) => `
-        <a class="nav-item${isActive(page.href) ? ' active' : ''}" href="${page.href}">
-          <span class="nav-icon">${page.icon}</span><span>${page.label}</span>
-        </a>
-      `).join('');
-    }
 
     async function loadData() {
+      const invoicesBody = document.getElementById('invoicesBody');
       try {
-        const invoicesRes = await fetch('/api/invoices');
-        const invoicesData = await invoicesRes.json();
-        const invoices = Array.isArray(invoicesData) ? invoicesData : (invoicesData.data || []);
-
-        // สถิติ
-        const thisMonth = new Date().toISOString().slice(0, 7);
-        const monthInvoices = invoices.filter(inv => (inv.created_at || inv.invoice_date || '').startsWith(thisMonth));
-        const totalRevenue = invoices.reduce((sum, inv) => sum + (inv.total_amount || inv.total || 0), 0);
-        const monthRevenue = monthInvoices.reduce((sum, inv) => sum + (inv.total_amount || inv.total || 0), 0);
-        const avgRevenue = invoices.length > 0 ? totalRevenue / invoices.length : 0;
-
-        document.getElementById('totalBills').textContent = invoices.length;
-        document.getElementById('totalRevenue').textContent = new Intl.NumberFormat('th-TH', { style: 'currency', currency: 'THB', minimumFractionDigits: 0 }).format(totalRevenue);
-        document.getElementById('monthBills').textContent = monthInvoices.length;
-        document.getElementById('avgRevenue').textContent = new Intl.NumberFormat('th-TH', { style: 'currency', currency: 'THB', minimumFractionDigits: 0 }).format(avgRevenue);
-
-        // ตารางบิล
-        const invoicesBody = document.getElementById('invoicesBody');
-        if (invoices.length > 0) {
-          invoicesBody.innerHTML = invoices.slice(0, 15).map(inv => `
-            <tr>
-              <td>${inv.invoice_no || inv.id || '-'}</td>
-              <td>${inv.created_at || inv.invoice_date || '-'}</td>
-              <td>${inv.seller_name || inv.cashier || '-'}</td>
-              <td>${inv.item_count || 1}</td>
-              <td>฿${(inv.total_amount || inv.total || 0).toFixed(2)}</td>
-              <td><span class="badge ${inv.status === 'paid' ? 'badge-success' : 'badge-warning'}">${inv.status === 'paid' ? 'จ่ายแล้ว' : 'รอชำระ'}</span></td>
-            </tr>
-          `).join('');
-        } else {
-          invoicesBody.innerHTML = '<tr><td colspan="6" style="text-align:center;color:#999">ไม่มีข้อมูลบิล</td></tr>';
-        }
-
-        // เรนจิงผู้ขาย
-        const sellers = {};
-        invoices.forEach(inv => {
-          const seller = inv.seller_name || inv.cashier || 'ไม่ระบุ';
-          if (!sellers[seller]) sellers[seller] = 0;
-          sellers[seller] += inv.total_amount || inv.total || 0;
+        const invoices = (await fetchAllPages('/api/invoices')).map(inv => {
+          const amount = Number(inv.total_amount);
+          if (inv.total_amount == null || String(inv.total_amount).trim() === '' || !Number.isFinite(amount)) {
+            throw new TypeError('Invalid invoice total');
+          }
+          return { ...inv, total_amount: amount };
         });
 
-        const ranking = Object.entries(sellers)
-          .sort((a, b) => b[1] - a[1])
-          .slice(0, 5);
+        renderPaginated('invoicesBody', invoices, page => {
+          if (page.length > 0) {
+            invoicesBody.innerHTML = page.map(inv => `
+              <tr>
+                <td>${inv.invoice_number || inv.id}</td>
+                <td>${inv.created_at || '-'}</td>
+                <td>${inv.cashier_name || '-'}</td>
+                <td>${inv.item_count}</td>
+                <td>฿${inv.total_amount.toFixed(2)}</td>
+                <td><span class="badge ${inv.status === 'completed' ? 'badge-success' : 'badge-warning'}">${inv.status === 'completed' ? 'จ่ายแล้ว' : 'ยกเลิก'}</span></td>
+              </tr>
+            `).join('');
+          } else {
+            invoicesBody.innerHTML = '<tr><td colspan="6" style="text-align:center;color:#999">ไม่มีข้อมูลบิล</td></tr>';
+          }
+        });
+      } catch (error) {
+        console.error('Error loading data:', error);
+        invoicesBody.innerHTML = `<tr><td colspan="6" style="text-align:center;color:red">เกิดข้อผิดพลาดในการโหลดข้อมูล</td></tr>`;
+      }
+    }
 
-        const rankingList = document.getElementById('rankingList');
+    async function loadSummary() {
+      const money = value => new Intl.NumberFormat('th-TH', { style: 'currency', currency: 'THB', minimumFractionDigits: 0 }).format(value);
+      const ids = ['totalBills', 'totalRevenue', 'monthBills', 'avgRevenue'];
+      try {
+        const response = await fetch('/api/invoices/summary');
+        if (!response.ok) throw new Error(`Invoice summary API error: ${response.status}`);
+        const summary = await response.json();
+        const keys = ['totalCount', 'totalSales', 'monthBills', 'avgBill'];
+        if (!summary || keys.some(key => !Number.isFinite(summary[key]) || summary[key] < 0)) {
+          throw new TypeError('Invalid invoice summary');
+        }
+        document.getElementById('totalBills').textContent = summary.totalCount;
+        document.getElementById('totalRevenue').textContent = money(summary.totalSales);
+        document.getElementById('monthBills').textContent = summary.monthBills;
+        document.getElementById('avgRevenue').textContent = money(summary.avgBill);
+      } catch (error) {
+        console.error('Error loading summary:', error);
+        for (const id of ids) document.getElementById(id).textContent = 'โหลดไม่สำเร็จ';
+      }
+    }
+
+    async function loadRanking() {
+      const rankingList = document.getElementById('rankingList');
+      try {
+        const response = await fetch('/api/invoices/sellers/ranking');
+        if (!response.ok) throw new Error(`Seller ranking API error: ${response.status}`);
+        const ranking = await response.json();
+        if (!Array.isArray(ranking) || ranking.some(item => !Number.isFinite(item.totalAmount) || !Number.isFinite(item.averagePerBill))) {
+          throw new TypeError('Invalid seller ranking');
+        }
         if (ranking.length > 0) {
           rankingList.innerHTML = ranking.map((item, idx) => `
             <div class="ranking-item">
               <div class="ranking-num">#${idx + 1}</div>
               <div class="ranking-info">
-                <div class="ranking-name">${item[0]}</div>
-                <div class="ranking-detail">${new Intl.NumberFormat('th-TH').format(Math.round(item[1] / invoices.filter(inv => (inv.seller_name || inv.cashier || 'ไม่ระบุ') === item[0]).length))} ต่อบิล</div>
+                <div class="ranking-name">${item.sellerName}</div>
+                <div class="ranking-detail">${new Intl.NumberFormat('th-TH').format(Math.round(item.averagePerBill))} ต่อบิล</div>
               </div>
-              <div class="ranking-amount">฿${item[1].toFixed(0)}</div>
+              <div class="ranking-amount">฿${item.totalAmount.toFixed(0)}</div>
             </div>
           `).join('');
         } else {
           rankingList.innerHTML = '<div style="text-align:center;color:#999">ไม่มีข้อมูลผู้ขาย</div>';
         }
       } catch (error) {
-        console.error('Error loading data:', error);
-        document.getElementById('invoicesBody').innerHTML = `<tr><td colspan="6" style="text-align:center;color:red">เกิดข้อผิดพลาดในการโหลดข้อมูล</td></tr>`;
+        console.error('Error loading ranking:', error);
+        rankingList.innerHTML = '<div style="text-align:center;color:red">โหลดข้อมูลผู้ขายไม่สำเร็จ</div>';
       }
     }
 
@@ -221,6 +218,8 @@
       initUserInfo();
       initNavigation();
       loadData();
+      loadSummary();
+      loadRanking();
     });
   </script>
 </body>

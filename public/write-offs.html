@@ -9,6 +9,8 @@
   <link rel="stylesheet" href="/asset/css/fefo.css">
   <link rel="stylesheet" href="/asset/css/kanit-font.css">
   <script src="/asset/js/theme.js"></script>
+  <script src="/asset/js/navigation.js"></script>
+  <script src="/asset/js/pagination.js"></script>
 </head>
 <body>
   <div class="app-shell">
@@ -136,87 +138,22 @@
       document.getElementById('todayLabel').textContent = new Intl.DateTimeFormat('th-TH', { dateStyle: 'full' }).format(new Date());
     }
 
-    function initNavigation() {
-      const pages = [
-        { label: 'ภาพรวม', icon: '▦', href: '/' },
-        { label: 'รายการสินค้า', icon: '◈', href: '/product-list.html' },
-        { label: 'จัดการ Lot', icon: '▤', href: '/lot-management.html' },
-        { label: 'ระบบคิดเงิน', icon: '▣', href: '/billing-system.html' },
-        { label: 'บิลขาย', icon: '▧', href: '/sales-invoices.html' },
-        { label: 'รายการตัดจ่าย', icon: '⇣', href: '/write-offs.html' },
-        { label: 'ความเคลื่อนไหว', icon: '↔', href: '/stock-movements.html' },
-        { label: 'จัดการผู้ใช้', icon: '♙', href: '/user-management.html' },
-      ];
 
-      const nav = document.getElementById('navigation');
-      const isActive = (href) => window.location.pathname === href || window.location.pathname.endsWith(href.split('/').pop());
-      nav.innerHTML = pages.map((page) => `
-        <a class="nav-item${isActive(page.href) ? ' active' : ''}" href="${page.href}">
-          <span class="nav-icon">${page.icon}</span><span>${page.label}</span>
-        </a>
-      `).join('');
-    }
+    let latestWriteoffsRequest = 0;
 
-    let allWriteoffs = [];
+    async function loadSummary() {
+      const response = await fetch('/api/writeoffs/summary');
+      if (!response.ok) throw new Error(`API request failed: /api/writeoffs/summary (${response.status})`);
+      const summary = await response.json();
 
-    async function loadData() {
-      try {
-        const writeoffsRes = await fetch('/api/writeoffs');
-        const writeoffsData = await writeoffsRes.json();
-        allWriteoffs = Array.isArray(writeoffsData) ? writeoffsData : (writeoffsData.data || []);
-
-        // สถิติ
-        const totalQty = allWriteoffs.reduce((sum, wo) => sum + (wo.quantity || 0), 0);
-        const pending = allWriteoffs.filter(wo => wo.status === 'pending' || wo.status === 'waiting').length;
-        const approved = allWriteoffs.filter(wo => wo.status === 'approved').length;
-
-        document.getElementById('totalWriteoffs').textContent = allWriteoffs.length;
-        document.getElementById('totalQty').textContent = totalQty;
-        document.getElementById('pendingApproval').textContent = pending;
-        document.getElementById('approvedCount').textContent = approved;
-
-        renderWriteoffs(allWriteoffs);
-        renderReasons();
-      } catch (error) {
-        console.error('Error loading data:', error);
-        document.getElementById('writeoffsBody').innerHTML = `<tr><td colspan="7" style="text-align:center;color:red">เกิดข้อผิดพลาดในการโหลดข้อมูล</td></tr>`;
-      }
-    }
-
-    function renderWriteoffs(writeoffs) {
-      const writeoffsBody = document.getElementById('writeoffsBody');
-      if (writeoffs.length > 0) {
-        writeoffsBody.innerHTML = writeoffs.slice(0, 15).map(wo => {
-          let badge = 'badge-warning', status = 'รอการอนุมัติ';
-          if (wo.status === 'approved') { badge = 'badge-success'; status = 'อนุมัติแล้ว'; }
-          else if (wo.status === 'rejected') { badge = 'badge-danger'; status = 'ปฏิเสธ'; }
-          return `
-            <tr>
-              <td>${wo.writeoff_code || wo.id || '-'}</td>
-              <td>${wo.product_name || wo.product_id || '-'}</td>
-              <td>${wo.quantity || 0}</td>
-              <td>${wo.reason || '-'}</td>
-              <td>${wo.user_id || wo.user_name || '-'}</td>
-              <td>${wo.created_at || wo.request_date || '-'}</td>
-              <td><span class="badge ${badge}">${status}</span></td>
-            </tr>
-          `;
-        }).join('');
-      } else {
-        writeoffsBody.innerHTML = '<tr><td colspan="7" style="text-align:center;color:#999">ไม่มีข้อมูลการตัดจ่าย</td></tr>';
-      }
-    }
-
-    function renderReasons() {
-      const reasons = {};
-      allWriteoffs.forEach(wo => {
-        const reason = wo.reason || 'ไม่ระบุ';
-        reasons[reason] = (reasons[reason] || 0) + 1;
-      });
+      document.getElementById('totalWriteoffs').textContent = summary.totalCount;
+      document.getElementById('totalQty').textContent = summary.totalQuantity;
+      document.getElementById('pendingApproval').textContent = summary.pendingCount;
+      document.getElementById('approvedCount').textContent = summary.approvedCount;
 
       const reasonGrid = document.getElementById('reasonGrid');
-      if (Object.keys(reasons).length > 0) {
-        reasonGrid.innerHTML = Object.entries(reasons).map(([reason, count]) => `
+      if (summary.reasons.length > 0) {
+        reasonGrid.innerHTML = summary.reasons.map(({ reason, count }) => `
           <div class="reason-card">
             <div class="reason-name">${reason}</div>
             <div class="reason-count">${count}</div>
@@ -228,15 +165,50 @@
       }
     }
 
-    document.getElementById('filterStatus')?.addEventListener('change', (e) => {
-      const status = e.target.value;
-      let filtered = allWriteoffs;
-      if (status === 'pending') {
-        filtered = allWriteoffs.filter(wo => wo.status === 'pending' || wo.status === 'waiting');
-      } else if (status) {
-        filtered = allWriteoffs.filter(wo => wo.status === status);
+    async function loadData(status = '') {
+      const requestId = ++latestWriteoffsRequest;
+      const url = status ? `/api/writeoffs?status=${encodeURIComponent(status)}` : '/api/writeoffs';
+      try {
+        const writeoffs = await fetchAllPages(url);
+        if (requestId !== latestWriteoffsRequest) return;
+        renderWriteoffs(writeoffs);
+      } catch (error) {
+        if (requestId !== latestWriteoffsRequest) return;
+        console.error('Error loading data:', error);
+        document.getElementById('writeoffsBody').innerHTML = `<tr><td colspan="7" style="text-align:center;color:red">เกิดข้อผิดพลาดในการโหลดข้อมูล</td></tr>`;
       }
-      renderWriteoffs(filtered);
+    }
+
+    function renderWriteoffs(writeoffs) {
+      renderPaginated('writeoffsBody', writeoffs, renderWriteoffPage);
+    }
+
+    function renderWriteoffPage(writeoffs) {
+      const writeoffsBody = document.getElementById('writeoffsBody');
+      if (writeoffs.length > 0) {
+        writeoffsBody.innerHTML = writeoffs.map(wo => {
+          let badge = 'badge-warning', status = 'รอการอนุมัติ';
+          if (wo.status === 'approved') { badge = 'badge-success'; status = 'อนุมัติแล้ว'; }
+          else if (wo.status === 'rejected') { badge = 'badge-danger'; status = 'ปฏิเสธ'; }
+          return `
+            <tr>
+              <td>${wo.writeoff_code || wo.id || '-'}</td>
+              <td>${wo.product_name || wo.product_id || '-'}</td>
+              <td>${wo.quantity || 0}</td>
+              <td>${wo.reason || '-'}</td>
+              <td>${wo.user_name || '-'}</td>
+              <td>${wo.created_at || '-'}</td>
+              <td><span class="badge ${badge}">${status}</span></td>
+            </tr>
+          `;
+        }).join('');
+      } else {
+        writeoffsBody.innerHTML = '<tr><td colspan="7" style="text-align:center;color:#999">ไม่มีข้อมูลการตัดจ่าย</td></tr>';
+      }
+    }
+
+    document.getElementById('filterStatus')?.addEventListener('change', (e) => {
+      loadData(e.target.value);
     });
 
     document.getElementById('menuToggle')?.addEventListener('click', () => {
@@ -246,6 +218,10 @@
     document.addEventListener('DOMContentLoaded', () => {
       initUserInfo();
       initNavigation();
+      loadSummary().catch(error => {
+        console.error('Error loading summary:', error);
+        document.getElementById('reasonGrid').innerHTML = '<div style="text-align:center;color:red">โหลดข้อมูลสรุปไม่สำเร็จ</div>';
+      });
       loadData();
     });
   </script>

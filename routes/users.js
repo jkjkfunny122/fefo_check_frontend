@@ -1,13 +1,61 @@
 const express = require('express');
 const { query } = require('../lib/database');
+const { paginate } = require('../lib/pagination');
 
 const router = express.Router();
 
-// Get all users
+const STATUS_VALUES = ['active', 'inactive'];
+
+// Get all users, optionally filtered by status
 router.get('/', async (req, res, next) => {
+  const { status } = req.query;
+  if (status !== undefined && status !== '' && !STATUS_VALUES.includes(status)) {
+    return res.status(400).json({ error: 'Invalid status' });
+  }
+  const whereSql = status ? 'WHERE is_active = ?' : '';
+  const params = status ? [status === 'active' ? 1 : 0] : [];
+
+  try {
+    const users = await paginate(
+      `SELECT id, username, display_name, role, is_active, created_at, updated_at FROM users
+       ${whereSql}
+       ORDER BY display_name, id`,
+      params, req.query.page
+    );
+    res.json(users);
+  } catch (error) {
+    next(error);
+  }
+});
+
+// Get user counts by status and role
+router.get('/summary', async (req, res, next) => {
+  try {
+    const [summary] = await query(`
+      SELECT COUNT(*) AS total_count,
+             COALESCE(SUM(is_active), 0) AS active_count,
+             COALESCE(SUM(role = 'admin'), 0) AS admin_count,
+             COALESCE(SUM(role = 'stocker'), 0) AS stocker_count
+      FROM users
+    `);
+    res.json({
+      totalCount: Number(summary.total_count),
+      activeCount: Number(summary.active_count),
+      adminCount: Number(summary.admin_count),
+      stockerCount: Number(summary.stocker_count),
+    });
+  } catch (error) {
+    next(error);
+  }
+});
+
+// Get most recently updated users
+router.get('/recent', async (req, res, next) => {
   try {
     const users = await query(
-      'SELECT id, username, display_name, role, is_active, created_at FROM users ORDER BY display_name'
+      `SELECT id, username, display_name, updated_at FROM users
+       ORDER BY updated_at DESC, id DESC
+       LIMIT 5`
     );
     res.json(users);
   } catch (error) {

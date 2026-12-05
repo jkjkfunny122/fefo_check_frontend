@@ -9,6 +9,8 @@
   <link rel="stylesheet" href="/asset/css/fefo.css">
   <link rel="stylesheet" href="/asset/css/kanit-font.css">
   <script src="/asset/js/theme.js"></script>
+  <script src="/asset/js/navigation.js"></script>
+  <script src="/asset/js/pagination.js"></script>
 </head>
 <body>
   <div class="app-shell">
@@ -75,13 +77,12 @@
                   <th>ชื่อผู้ใช้</th>
                   <th>ชื่อจริง</th>
                   <th>บทบาท</th>
-                  <th>แผนก</th>
                   <th>สถานะ</th>
-                  <th>ล่าสุดใช้งาน</th>
+                  <th>อัปเดตล่าสุด</th>
                 </tr>
               </thead>
               <tbody id="usersBody">
-                <tr><td colspan="6" style="text-align:center;color:#999">กำลังโหลดข้อมูล...</td></tr>
+                <tr><td colspan="5" style="text-align:center;color:#999">กำลังโหลดข้อมูล...</td></tr>
               </tbody>
             </table>
           </div>
@@ -161,50 +162,58 @@
       document.getElementById('todayLabel').textContent = new Intl.DateTimeFormat('th-TH', { dateStyle: 'full' }).format(new Date());
     }
 
-    function initNavigation() {
-      const pages = [
-        { label: 'ภาพรวม', icon: '▦', href: '/' },
-        { label: 'รายการสินค้า', icon: '◈', href: '/product-list.html' },
-        { label: 'จัดการ Lot', icon: '▤', href: '/lot-management.html' },
-        { label: 'ระบบคิดเงิน', icon: '▣', href: '/billing-system.html' },
-        { label: 'บิลขาย', icon: '▧', href: '/sales-invoices.html' },
-        { label: 'รายการตัดจ่าย', icon: '⇣', href: '/write-offs.html' },
-        { label: 'ความเคลื่อนไหว', icon: '↔', href: '/stock-movements.html' },
-        { label: 'จัดการผู้ใช้', icon: '♙', href: '/user-management.html' },
-      ];
 
-      const nav = document.getElementById('navigation');
-      const isActive = (href) => window.location.pathname === href || window.location.pathname.endsWith(href.split('/').pop());
-      nav.innerHTML = pages.map((page) => `
-        <a class="nav-item${isActive(page.href) ? ' active' : ''}" href="${page.href}">
-          <span class="nav-icon">${page.icon}</span><span>${page.label}</span>
-        </a>
-      `).join('');
+    let latestUsersRequest = 0;
+
+    async function loadSummary() {
+      try {
+        const summary = await fetch('/api/users/summary').then(res => {
+          if (!res.ok) throw new Error(`HTTP ${res.status}`);
+          return res.json();
+        });
+        document.getElementById('totalUsers').textContent = summary.totalCount;
+        document.getElementById('activeUsers').textContent = summary.activeCount;
+        document.getElementById('adminCount').textContent = summary.adminCount;
+        document.getElementById('stockerCount').textContent = summary.stockerCount;
+      } catch (error) {
+        console.error('Error loading summary:', error);
+      }
     }
 
-    let allUsers = [];
-
-    async function loadData() {
+    async function loadRecent() {
+      const activityList = document.getElementById('activityList');
       try {
-        const usersRes = await fetch('/api/users');
-        const usersData = await usersRes.json();
-        allUsers = Array.isArray(usersData) ? usersData : (usersData.data || []);
-
-        // สถิติ
-        const active = allUsers.filter(u => u.status === 'active').length;
-        const admin = allUsers.filter(u => u.role === 'admin').length;
-        const stocker = allUsers.filter(u => u.role === 'stocker').length;
-
-        document.getElementById('totalUsers').textContent = allUsers.length;
-        document.getElementById('activeUsers').textContent = active;
-        document.getElementById('adminCount').textContent = admin;
-        document.getElementById('stockerCount').textContent = stocker;
-
-        renderUsers(allUsers);
-        renderActivity();
+        const users = await fetch('/api/users/recent').then(res => {
+          if (!res.ok) throw new Error(`HTTP ${res.status}`);
+          return res.json();
+        });
+        if (users.length === 0) {
+          activityList.innerHTML = '<div style="text-align:center;color:#999">ไม่มีข้อมูลกิจกรรม</div>';
+          return;
+        }
+        activityList.innerHTML = users.map(u => `
+          <div class="activity-item">
+            <div class="activity-time">${u.updated_at}</div>
+            <div class="activity-desc"><span class="activity-user">${u.display_name}</span> อัปเดตข้อมูลผู้ใช้</div>
+          </div>
+        `).join('');
       } catch (error) {
+        console.error('Error loading activity:', error);
+        activityList.innerHTML = '<div style="text-align:center;color:red">เกิดข้อผิดพลาดในการโหลดข้อมูล</div>';
+      }
+    }
+
+    async function loadData(status = '') {
+      const requestId = ++latestUsersRequest;
+      const url = status ? `/api/users?status=${encodeURIComponent(status)}` : '/api/users';
+      try {
+        const users = await fetchAllPages(url);
+        if (requestId !== latestUsersRequest) return;
+        renderUsers(users);
+      } catch (error) {
+        if (requestId !== latestUsersRequest) return;
         console.error('Error loading data:', error);
-        document.getElementById('usersBody').innerHTML = `<tr><td colspan="6" style="text-align:center;color:red">เกิดข้อผิดพลาดในการโหลดข้อมูล</td></tr>`;
+        document.getElementById('usersBody').innerHTML = `<tr><td colspan="5" style="text-align:center;color:red">เกิดข้อผิดพลาดในการโหลดข้อมูล</td></tr>`;
       }
     }
 
@@ -218,48 +227,28 @@
     }
 
     function renderUsers(users) {
+      renderPaginated('usersBody', users, renderUserPage);
+    }
+
+    function renderUserPage(users) {
       const usersBody = document.getElementById('usersBody');
       if (users.length > 0) {
         usersBody.innerHTML = users.map(u => `
           <tr>
-            <td>${u.username || u.user_code || '-'}</td>
-            <td>${u.display_name || u.full_name || '-'}</td>
+            <td>${u.username}</td>
+            <td>${u.display_name}</td>
             <td>${getRoleLabel(u.role)}</td>
-            <td>${u.department || '-'}</td>
-            <td><span class="badge ${u.status === 'active' ? 'badge-success' : 'badge-danger'}">${u.status === 'active' ? 'ใช้งาน' : 'ปิดใช้งาน'}</span></td>
-            <td>${u.last_login || u.last_activity || '-'}</td>
+            <td><span class="badge ${u.is_active ? 'badge-success' : 'badge-danger'}">${u.is_active ? 'ใช้งาน' : 'ปิดใช้งาน'}</span></td>
+            <td>${u.updated_at}</td>
           </tr>
         `).join('');
       } else {
-        usersBody.innerHTML = '<tr><td colspan="6" style="text-align:center;color:#999">ไม่มีข้อมูลผู้ใช้</td></tr>';
-      }
-    }
-
-    function renderActivity() {
-      const activityList = document.getElementById('activityList');
-      if (allUsers.length > 0) {
-        const activities = allUsers.slice(0, 5).map(u => {
-          const time = u.last_login || u.last_activity || 'ไม่มีประวัติ';
-          return `
-            <div class="activity-item">
-              <div class="activity-time">${time}</div>
-              <div class="activity-desc"><span class="activity-user">${u.display_name || u.full_name || '-'}</span> เข้าใช้งานระบบ</div>
-            </div>
-          `;
-        }).join('');
-        activityList.innerHTML = activities;
-      } else {
-        activityList.innerHTML = '<div style="text-align:center;color:#999">ไม่มีข้อมูลกิจกรรม</div>';
+        usersBody.innerHTML = '<tr><td colspan="5" style="text-align:center;color:#999">ไม่มีข้อมูลผู้ใช้</td></tr>';
       }
     }
 
     document.getElementById('filterStatus')?.addEventListener('change', (e) => {
-      const status = e.target.value;
-      let filtered = allUsers;
-      if (status) {
-        filtered = allUsers.filter(u => u.status === status);
-      }
-      renderUsers(filtered);
+      loadData(e.target.value);
     });
 
     document.getElementById('menuToggle')?.addEventListener('click', () => {
@@ -269,7 +258,9 @@
     document.addEventListener('DOMContentLoaded', () => {
       initUserInfo();
       initNavigation();
+      loadSummary();
       loadData();
+      loadRecent();
     });
   </script>
 </body>

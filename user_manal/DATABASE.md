@@ -25,7 +25,12 @@ BOOTSTRAP_ADMIN_USERNAME=admin
 BOOTSTRAP_ADMIN_PASSWORD=admin123
 BOOTSTRAP_ADMIN_DISPLAY_NAME=System Admin
 COOKIE_SECURE=false
+SESSION_DEFAULT_HOURS=24
+SESSION_REMEMBER_DAYS=30
 ```
+
+- `SESSION_DEFAULT_HOURS`: session length when "จำรหัส" is not checked (default 24 hours)
+- `SESSION_REMEMBER_DAYS`: session length when "จำรหัส" is checked (default 30 days)
 
 **Important**: Change the `DB_PASSWORD` and admin credentials in production!
 

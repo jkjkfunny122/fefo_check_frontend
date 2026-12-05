@@ -9,6 +9,8 @@
   <link rel="stylesheet" href="/asset/css/fefo.css">
   <link rel="stylesheet" href="/asset/css/kanit-font.css">
   <script src="/asset/js/theme.js"></script>
+  <script src="/asset/js/navigation.js"></script>
+  <script src="/asset/js/pagination.js"></script>
 </head>
 <body>
   <div class="app-shell">
@@ -71,7 +73,8 @@
         </div>
 
         <div class="content-section">
-          <h2>ตามสถานะ</h2>
+          <h2>ตามสถานะวันหมดอายุ</h2>
+          
           <div class="status-grid">
             <div class="status-card">
               <div class="status-label">ปกติ</div>
@@ -130,81 +133,46 @@
       document.getElementById('todayLabel').textContent = new Intl.DateTimeFormat('th-TH', { dateStyle: 'full' }).format(new Date());
     }
 
-    function initNavigation() {
-      const pages = [
-        { label: 'ภาพรวม', icon: '▦', href: '/' },
-        { label: 'รายการสินค้า', icon: '◈', href: '/product-list.html' },
-        { label: 'จัดการ Lot', icon: '▤', href: '/lot-management.html' },
-        { label: 'ระบบคิดเงิน', icon: '▣', href: '/billing-system.html' },
-        { label: 'บิลขาย', icon: '▧', href: '/sales-invoices.html' },
-        { label: 'รายการตัดจ่าย', icon: '⇣', href: '/write-offs.html' },
-        { label: 'ความเคลื่อนไหว', icon: '↔', href: '/stock-movements.html' },
-        { label: 'จัดการผู้ใช้', icon: '♙', href: '/user-management.html' },
-      ];
 
-      const nav = document.getElementById('navigation');
-      const isActive = (href) => window.location.pathname === href || window.location.pathname.endsWith(href.split('/').pop());
-      nav.innerHTML = pages.map((page) => `
-        <a class="nav-item${isActive(page.href) ? ' active' : ''}" href="${page.href}">
-          <span class="nav-icon">${page.icon}</span><span>${page.label}</span>
-        </a>
-      `).join('');
-    }
+    let latestLotsRequest = 0;
 
-    let allLots = [];
-
-    async function loadData() {
+    async function loadData(status = '') {
+      const requestId = ++latestLotsRequest;
+      const url = status ? `/api/lots?status=${encodeURIComponent(status)}` : '/api/lots';
       try {
-        const productsRes = await fetch('/api/products');
-        const productsData = await productsRes.json();
-        const products = Array.isArray(productsData) ? productsData : (productsData.data || []);
-
-        const lotsRes = await fetch('/api/lots');
-        const lotsData = await lotsRes.json();
-        allLots = Array.isArray(lotsData) ? lotsData : (lotsData.data || []);
-
-        // Map products for reference
-        const productMap = {};
-        products.forEach(p => productMap[p.id] = p);
-
-        renderLots(allLots, productMap);
-        updateCounts();
+        const lots = await fetchAllPages(url);
+        if (requestId !== latestLotsRequest) return;
+        renderLots(lots);
       } catch (error) {
+        if (requestId !== latestLotsRequest) return;
         console.error('Error loading data:', error);
-        document.getElementById('lotsBody').innerHTML = `<tr><td colspan="7" style="text-align:center;color:red">เกิดข้อผิดพลาดในการโหลดข้อมูล: ${error.message}</td></tr>`;
+        document.getElementById('lotsBody').innerHTML = '<tr><td colspan="7" style="text-align:center;color:red">เกิดข้อผิดพลาดในการโหลดข้อมูล</td></tr>';
       }
     }
 
     function getLotStatus(lot) {
-      const today = new Date();
-      today.setHours(0, 0, 0, 0);
-      const expiryDate = new Date(lot.expiry_date);
-      expiryDate.setHours(0, 0, 0, 0);
-      const daysUntilExpiry = Math.ceil((expiryDate - today) / (1000 * 60 * 60 * 24));
-      
+      const daysUntilExpiry = lot.days_until_expiry;
+      if (!Number.isInteger(daysUntilExpiry)) throw new TypeError('Invalid lot expiry date');
       if (daysUntilExpiry < 0) return 'expired';
       if (daysUntilExpiry <= 3) return 'expiring';
       return 'normal';
     }
 
-    function renderLots(lots, productMap) {
+    function renderLots(lots) {
+      renderPaginated('lotsBody', lots, renderLotPage);
+    }
+
+    function renderLotPage(lots) {
       const lotsBody = document.getElementById('lotsBody');
       if (lots.length > 0) {
-        const today = new Date();
-        today.setHours(0, 0, 0, 0);
-        
         lotsBody.innerHTML = lots.map(lot => {
-          const expiryDate = new Date(lot.expiry_date);
-          expiryDate.setHours(0, 0, 0, 0);
-          const daysUntilExpiry = Math.ceil((expiryDate - today) / (1000 * 60 * 60 * 24));
-          
+          const daysUntilExpiry = lot.days_until_expiry;
+          const lotStatus = getLotStatus(lot);
           let badge = 'badge-success', status = 'ปกติ';
-          if (daysUntilExpiry < 0) { badge = 'badge-danger'; status = 'หมดอายุ'; }
-          else if (daysUntilExpiry <= 3) { badge = 'badge-warning'; status = 'ใกล้หมดอายุ'; }
+          if (lotStatus === 'expired') { badge = 'badge-danger'; status = 'หมดอายุ'; }
+          else if (lotStatus === 'expiring') { badge = 'badge-warning'; status = 'ใกล้หมดอายุ'; }
           
-          const productName = productMap && productMap[lot.product_id] 
-            ? productMap[lot.product_id].product_name 
-            : 'สินค้าที่ ' + lot.product_id;
+          const productName = lot.product_name || 'สินค้าที่ ' + lot.product_id;
           
           return `
             <tr>
@@ -212,7 +180,7 @@
               <td>${productName}</td>
               <td>${lot.quantity || 0}</td>
               <td>${new Date(lot.created_at).toISOString().split('T')[0]}</td>
-              <td>${new Date(lot.expiry_date).toISOString().split('T')[0]}</td>
+              <td>${lot.expiry_day}</td>
               <td>${daysUntilExpiry > 0 ? daysUntilExpiry + ' วัน' : (daysUntilExpiry === 0 ? 'วันนี้' : 'หมดอายุแล้ว')}</td>
               <td><span class="badge ${badge}">${status}</span></td>
             </tr>
@@ -223,34 +191,28 @@
       }
     }
 
-    function updateCounts() {
-      const today = new Date();
-      today.setHours(0, 0, 0, 0);
-      let normal = 0, expiring = 0, expired = 0;
-      
-      allLots.forEach(lot => {
-        const expiryDate = new Date(lot.expiry_date);
-        expiryDate.setHours(0, 0, 0, 0);
-        const daysUntilExpiry = Math.ceil((expiryDate - today) / (1000 * 60 * 60 * 24));
-        
-        if (daysUntilExpiry < 0) expired++;
-        else if (daysUntilExpiry <= 3) expiring++;
-        else normal++;
-      });
-
-      document.getElementById('normalCount').textContent = normal;
-      document.getElementById('expiringCount').textContent = expiring;
-      document.getElementById('expiredCount').textContent = expired;
-      document.getElementById('totalCount').textContent = allLots.length;
+    async function loadStatusCounts() {
+      const ids = { normal: 'normalCount', expiring: 'expiringCount', expired: 'expiredCount', total: 'totalCount' };
+      try {
+        const response = await fetch('/api/lots/summary/by-status');
+        if (!response.ok) throw new Error(`Lot status API error: ${response.status}`);
+        const summary = await response.json();
+        if (!summary || Object.keys(ids).some(key => !Number.isSafeInteger(summary[key]) || summary[key] < 0)) {
+          throw new TypeError('Invalid lot status summary');
+        }
+        for (const [key, id] of Object.entries(ids)) {
+          document.getElementById(id).textContent = summary[key];
+        }
+      } catch (error) {
+        console.error('Error loading lot status:', error);
+        for (const id of Object.values(ids)) {
+          document.getElementById(id).textContent = 'โหลดไม่สำเร็จ';
+        }
+      }
     }
 
     document.getElementById('filterStatus')?.addEventListener('change', (e) => {
-      const status = e.target.value;
-      let filtered = allLots;
-      if (status) {
-        filtered = allLots.filter(lot => getLotStatus(lot) === status);
-      }
-      renderLots(filtered);
+      loadData(e.target.value);
     });
 
     document.getElementById('menuToggle')?.addEventListener('click', () => {
@@ -261,6 +223,7 @@
       initUserInfo();
       initNavigation();
       loadData();
+      loadStatusCounts();
     });
   </script>
 </body>

@@ -1,20 +1,59 @@
 const express = require('express');
 const { query, getConnection } = require('../lib/database');
+const { paginate } = require('../lib/pagination');
 
 const router = express.Router();
 
-// Get all write-offs
+const STATUS_VALUES = ['pending', 'approved', 'rejected'];
+
+// Get all write-offs, optionally filtered by status
 router.get('/', async (req, res, next) => {
+  const { status } = req.query;
+  if (status !== undefined && status !== '' && !STATUS_VALUES.includes(status)) {
+    return res.status(400).json({ error: 'Invalid status' });
+  }
+  const whereSql = status ? 'WHERE w.status = ?' : '';
+  const params = status ? [status] : [];
+
   try {
-    const writeoffs = await query(`
+    const writeoffs = await paginate(`
       SELECT w.*, l.lot_code, p.product_name, u.display_name as user_name
       FROM writeoffs w
       JOIN lots l ON w.lot_id = l.id
       JOIN products p ON l.product_id = p.id
       JOIN users u ON w.user_id = u.id
-      ORDER BY w.created_at DESC
-    `);
+      ${whereSql}
+      ORDER BY w.created_at DESC, w.id DESC
+    `, params, req.query.page);
     res.json(writeoffs);
+  } catch (error) {
+    next(error);
+  }
+});
+
+// Get write-off totals and counts by reason
+router.get('/summary', async (req, res, next) => {
+  try {
+    const [summary] = await query(`
+      SELECT COUNT(*) AS total_count,
+             COALESCE(SUM(quantity), 0) AS total_quantity,
+             COALESCE(SUM(status = 'pending'), 0) AS pending_count,
+             COALESCE(SUM(status = 'approved'), 0) AS approved_count
+      FROM writeoffs
+    `);
+    const reasons = await query(`
+      SELECT reason, COUNT(*) AS count
+      FROM writeoffs
+      GROUP BY reason
+      ORDER BY count DESC, reason ASC
+    `);
+    res.json({
+      totalCount: Number(summary.total_count),
+      totalQuantity: Number(summary.total_quantity),
+      pendingCount: Number(summary.pending_count),
+      approvedCount: Number(summary.approved_count),
+      reasons: reasons.map(row => ({ reason: row.reason, count: Number(row.count) })),
+    });
   } catch (error) {
     next(error);
   }
