@@ -62,8 +62,11 @@
                 <span class="field-hint" id="scanStatus"></span>
               </div>
               <div id="cameraBox" class="camera-box" hidden>
-                <video id="scanVideo" playsinline muted></video>
-                <div class="field-hint">ถือบาร์โค้ดให้กว้างอย่างน้อยครึ่งหนึ่งของภาพ ในที่สว่าง และรอให้ภาพชัดสักครู่</div>
+                <div class="camera-frame">
+                  <video id="scanVideo" playsinline muted></video>
+                  <div class="scan-guide"></div>
+                </div>
+                <div class="field-hint">วางบาร์โค้ดในกรอบ ให้เส้นแดงพาดผ่านบาร์โค้ด ในที่สว่าง และรอให้ภาพชัดสักครู่</div>
               </div>
             </div>
             <div class="panel lot-preview" id="lastScanned" hidden></div>
@@ -123,7 +126,11 @@
     .pos-search input { border: 0; outline: 0; background: transparent; color: var(--text); width: 100%; }
     .pos-actions { display: flex; align-items: center; gap: 10px; margin-top: 12px; }
     .camera-box { margin-top: 14px; max-width: 420px; }
-    .camera-box video { display: block; width: 100%; border-radius: 8px; background: #000; }
+    /* Wide strip: the top and bottom of the camera image are cropped out (the decoder reads the same area) */
+    .camera-frame { position: relative; aspect-ratio: 2.2 / 1; overflow: hidden; border-radius: 8px; background: #000; }
+    .camera-frame video { display: block; width: 100%; height: 100%; object-fit: cover; }
+    .scan-guide { position: absolute; inset: 14% 6%; border: 2px dashed rgba(255, 255, 255, .9); border-radius: 6px; box-shadow: 0 0 0 999px rgba(0, 0, 0, .35); pointer-events: none; }
+    .scan-guide::after { content: ''; position: absolute; left: 0; right: 0; top: 50%; height: 2px; margin-top: -1px; background: rgba(239, 68, 68, .95); }
     .lot-preview { padding: 16px; }
     .lot-preview b { display: block; font-size: 13px; margin-bottom: 4px; }
     .lot-preview small { color: var(--muted); font-size: 11px; }
@@ -553,31 +560,41 @@
       return results[0]?.text || '';
     }
 
-    // source: <video>, <canvas>, ImageBitmap or <img>
-    async function decodeBarcode(source, sourceWidth, sourceHeight) {
+    // source: <video>, ImageBitmap or <img>; region is the part of the source to read (in source pixels)
+    async function decodeBarcode(source, region) {
+      const ratio = Math.min(1, MAX_DECODE_WIDTH / region.width);
+      decodeCanvas.width = Math.round(region.width * ratio);
+      decodeCanvas.height = Math.round(region.height * ratio);
+      const context = decodeCanvas.getContext('2d', { willReadFrequently: true });
+      context.drawImage(source, region.x, region.y, region.width, region.height, 0, 0, decodeCanvas.width, decodeCanvas.height);
+
       const detector = await getNativeDetector();
       if (detector) {
         try {
-          const found = await detector.detect(source);
+          const found = await detector.detect(decodeCanvas);
           if (found[0]?.rawValue) return found[0].rawValue;
         } catch (error) {
           console.warn('Native detect failed:', error);
         }
       }
-      const ratio = Math.min(1, MAX_DECODE_WIDTH / sourceWidth);
-      decodeCanvas.width = Math.round(sourceWidth * ratio);
-      decodeCanvas.height = Math.round(sourceHeight * ratio);
-      const context = decodeCanvas.getContext('2d', { willReadFrequently: true });
-      context.drawImage(source, 0, 0, decodeCanvas.width, decodeCanvas.height);
       const frame = context.getImageData(0, 0, decodeCanvas.width, decodeCanvas.height);
       return (await readWithZXing(frame)) || readWithZXing(enhanceForBarcode(frame));
+    }
+
+    // The part of the video shown in the camera strip (centre crop with the strip's aspect ratio)
+    function visibleVideoRegion(video) {
+      const frame = video.parentElement.getBoundingClientRect();
+      const aspect = frame.width / frame.height;
+      const width = Math.min(video.videoWidth, video.videoHeight * aspect);
+      const height = width / aspect;
+      return { x: (video.videoWidth - width) / 2, y: (video.videoHeight - height) / 2, width, height };
     }
 
     async function scanLoop(session, video) {
       while (scanner === session) {
         if (video.readyState >= 2 && video.videoWidth) {
           try {
-            const text = await decodeBarcode(video, video.videoWidth, video.videoHeight);
+            const text = await decodeBarcode(video, visibleVideoRegion(video));
             if (text && scanner === session) await handleCameraRead(text);
           } catch (error) {
             console.warn('Frame decode error:', error);
@@ -667,7 +684,7 @@
       let bitmap;
       try {
         bitmap = await createImageBitmap(file);
-        const decodedText = await decodeBarcode(bitmap, bitmap.width, bitmap.height);
+        const decodedText = await decodeBarcode(bitmap, { x: 0, y: 0, width: bitmap.width, height: bitmap.height });
         if (!decodedText) throw new Error('No barcode found in photo');
         lastCode = decodedText;
         lastCodeAt = Date.now();
