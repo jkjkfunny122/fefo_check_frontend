@@ -53,6 +53,9 @@ app.get('/api/barcode/:code.svg', async (req, res, next) => {
   }
 });
 
+// Barcode scanner library for the POS page (served from node_modules)
+app.use('/vendor/html5-qrcode', express.static(path.join(__dirname, 'node_modules', 'html5-qrcode')));
+
 // Pages require a session, except the login page itself
 const PUBLIC_PAGES = new Set(['/login.html']);
 app.use((req, res, next) => {
@@ -82,8 +85,9 @@ const port = Number(process.env.PORT) || 3000;
     await initializePool();
     console.log('Database pool initialized');
     
-    app.listen(port, () => {
-      console.log(`FEFO system is running at http://localhost:${port}`);
+    const host = '0.0.0.0';
+    app.listen(port, host, () => {
+      console.log(`FEFO system is running at http://${host}:${port} (localhost:${port})`);
       console.log('Database:', process.env.DB_NAME || 'stocklot_fefo');
     });
   } catch (error) {

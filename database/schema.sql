@@ -34,7 +34,7 @@ CREATE TABLE IF NOT EXISTS lots (
   expiry_date DATE NOT NULL,
   batch_number VARCHAR(100),
   barcode VARCHAR(100) UNIQUE,
-  status ENUM('active', 'closed', 'expired', 'returned') NOT NULL DEFAULT 'active',
+  status ENUM('active', 'closed', 'damaged', 'returned') NOT NULL DEFAULT 'active',
   created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
   updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
   FOREIGN KEY (product_id) REFERENCES products(id) ON DELETE CASCADE,

@@ -112,11 +112,30 @@ router.get('/:id', async (req, res, next) => {
 });
 
 // Create invoice with items (transaction)
+const PAYMENT_METHODS = ['cash', 'transfer', 'card'];
+
+// Error that is returned to the client with the given status
+function saleError(status, message) {
+  return Object.assign(new Error(message), { status });
+}
+
 router.post('/', async (req, res, next) => {
-  const { cashier_id, items, payment_method, notes } = req.body;
+  const { items, payment_method, notes } = req.body;
+  const cashierId = req.user.id;
   
-  if (!cashier_id || !items || items.length === 0) {
-    return res.status(400).json({ error: 'Missing required fields' });
+  if (!Array.isArray(items) || items.length === 0 || !PAYMENT_METHODS.includes(payment_method)) {
+    return res.status(400).json({ error: 'Missing or invalid required fields' });
+  }
+
+  // Merge repeated lots so each lot is checked once against its stock
+  const quantities = new Map();
+  for (const item of items) {
+    const lotId = Number(item.lot_id);
+    const quantity = Number(item.quantity);
+    if (!Number.isInteger(lotId) || lotId <= 0 || !Number.isInteger(quantity) || quantity <= 0) {
+      return res.status(400).json({ error: 'Invalid item' });
+    }
+    quantities.set(lotId, (quantities.get(lotId) || 0) + quantity);
   }
 
   const connection = await getConnection();
@@ -127,43 +146,66 @@ router.post('/', async (req, res, next) => {
     const dateStr = new Date().toISOString().slice(0, 10).replace(/-/g, '');
     const invoiceNumber = `INV-${dateStr}-${Math.random().toString(36).substring(7).toUpperCase()}`;
 
-    // Calculate total
-    const totalAmount = items.reduce((sum, item) => sum + item.line_total, 0);
+    // Lock each lot and price it from the database, never from the client
+    const lines = [];
+    let totalAmount = 0;
+    for (const [lotId, quantity] of quantities) {
+      const [rows] = await connection.execute(
+        `SELECT l.id, l.product_id, l.quantity, l.status,
+                (l.expiry_date < CURDATE()) AS is_expired, p.unit_price
+         FROM lots l
+         JOIN products p ON l.product_id = p.id
+         WHERE l.id = ?
+         FOR UPDATE`,
+        [lotId]
+      );
+      const lot = rows[0];
+      if (!lot) throw saleError(404, 'Lot not found');
+      if (lot.status !== 'active' || lot.is_expired) throw saleError(409, 'Lot cannot be sold');
+      if (lot.quantity < quantity) throw saleError(409, 'Insufficient stock');
+
+      const unitPrice = Number(lot.unit_price);
+      const lineTotal = Math.round(unitPrice * quantity * 100) / 100;
+      totalAmount += lineTotal;
+      lines.push({ lotId, productId: lot.product_id, quantity, unitPrice, lineTotal });
+    }
+    totalAmount = Math.round(totalAmount * 100) / 100;
 
     // Insert invoice
     const [result] = await connection.execute(
       `INSERT INTO invoices (invoice_number, cashier_id, total_amount, payment_method, notes)
        VALUES (?, ?, ?, ?, ?)`,
-      [invoiceNumber, cashier_id, totalAmount, payment_method || null, notes || null]
+      [invoiceNumber, cashierId, totalAmount, payment_method, notes || null]
     );
     const invoiceId = result.insertId;
 
     // Insert invoice items and update lot quantities
-    for (const item of items) {
+    for (const line of lines) {
       await connection.execute(
         `INSERT INTO invoice_items (invoice_id, lot_id, product_id, quantity, unit_price, line_total)
          VALUES (?, ?, ?, ?, ?, ?)`,
-        [invoiceId, item.lot_id, item.product_id, item.quantity, item.unit_price, item.line_total]
+        [invoiceId, line.lotId, line.productId, line.quantity, line.unitPrice, line.lineTotal]
       );
 
       // Update lot quantity
       await connection.execute(
         `UPDATE lots SET quantity = quantity - ? WHERE id = ?`,
-        [item.quantity, item.lot_id]
+        [line.quantity, line.lotId]
       );
 
       // Record stock movement
       await connection.execute(
         `INSERT INTO stock_movements (lot_id, movement_type, quantity, user_id, reference_id, reference_type)
          VALUES (?, 'sold', ?, ?, ?, 'invoice')`,
-        [item.lot_id, item.quantity, cashier_id, invoiceId]
+        [line.lotId, line.quantity, cashierId, invoiceId]
       );
     }
 
     await connection.commit();
-    res.status(201).json({ id: invoiceId, invoice_number: invoiceNumber });
+    res.status(201).json({ id: invoiceId, invoice_number: invoiceNumber, total_amount: totalAmount });
   } catch (error) {
     await connection.rollback();
+    if (error.status) return res.status(error.status).json({ error: error.message });
     next(error);
   } finally {
     connection.release();

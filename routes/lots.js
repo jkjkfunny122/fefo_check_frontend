@@ -11,6 +11,9 @@ const STATUS_FILTERS = {
   expired: 'l.expiry_date < CURDATE()',
 };
 
+// 'expired' is derived from expiry_date, so it is not a manually set status
+const LOT_STATUSES = ['active', 'closed', 'damaged', 'returned'];
+
 // Get all lots, optionally filtered by expiry status
 router.get('/', async (req, res, next) => {
   const { status } = req.query;
@@ -56,6 +59,28 @@ router.get('/summary/by-status', async (req, res, next) => {
   }
 });
 
+// Look up a lot by its lot barcode (used by the POS scanner)
+router.get('/barcode/:code', async (req, res, next) => {
+  try {
+    const [lot] = await query(
+      `SELECT l.id, l.lot_code, l.barcode, l.quantity, l.status, l.product_id,
+              p.product_name, p.unit_price,
+              DATE_FORMAT(l.expiry_date, '%Y-%m-%d') AS expiry_day,
+              DATEDIFF(l.expiry_date, CURDATE()) AS days_until_expiry
+       FROM lots l
+       JOIN products p ON l.product_id = p.id
+       WHERE l.barcode = ?`,
+      [req.params.code]
+    );
+    if (!lot) {
+      return res.status(404).json({ error: 'Lot not found' });
+    }
+    res.json(lot);
+  } catch (error) {
+    next(error);
+  }
+});
+
 // Get lot by ID
 router.get('/:id', async (req, res, next) => {
   try {
@@ -75,6 +100,15 @@ router.get('/:id', async (req, res, next) => {
   }
 });
 
+// Returns the first lot (other than excludeId) that already uses the given value in the column
+async function findDuplicateLot(column, value, excludeId = 0) {
+  const rows = await query(
+    `SELECT id FROM lots WHERE ${column} = ? AND id <> ? LIMIT 1`,
+    [value, excludeId]
+  );
+  return rows.length > 0;
+}
+
 // Create lot
 router.post('/', async (req, res, next) => {
   const { lot_code, product_id, quantity, expiry_date, batch_number, barcode } = req.body;
@@ -84,6 +118,12 @@ router.post('/', async (req, res, next) => {
   }
 
   try {
+    if (await findDuplicateLot('lot_code', lot_code)) {
+      return res.status(409).json({ error: 'Lot code already exists' });
+    }
+    if (barcode && await findDuplicateLot('barcode', barcode)) {
+      return res.status(409).json({ error: 'Barcode already exists' });
+    }
     const result = await query(
       `INSERT INTO lots (lot_code, product_id, quantity, expiry_date, batch_number, barcode)
        VALUES (?, ?, ?, ?, ?, ?)`,
@@ -98,18 +138,43 @@ router.post('/', async (req, res, next) => {
   }
 });
 
-// Update lot
+// Update lot. lot_code, product_id and barcode are not editable.
 router.put('/:id', async (req, res, next) => {
   const { quantity, expiry_date, batch_number, status } = req.body;
+  if (!Number.isInteger(quantity) || quantity < 0 || !expiry_date) {
+    return res.status(400).json({ error: 'Missing or invalid required fields' });
+  }
+  if (status !== undefined && !LOT_STATUSES.includes(status)) {
+    return res.status(400).json({ error: 'Invalid status' });
+  }
 
   try {
-    await query(
+    const result = await query(
       `UPDATE lots SET quantity = ?, expiry_date = ?, batch_number = ?, status = ?
        WHERE id = ?`,
       [quantity, expiry_date, batch_number || null, status || 'active', req.params.id]
     );
+    if (!result.affectedRows) {
+      return res.status(404).json({ error: 'Lot not found' });
+    }
     res.json({ id: req.params.id, ...req.body });
   } catch (error) {
+    next(error);
+  }
+});
+
+// Delete lot. Fails with 409 when invoices or write-offs still reference it.
+router.delete('/:id', async (req, res, next) => {
+  try {
+    const result = await query('DELETE FROM lots WHERE id = ?', [req.params.id]);
+    if (!result.affectedRows) {
+      return res.status(404).json({ error: 'Lot not found' });
+    }
+    res.json({ id: req.params.id, message: 'Lot deleted' });
+  } catch (error) {
+    if (error.code === 'ER_ROW_IS_REFERENCED_2') {
+      return res.status(409).json({ error: 'Lot is referenced by invoices or write-offs' });
+    }
     next(error);
   }
 });
