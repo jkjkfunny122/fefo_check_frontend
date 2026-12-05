@@ -8,6 +8,7 @@
   <link rel="stylesheet" href="/asset/css/tailwind.css">
   <link rel="stylesheet" href="/asset/css/fefo.css">
   <link rel="stylesheet" href="/asset/css/kanit-font.css">
+  <link rel="stylesheet" href="/vendor/bootstrap-icons/font/bootstrap-icons.css">
   <link rel="stylesheet" href="/asset/css/modal.css">
   <script src="/asset/js/theme.js"></script>
   <script src="/asset/js/navigation.js"></script>
@@ -26,17 +27,17 @@
           <div class="avatar" id="userAvatar">A</div>
           <div class="user-copy"><b id="userName">ผู้ใช้</b><small id="userRole">ระบบ</small></div>
         </div>
-        <button class="theme-switch" id="themeToggle"><span class="theme-icon">◐</span><span>เปลี่ยนธีม</span><span class="shortcut">☼</span></button>
+        <button class="theme-switch" id="themeToggle"><span class="theme-icon"><i class="bi bi-circle-half"></i></span><span>เปลี่ยนธีม</span><span class="shortcut"><i class="bi bi-brightness-high"></i></span></button>
         <div class="demo-note">ระบบจัดการสต็อก · Multi-page</div>
       </div>
     </aside>
     <main class="main-content">
       <header class="topbar">
-        <button class="icon-button mobile-menu" id="menuToggle" aria-label="เปิดเมนู">☰</button>
+        <button class="icon-button mobile-menu" id="menuToggle" aria-label="เปิดเมนู"><i class="bi bi-list"></i></button>
         <div class="breadcrumb"><span>FEFO</span><span class="crumb-slash">/</span><b id="pageCrumb">รายการสินค้า</b></div>
         <div class="top-actions">
           <span class="today-label" id="todayLabel"></span>
-          <button class="icon-button notification-button" title="การแจ้งเตือน">♧<i></i></button>
+          
           <div class="avatar top-avatar" id="topAvatar">A</div>
         </div>
       </header>
@@ -144,6 +145,7 @@
     .content-section h2 { font-size: 18px; font-weight: 600; margin-bottom: 15px; color: #333; }
     .section-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; gap: 20px; flex-wrap: wrap; }
     .section-actions { display: flex; gap: 10px; }
+    @media (max-width: 760px) { .section-actions { flex-wrap: wrap; width: 100%; } .search-input { max-width: none; } }
     .search-input { padding: 8px 12px; border: 1px solid #ddd; border-radius: 6px; font-size: 14px; width: 100%; max-width: 300px; }
     #searchInput { max-width: 480px; min-width: 300px; }
     .table-container { background: white; border-radius: 12px; overflow-x: auto; box-shadow: 0 2px 8px rgba(0,0,0,0.1); }
@@ -404,9 +406,6 @@
 
     document.getElementById('previousPage').addEventListener('click', () => loadData(currentPage - 1, currentSearch));
     document.getElementById('nextPage').addEventListener('click', () => loadData(currentPage + 1, currentSearch));
-    document.getElementById('menuToggle')?.addEventListener('click', () => {
-      document.getElementById('sidebar').classList.toggle('mobile-open');
-    });
 
     document.addEventListener('DOMContentLoaded', () => {
       initUserInfo();

@@ -20,7 +20,7 @@ router.get('/', async (req, res, next) => {
   }
 });
 
-// Get sales totals for the billing summary
+// Get sales totals for the billing summary. Cancelled bills are excluded so they do not count as sales.
 router.get('/summary', async (req, res, next) => {
   try {
     const [summary] = await query(`
@@ -29,12 +29,13 @@ router.get('/summary', async (req, res, next) => {
              COALESCE(SUM(CASE WHEN DATE_FORMAT(created_at, '%Y-%m') = DATE_FORMAT(CURDATE(), '%Y-%m') THEN total_amount ELSE 0 END), 0) AS month_sales,
              COALESCE(SUM(DATE(created_at) = CURDATE()), 0) AS bills_today,
              COALESCE(SUM(DATE_FORMAT(created_at, '%Y-%m') = DATE_FORMAT(CURDATE(), '%Y-%m')), 0) AS month_bills,
-             COALESCE(SUM(status = 'completed'), 0) AS paid_count,
+             COUNT(*) AS paid_count,
              COUNT(*) AS total_count,
              COALESCE(AVG(total_amount), 0) AS avg_bill,
              COALESCE(MAX(total_amount), 0) AS max_bill,
              COALESCE(MIN(total_amount), 0) AS min_bill
       FROM invoices
+      WHERE status = 'completed'
     `);
     res.json({
       totalSales: Number(summary.total_sales),
@@ -62,6 +63,7 @@ router.get('/sellers/ranking', async (req, res, next) => {
              SUM(i.total_amount) AS total_amount
       FROM invoices i
       JOIN users u ON i.cashier_id = u.id
+      WHERE i.status = 'completed'
       GROUP BY u.id, u.display_name
       ORDER BY total_amount DESC, u.id ASC
       LIMIT 5
@@ -195,9 +197,9 @@ router.post('/', async (req, res, next) => {
 
       // Record stock movement
       await connection.execute(
-        `INSERT INTO stock_movements (lot_id, movement_type, quantity, user_id, reference_id, reference_type)
-         VALUES (?, 'sold', ?, ?, ?, 'invoice')`,
-        [line.lotId, line.quantity, cashierId, invoiceId]
+        `INSERT INTO stock_movements (lot_id, movement_type, quantity, user_id, reference_id, reference_type, notes)
+         VALUES (?, 'sold', ?, ?, ?, 'invoice', ?)`,
+        [line.lotId, line.quantity, cashierId, invoiceId, `ขายสินค้าตามบิล ${invoiceNumber}`]
       );
     }
 
@@ -212,19 +214,37 @@ router.post('/', async (req, res, next) => {
   }
 });
 
-// Cancel invoice (refund)
+// Cancel invoice. Every item must get an action: "return" puts the sold quantity back into its lot,
+// "dispose" records it as a write-off. The sold quantity already left stock at sale time, so disposed
+// items are stored as approved write-offs and lot quantities are not changed again.
 router.post('/:id/cancel', async (req, res, next) => {
-  const { return_to_stock = true } = req.body;
-  
+  const { items: dispositions } = req.body;
+  if (!Array.isArray(dispositions) || dispositions.some(d => !d || !['return', 'dispose'].includes(d.action))) {
+    return res.status(400).json({ error: 'items must be an array of { id, action: "return" | "dispose" }' });
+  }
+  const actionByItemId = new Map(dispositions.map(d => [String(d.id), d.action]));
+
   const connection = await getConnection();
   try {
     await connection.beginTransaction();
+
+    // Lock the invoice so a repeated cancel cannot return the same stock twice
+    const [invoices] = await connection.execute(
+      'SELECT id, invoice_number, status FROM invoices WHERE id = ? FOR UPDATE',
+      [req.params.id]
+    );
+    const invoice = invoices[0];
+    if (!invoice) throw saleError(404, 'Invoice not found');
+    if (invoice.status === 'cancelled') throw saleError(409, 'Invoice already cancelled');
 
     // Get invoice items
     const [items] = await connection.execute(
       'SELECT * FROM invoice_items WHERE invoice_id = ?',
       [req.params.id]
     );
+    if (items.length !== actionByItemId.size || items.some(item => !actionByItemId.has(String(item.id)))) {
+      throw saleError(400, 'Each invoice item needs exactly one action');
+    }
 
     // Update invoice status
     await connection.execute(
@@ -232,21 +252,30 @@ router.post('/:id/cancel', async (req, res, next) => {
       ['cancelled', req.params.id]
     );
 
-    if (return_to_stock) {
-      // Return quantities to lots
-      for (const item of items) {
+    for (const item of items) {
+      if (actionByItemId.get(String(item.id)) === 'dispose') {
+        const dateStr = new Date().toISOString().slice(0, 10).replace(/-/g, '');
+        const writeoffCode = `WO-${dateStr}-${Math.random().toString(36).substring(7).toUpperCase()}`;
         await connection.execute(
-          'UPDATE lots SET quantity = quantity + ? WHERE id = ?',
-          [item.quantity, item.lot_id]
+          `INSERT INTO writeoffs (writeoff_code, lot_id, quantity, reason, notes, user_id, status)
+           VALUES (?, ?, ?, 'other', ?, ?, 'approved')`,
+          [writeoffCode, item.lot_id, item.quantity, `ยกเลิกบิล ${invoice.invoice_number}`, req.user.id]
         );
-
-        // Record stock movement
-        await connection.execute(
-          `INSERT INTO stock_movements (lot_id, movement_type, quantity, user_id, reference_id, reference_type)
-           VALUES (?, 'returned', ?, ?, ?, 'invoice_cancel')`,
-          [item.lot_id, item.quantity, 1, req.params.id]
-        );
+        continue;
       }
+
+      // Return quantity to its lot
+      await connection.execute(
+        'UPDATE lots SET quantity = quantity + ? WHERE id = ?',
+        [item.quantity, item.lot_id]
+      );
+
+      // Record stock movement
+      await connection.execute(
+        `INSERT INTO stock_movements (lot_id, movement_type, quantity, user_id, reference_id, reference_type, notes)
+         VALUES (?, 'returned', ?, ?, ?, 'invoice_cancel', ?)`,
+        [item.lot_id, item.quantity, req.user.id, req.params.id, `ยกเลิกบิล ${invoice.invoice_number} (คืนเข้า Lot)`]
+      );
     }
 
     await connection.commit();

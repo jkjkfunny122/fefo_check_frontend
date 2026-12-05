@@ -1,4 +1,5 @@
 const express = require('express');
+const { randomInt } = require('crypto');
 const { query } = require('../lib/database');
 const { paginate } = require('../lib/pagination');
 
@@ -112,27 +113,60 @@ async function findDuplicateLot(column, value, excludeId = 0) {
   return rows.length > 0;
 }
 
-// Create lot
+const LOT_CODE_ATTEMPTS = 5;
+
+// Builds a code like LOT-260612-4821 from the current local date and a random 4-digit suffix
+function generateLotCode(now = new Date()) {
+  const yy = String(now.getFullYear()).slice(-2);
+  const mm = String(now.getMonth() + 1).padStart(2, '0');
+  const dd = String(now.getDate()).padStart(2, '0');
+  return `LOT-${yy}${mm}${dd}-${String(randomInt(10000)).padStart(4, '0')}`;
+}
+
+// Create lot. If lot_code is omitted, the server generates one and uses it as the barcode too.
 router.post('/', async (req, res, next) => {
-  const { lot_code, product_id, quantity, expiry_date, batch_number, barcode } = req.body;
-  
-  if (!lot_code || !product_id || quantity === undefined || !expiry_date) {
+  const { lot_code: requestedLotCode, product_id, quantity, expiry_date, batch_number, barcode } = req.body;
+  const autoGenerate = !requestedLotCode;
+
+  if (!product_id || quantity === undefined || !expiry_date) {
     return res.status(400).json({ error: 'Missing required fields' });
   }
 
   try {
-    if (await findDuplicateLot('lot_code', lot_code)) {
+    if (!autoGenerate && await findDuplicateLot('lot_code', requestedLotCode)) {
       return res.status(409).json({ error: 'Lot code already exists' });
     }
     if (barcode && await findDuplicateLot('barcode', barcode)) {
       return res.status(409).json({ error: 'Barcode already exists' });
     }
-    const result = await query(
-      `INSERT INTO lots (lot_code, product_id, quantity, expiry_date, batch_number, barcode)
-       VALUES (?, ?, ?, ?, ?, ?)`,
-      [lot_code, product_id, quantity, expiry_date, batch_number || null, barcode || null]
-    );
-    res.status(201).json({ id: result.insertId, ...req.body });
+
+    let lotCode = requestedLotCode;
+    let lotBarcode = barcode || null;
+    let result;
+    for (let attempt = 1; ; attempt++) {
+      if (autoGenerate) {
+        lotCode = generateLotCode();
+        if (!lotBarcode) lotBarcode = lotCode;
+        if (await findDuplicateLot('lot_code', lotCode)) {
+          if (attempt >= LOT_CODE_ATTEMPTS) {
+            return res.status(409).json({ error: 'Could not generate a unique lot code, please try again' });
+          }
+          continue;
+        }
+      }
+      try {
+        result = await query(
+          `INSERT INTO lots (lot_code, product_id, quantity, expiry_date, batch_number, barcode)
+           VALUES (?, ?, ?, ?, ?, ?)`,
+          [lotCode, product_id, quantity, expiry_date, batch_number || null, lotBarcode]
+        );
+        break;
+      } catch (error) {
+        // A concurrent request may take the generated code between the check and the insert
+        if (!autoGenerate || error.code !== 'ER_DUP_ENTRY' || attempt >= LOT_CODE_ATTEMPTS) throw error;
+      }
+    }
+    res.status(201).json({ id: result.insertId, ...req.body, lot_code: lotCode, barcode: lotBarcode });
   } catch (error) {
     if (error.code === 'ER_DUP_ENTRY') {
       return res.status(409).json({ error: 'Lot code or barcode already exists' });

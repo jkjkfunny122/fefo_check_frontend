@@ -7,7 +7,9 @@
   <title>รายการตัดจ่าย — FEFO</title>
   <link rel="stylesheet" href="/asset/css/tailwind.css">
   <link rel="stylesheet" href="/asset/css/fefo.css">
+  <link rel="stylesheet" href="/asset/css/modal.css">
   <link rel="stylesheet" href="/asset/css/kanit-font.css">
+  <link rel="stylesheet" href="/vendor/bootstrap-icons/font/bootstrap-icons.css">
   <script src="/asset/js/theme.js"></script>
   <script src="/asset/js/navigation.js"></script>
   <script src="/asset/js/pagination.js"></script>
@@ -25,17 +27,17 @@
           <div class="avatar" id="userAvatar">A</div>
           <div class="user-copy"><b id="userName">ผู้ใช้</b><small id="userRole">ระบบ</small></div>
         </div>
-        <button class="theme-switch" id="themeToggle"><span class="theme-icon">◐</span><span>เปลี่ยนธีม</span><span class="shortcut">☼</span></button>
+        <button class="theme-switch" id="themeToggle"><span class="theme-icon"><i class="bi bi-circle-half"></i></span><span>เปลี่ยนธีม</span><span class="shortcut"><i class="bi bi-brightness-high"></i></span></button>
         <div class="demo-note">ระบบจัดการสต็อก · Multi-page</div>
       </div>
     </aside>
     <main class="main-content">
       <header class="topbar">
-        <button class="icon-button mobile-menu" id="menuToggle" aria-label="เปิดเมนู">☰</button>
+        <button class="icon-button mobile-menu" id="menuToggle" aria-label="เปิดเมนู"><i class="bi bi-list"></i></button>
         <div class="breadcrumb"><span>FEFO</span><span class="crumb-slash">/</span><b id="pageCrumb">รายการตัดจ่าย</b></div>
         <div class="top-actions">
           <span class="today-label" id="todayLabel"></span>
-          <button class="icon-button notification-button" title="การแจ้งเตือน">♧<i></i></button>
+          
           <div class="avatar top-avatar" id="topAvatar">A</div>
         </div>
       </header>
@@ -68,6 +70,7 @@
                 <option value="pending">รอการอนุมัติ</option>
                 <option value="approved">อนุมัติแล้ว</option>
                 <option value="rejected">ปฏิเสธ</option>
+                <option value="returned">คืนสต็อกแล้ว</option>
               </select>
             </div>
           </div>
@@ -82,10 +85,11 @@
                   <th>ผู้ร้องขอ</th>
                   <th>วันที่</th>
                   <th>สถานะ</th>
+                  <th>จัดการ</th>
                 </tr>
               </thead>
               <tbody id="writeoffsBody">
-                <tr><td colspan="7" style="text-align:center;color:#999">กำลังโหลดข้อมูล...</td></tr>
+                <tr><td colspan="8" style="text-align:center;color:#999">กำลังโหลดข้อมูล...</td></tr>
               </tbody>
             </table>
           </div>
@@ -100,6 +104,18 @@
       </section>
     </main>
   </div>
+
+  <dialog id="returnStockDialog" class="modal">
+    <div class="modal-header"><h3>คืนสต็อกเข้า Lot</h3></div>
+    <div class="modal-body">
+      <p>ต้องการคืนสต็อกจากรายการตัดจ่ายนี้เข้า Lot เดิมใช่หรือไม่?</p>
+      <p id="returnStockError" class="form-error" hidden></p>
+    </div>
+    <footer class="modal-footer">
+      <button type="button" class="btn" data-close-dialog>ยกเลิก</button>
+      <button type="button" class="btn btn-primary" id="confirmReturnStockButton">คืนสต็อก</button>
+    </footer>
+  </dialog>
 
   <style>
     .stats-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 20px; margin-bottom: 30px; }
@@ -120,7 +136,9 @@
     .badge { display: inline-block; padding: 4px 8px; border-radius: 4px; font-size: 12px; font-weight: 600; }
     .badge-warning { background: #fff3cd; color: #856404; }
     .badge-success { background: #d4edda; color: #155724; }
-    .badge-danger { background: #f8d7da; color: #721c24; }
+    .badge-info { background: #d1ecf1; color: #0c5460; }
+    .btn-return { padding: 6px 10px; border: 1px solid #667eea; border-radius: 6px; background: white; color: #667eea; font-size: 12px; font-weight: 600; }
+    .btn-return:hover { background: #667eea; color: white; }
     .reason-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 15px; }
     .reason-card { background: white; padding: 15px; border-radius: 8px; box-shadow: 0 2px 6px rgba(0,0,0,0.1); text-align: center; }
     .reason-name { font-weight: 600; color: #333; margin-bottom: 8px; }
@@ -175,7 +193,7 @@
       } catch (error) {
         if (requestId !== latestWriteoffsRequest) return;
         console.error('Error loading data:', error);
-        document.getElementById('writeoffsBody').innerHTML = `<tr><td colspan="7" style="text-align:center;color:red">เกิดข้อผิดพลาดในการโหลดข้อมูล</td></tr>`;
+        document.getElementById('writeoffsBody').innerHTML = `<tr><td colspan="8" style="text-align:center;color:red">เกิดข้อผิดพลาดในการโหลดข้อมูล</td></tr>`;
       }
     }
 
@@ -183,27 +201,67 @@
       renderPaginated('writeoffsBody', writeoffs, renderWriteoffPage);
     }
 
+    function escapeHtml(value) {
+      return String(value ?? '').replace(/[&<>"']/g, (char) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[char]);
+    }
+
     function renderWriteoffPage(writeoffs) {
       const writeoffsBody = document.getElementById('writeoffsBody');
       if (writeoffs.length > 0) {
         writeoffsBody.innerHTML = writeoffs.map(wo => {
-          let badge = 'badge-warning', status = 'รอการอนุมัติ';
-          if (wo.status === 'approved') { badge = 'badge-success'; status = 'อนุมัติแล้ว'; }
+          let badge = 'badge-warning', status = 'รอการอนุมัติ', action = '-';
+          if (wo.status === 'approved') {
+            badge = 'badge-success'; status = 'อนุมัติแล้ว';
+            action = `            <button class="btn-return" data-return-id="${Number(wo.id)}">คืนสต็อก</button>`;
+          }
           else if (wo.status === 'rejected') { badge = 'badge-danger'; status = 'ปฏิเสธ'; }
+          else if (wo.status === 'returned') { badge = 'badge-info'; status = 'คืนสต็อกแล้ว'; }
           return `
             <tr>
               <td>${wo.writeoff_code || wo.id || '-'}</td>
               <td>${wo.product_name || wo.product_id || '-'}</td>
               <td>${wo.quantity || 0}</td>
-              <td>${wo.reason || '-'}</td>
+              <td>${wo.reason || '-'}${wo.notes ? `<br><small style="color:#666">${escapeHtml(wo.notes)}</small>` : ''}</td>
               <td>${wo.user_name || '-'}</td>
               <td>${wo.created_at || '-'}</td>
               <td><span class="badge ${badge}">${status}</span></td>
+              <td>${action}</td>
             </tr>
           `;
         }).join('');
       } else {
-        writeoffsBody.innerHTML = '<tr><td colspan="7" style="text-align:center;color:#999">ไม่มีข้อมูลการตัดจ่าย</td></tr>';
+        writeoffsBody.innerHTML = '<tr><td colspan="8" style="text-align:center;color:#999">ไม่มีข้อมูลการตัดจ่าย</td></tr>';
+      }
+    }
+
+    let returningWriteoffId = null;
+
+    function openReturnStockDialog(id) {
+      returningWriteoffId = id;
+      const error = document.getElementById('returnStockError');
+      error.hidden = true;
+      error.textContent = '';
+      document.getElementById('returnStockDialog').showModal();
+    }
+
+    async function confirmReturnStock() {
+      const confirmButton = document.getElementById('confirmReturnStockButton');
+      const error = document.getElementById('returnStockError');
+      confirmButton.disabled = true;
+      try {
+        const response = await fetch(`/api/writeoffs/${returningWriteoffId}/return-stock`, { method: 'POST' });
+        if (!response.ok) {
+          const body = await response.json().catch(() => ({}));
+          throw new Error(body.error || `API request failed (${response.status})`);
+        }
+        document.getElementById('returnStockDialog').close();
+        await loadSummary();
+        loadData(document.getElementById('filterStatus').value);
+      } catch (err) {
+        error.textContent = `คืนสต็อกไม่สำเร็จ: ${err.message}`;
+        error.hidden = false;
+      } finally {
+        confirmButton.disabled = false;
       }
     }
 
@@ -211,8 +269,16 @@
       loadData(e.target.value);
     });
 
-    document.getElementById('menuToggle')?.addEventListener('click', () => {
-      document.getElementById('sidebar').classList.toggle('mobile-open');
+    document.getElementById('writeoffsBody').addEventListener('click', (e) => {
+      const button = e.target.closest('button[data-return-id]');
+      if (button) openReturnStockDialog(button.dataset.returnId);
+    });
+    document.getElementById('confirmReturnStockButton').addEventListener('click', confirmReturnStock);
+    document.querySelectorAll('[data-close-dialog]').forEach(button => {
+      button.addEventListener('click', () => button.closest('dialog').close());
+    });
+    document.getElementById('returnStockDialog').addEventListener('click', (e) => {
+      if (e.target === e.currentTarget) e.currentTarget.close();
     });
 
     document.addEventListener('DOMContentLoaded', () => {

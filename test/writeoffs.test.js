@@ -10,12 +10,12 @@ const script = html.match(/<script>([\s\S]*?)<\/script>/)[1];
 
 function createPage(fetch) {
   const elements = {};
-  for (const id of ['totalWriteoffs', 'totalQty', 'pendingApproval', 'approvedCount', 'reasonGrid', 'writeoffsBody', 'filterStatus', 'menuToggle']) {
+  for (const id of ['totalWriteoffs', 'totalQty', 'pendingApproval', 'approvedCount', 'reasonGrid', 'writeoffsBody', 'filterStatus', 'menuToggle', 'returnStockDialog', 'confirmReturnStockButton']) {
     elements[id] = { textContent: '', innerHTML: '', addEventListener() {} };
   }
   const errors = [];
   const context = {
-    document: { getElementById: id => elements[id], addEventListener() {} },
+    document: { getElementById: id => elements[id], addEventListener() {}, querySelectorAll: () => [] },
     fetch,
     console: { error: (...args) => errors.push(args) },
   };

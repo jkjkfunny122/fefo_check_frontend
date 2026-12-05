@@ -8,6 +8,7 @@
   <link rel="stylesheet" href="/asset/css/tailwind.css">
   <link rel="stylesheet" href="/asset/css/fefo.css">
   <link rel="stylesheet" href="/asset/css/kanit-font.css">
+  <link rel="stylesheet" href="/vendor/bootstrap-icons/font/bootstrap-icons.css">
   <script src="/asset/js/theme.js"></script>
   <script src="/asset/js/navigation.js"></script>
   <script src="/asset/js/pagination.js"></script>
@@ -29,16 +30,16 @@
           </div>
         </div>
         <button class="theme-switch" id="themeToggle">
-          <span class="theme-icon">◐</span>
+          <span class="theme-icon"><i class="bi bi-circle-half"></i></span>
           <span>เปลี่ยนธีม</span>
-          <span class="shortcut">☼</span>
+          <span class="shortcut"><i class="bi bi-brightness-high"></i></span>
         </button>
         <div class="demo-note">ระบบจัดการสต็อก · Multi-page</div>
       </div>
     </aside>
     <main class="main-content">
       <header class="topbar">
-        <button class="icon-button mobile-menu" id="menuToggle" aria-label="เปิดเมนู">☰</button>
+        <button class="icon-button mobile-menu" id="menuToggle" aria-label="เปิดเมนู"><i class="bi bi-list"></i></button>
         <div class="breadcrumb">
           <span>FEFO</span>
           <span class="crumb-slash">/</span>
@@ -46,7 +47,7 @@
         </div>
         <div class="top-actions">
           <span class="today-label" id="todayLabel"></span>
-          <button class="icon-button notification-button" title="การแจ้งเตือน">♧<i></i></button>
+          
           <div class="avatar top-avatar" id="topAvatar">A</div>
         </div>
       </header>
@@ -78,42 +79,42 @@
           <h2>ส่วนประกอบของระบบ</h2>
           <div class="pages-grid">
             <a href="/warehouse-overview.html" class="page-card">
-              <div class="page-icon">▦</div>
+              <div class="page-icon"><i class="bi bi-grid"></i></div>
               <div class="page-title">ภาพรวมคลังสินค้า</div>
               <div class="page-desc">สถิติและข้อมูลรวมของคลัง</div>
             </a>
             <a href="/product-list.html" class="page-card">
-              <div class="page-icon">◈</div>
+              <div class="page-icon"><i class="bi bi-box-seam"></i></div>
               <div class="page-title">รายการสินค้า</div>
               <div class="page-desc">จัดการรายละเอียดสินค้า</div>
             </a>
             <a href="/lot-management.html" class="page-card">
-              <div class="page-icon">▤</div>
+              <div class="page-icon"><i class="bi bi-layers"></i></div>
               <div class="page-title">จัดการ Lot</div>
               <div class="page-desc">ติดตามและควบคุม Lot สินค้า</div>
             </a>
             <a href="/billing-system.html" class="page-card">
-              <div class="page-icon">▣</div>
+              <div class="page-icon"><i class="bi bi-calculator"></i></div>
               <div class="page-title">ระบบคิดเงิน</div>
               <div class="page-desc">จัดการการชำระเงินและบิล</div>
             </a>
             <a href="/sales-invoices.html" class="page-card">
-              <div class="page-icon">▧</div>
+              <div class="page-icon"><i class="bi bi-receipt"></i></div>
               <div class="page-title">บิลขาย</div>
               <div class="page-desc">ประวัติการขายสินค้า</div>
             </a>
             <a href="/write-offs.html" class="page-card">
-              <div class="page-icon">⇣</div>
+              <div class="page-icon"><i class="bi bi-clipboard-x"></i></div>
               <div class="page-title">รายการตัดจ่าย</div>
               <div class="page-desc">จัดการการตัดจ่ายสินค้า</div>
             </a>
             <a href="/stock-movements.html" class="page-card">
-              <div class="page-icon">↔</div>
+              <div class="page-icon"><i class="bi bi-arrow-left-right"></i></div>
               <div class="page-title">ความเคลื่อนไหวสต็อก</div>
               <div class="page-desc">บันทึกและติดตามการเคลื่อนไหว</div>
             </a>
             <a href="/user-management.html" class="page-card">
-              <div class="page-icon">♙</div>
+              <div class="page-icon"><i class="bi bi-people"></i></div>
               <div class="page-title">จัดการผู้ใช้</div>
               <div class="page-desc">จัดการบัญชีผู้ใช้งาน</div>
             </a>
@@ -284,11 +285,6 @@
         }
       }
     }
-
-    // Mobile menu toggle
-    document.getElementById('menuToggle')?.addEventListener('click', () => {
-      document.getElementById('sidebar').classList.toggle('mobile-open');
-    });
 
     // Initialize
     document.addEventListener('DOMContentLoaded', () => {

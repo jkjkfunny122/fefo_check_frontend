@@ -56,6 +56,9 @@ app.get('/api/barcode/:code.svg', async (req, res, next) => {
 // Barcode decoder (WASM) for the POS page (served from node_modules)
 app.use('/vendor/zxing-wasm', express.static(path.join(__dirname, 'node_modules', 'zxing-wasm', 'dist')));
 
+// Icon font for the sidebar navigation
+app.use('/vendor/bootstrap-icons', express.static(path.join(__dirname, 'node_modules', 'bootstrap-icons')));
+
 // Pages require a session, except the login page itself
 const PUBLIC_PAGES = new Set(['/login.html']);
 app.use((req, res, next) => {

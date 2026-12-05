@@ -105,7 +105,7 @@ CREATE TABLE IF NOT EXISTS writeoffs (
   reason ENUM('expired', 'damaged', 'adjustment', 'other') NOT NULL,
   notes TEXT,
   user_id INT NOT NULL,
-  status ENUM('pending', 'approved', 'rejected') NOT NULL DEFAULT 'pending',
+  status ENUM('pending', 'approved', 'rejected', 'returned') NOT NULL DEFAULT 'pending',
   created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
   updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
   FOREIGN KEY (lot_id) REFERENCES lots(id) ON DELETE RESTRICT,

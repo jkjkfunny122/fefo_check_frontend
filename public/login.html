@@ -24,9 +24,17 @@
     .login-button { width: 100%; padding: 10px; border: none; border-radius: 6px; background: #667eea; color: white; font-size: 15px; font-weight: 600; cursor: pointer; }
     .login-button:disabled { opacity: 0.6; cursor: default; }
     .login-error { min-height: 20px; margin-bottom: 12px; color: #721c24; font-size: 13px; }
+    .login-theme-toggle { position: fixed; top: 16px; right: 16px; padding: 6px 12px; border: 1px solid #ddd; border-radius: 6px; background: white; color: #333; font-size: 13px; cursor: pointer; }
+    body.dark { background: #111827; }
+    body.dark .login-card { background: #1b2537; box-shadow: 0 2px 12px rgba(0,0,0,0.4); }
+    body.dark .login-brand h1, body.dark .remember-row { color: #edf1fa; }
+    body.dark .login-brand small, body.dark .remember-hint, body.dark .login-field label { color: #9ba8bd; }
+    body.dark .login-error { color: #f5a3ab; }
+    body.dark .login-theme-toggle { background: #1b2537; color: #edf1fa; border-color: #2c394e; }
   </style>
 </head>
 <body>
+  <button type="button" id="themeToggle" class="login-theme-toggle">เปลี่ยนธีม</button>
   <main class="login-card">
     <div class="login-brand">
       <span class="brand-mark">F</span>

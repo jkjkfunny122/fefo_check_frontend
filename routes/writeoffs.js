@@ -4,7 +4,7 @@ const { paginate } = require('../lib/pagination');
 
 const router = express.Router();
 
-const STATUS_VALUES = ['pending', 'approved', 'rejected'];
+const STATUS_VALUES = ['pending', 'approved', 'rejected', 'returned'];
 
 // Get all write-offs, optionally filtered by status
 router.get('/', async (req, res, next) => {
@@ -159,6 +159,51 @@ router.post('/:id/reject', async (req, res, next) => {
     res.json({ id: req.params.id, message: 'Write-off rejected' });
   } catch (error) {
     next(error);
+  }
+});
+
+// Return an approved write-off's quantity back to its lot
+router.post('/:id/return-stock', async (req, res, next) => {
+  const connection = await getConnection();
+  try {
+    await connection.beginTransaction();
+
+    const [[writeoff]] = await connection.execute(
+      'SELECT * FROM writeoffs WHERE id = ? FOR UPDATE',
+      [req.params.id]
+    );
+    if (!writeoff) {
+      await connection.rollback();
+      return res.status(404).json({ error: 'Write-off not found' });
+    }
+    if (writeoff.status !== 'approved') {
+      await connection.rollback();
+      return res.status(409).json({ error: 'Only approved write-offs can be returned to stock' });
+    }
+
+    await connection.execute(
+      'UPDATE writeoffs SET status = ? WHERE id = ?',
+      ['returned', req.params.id]
+    );
+
+    await connection.execute(
+      'UPDATE lots SET quantity = quantity + ? WHERE id = ?',
+      [writeoff.quantity, writeoff.lot_id]
+    );
+
+    await connection.execute(
+      `INSERT INTO stock_movements (lot_id, movement_type, quantity, user_id, reference_id, reference_type, notes)
+       VALUES (?, 'returned', ?, ?, ?, 'writeoff_return', ?)`,
+      [writeoff.lot_id, writeoff.quantity, req.user.id, req.params.id, `คืนสต็อกจากการตัดจ่าย ${writeoff.writeoff_code}`]
+    );
+
+    await connection.commit();
+    res.json({ id: req.params.id, message: 'Write-off returned to stock' });
+  } catch (error) {
+    await connection.rollback();
+    next(error);
+  } finally {
+    connection.release();
   }
 });
 

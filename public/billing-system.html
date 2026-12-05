@@ -8,6 +8,7 @@
   <link rel="stylesheet" href="/asset/css/tailwind.css">
   <link rel="stylesheet" href="/asset/css/fefo.css">
   <link rel="stylesheet" href="/asset/css/kanit-font.css">
+  <link rel="stylesheet" href="/vendor/bootstrap-icons/font/bootstrap-icons.css">
   <script src="/asset/js/theme.js"></script>
   <script src="/asset/js/navigation.js"></script>
   <script src="/asset/js/barcode-scanner.js"></script>
@@ -25,13 +26,13 @@
           <div class="avatar" id="userAvatar">A</div>
           <div class="user-copy"><b id="userName">ผู้ใช้งาน</b><small id="userRole">ระบบ</small></div>
         </div>
-        <button class="theme-switch" id="themeToggle"><span class="theme-icon">●</span><span>เปลี่ยนธีม</span><span class="shortcut">▼</span></button>
+        <button class="theme-switch" id="themeToggle"><span class="theme-icon"><i class="bi bi-circle-half"></i></span><span>เปลี่ยนธีม</span><span class="shortcut"><i class="bi bi-brightness-high"></i></span></button>
         <div class="demo-note">ระบบจัดการสต็อก · Multi-page</div>
       </div>
     </aside>
     <main class="main-content">
       <header class="topbar">
-        <button class="icon-button mobile-menu" id="menuToggle" aria-label="เปิดเมนู">☰</button>
+        <button class="icon-button mobile-menu" id="menuToggle" aria-label="เปิดเมนู"><i class="bi bi-list"></i></button>
         <div class="breadcrumb"><span>FEFO</span><span class="crumb-slash">/</span><b>ระบบคิดเงิน</b></div>
         <div class="top-actions">
           <span class="today-label" id="todayLabel"></span>
@@ -135,6 +136,7 @@
     .field-hint.warn { color: var(--red); }
     .checkout-button:disabled { opacity: .5; cursor: not-allowed; transform: none; }
     .pos-cart { position: sticky; top: 83px; align-self: start; }
+    @media (max-width: 760px) { .pos-cart { position: static; } }
   </style>
 
   <script>
@@ -457,10 +459,6 @@
     document.getElementById('paymentMethod').addEventListener('change', updatePayment);
     document.getElementById('cashReceived').addEventListener('input', updatePayment);
     document.getElementById('checkoutButton').addEventListener('click', checkout);
-
-    document.getElementById('menuToggle').addEventListener('click', () => {
-      document.getElementById('sidebar').classList.toggle('open');
-    });
 
     document.addEventListener('DOMContentLoaded', () => {
       const now = new Intl.DateTimeFormat('th-TH', { dateStyle: 'full' }).format(new Date());

@@ -101,7 +101,9 @@ Create new lot
 }
 ```
 
-**Required:** lot_code, product_id, quantity, expiry_date
+**Required:** product_id, quantity, expiry_date
+
+`lot_code` is optional. If it is omitted, the server generates one in the form `LOT-YYMMDD-NNNN` (for example `LOT-260612-4821`) and uses it as the `barcode` when no barcode is sent. A supplied `lot_code` is used as-is and must be unique.
 
 ### PUT /lots/:id
 Update lot details
@@ -186,19 +188,22 @@ Create invoice (atomic transaction)
 6. All in a single transaction
 
 ### POST /invoices/:id/cancel
-Cancel invoice and refund to stock
+Cancel invoice. Every item needs an action: return it to its lot or send it to write-off.
 
 **Body:**
 ```json
 {
-  "return_to_stock": true
+  "items": [
+    { "id": 7, "action": "return" },
+    { "id": 8, "action": "dispose" }
+  ]
 }
 ```
 
 **Operations:**
-1. Sets invoice status to 'cancelled'
-2. Optionally returns quantities to lots
-3. Records 'returned' stock movements
+1. Sets invoice status to 'cancelled' (400 if any item is missing an action, 409 if already cancelled)
+2. `return`: adds the quantity back to its lot and records a 'returned' stock movement
+3. `dispose`: records an approved write-off (reason 'other') without changing lot quantities, since the sale already deducted them
 
 ---
 
@@ -376,6 +381,16 @@ Reject write-off
 **Operations:**
 - Sets status to 'rejected'
 - No stock changes
+
+### POST /writeoffs/:id/return-stock
+Return an approved write-off's quantity to its lot (for example, an approved write-off or a disposed item from a cancelled bill)
+
+**Operations:**
+1. Locks the write-off row. Returns 404 if it does not exist.
+2. Returns 409 unless status = 'approved'.
+3. Sets status to 'returned'
+4. Adds quantity back to the lot
+5. Records stock movement (type = 'returned', note = `คืนสต็อกจากการตัดจ่าย <writeoff_code>`)
 
 ---
 
