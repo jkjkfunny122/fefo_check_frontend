@@ -459,6 +459,12 @@
 
     let printingLotId = null;
 
+    // The label encodes the lot's barcode. Fall back to the lot code when it is empty or has characters
+    // that /api/barcode/:code.svg rejects (the scanner accepts lot codes too).
+    function labelBarcodeValue(lot) {
+      return /^[A-Za-z0-9._-]{1,48}$/.test(lot.barcode ?? '') ? lot.barcode : lot.lot_code;
+    }
+
     function openPrintLabelDialog(id) {
       const lot = lotById.get(String(id));
       if (!lot) return;
@@ -469,7 +475,7 @@
       document.getElementById('labelHeight').value = height;
       document.getElementById('labelCount').value = 1;
       document.getElementById('printLabelInfo').textContent = `${lot.lot_code ?? ''} · ${lot.product_name ?? ''}`;
-      document.getElementById('labelPreviewImage').src = `/api/barcode/${encodeURIComponent(lot.lot_code)}.svg`;
+      document.getElementById('labelPreviewImage').src = `/api/barcode/${encodeURIComponent(labelBarcodeValue(lot))}.svg`;
       updateLabelLayout();
       document.getElementById('printLabelDialog').showModal();
     }
@@ -523,7 +529,7 @@
 
       const { cols, perPage } = labelLayout(width, height);
       const code = escapeHtml(lot.lot_code);
-      const labelHtml = `<div class="label"><b>${escapeHtml(lot.product_name)}</b><img src="/api/barcode/${encodeURIComponent(lot.lot_code)}.svg"><small>${code} · Exp ${escapeHtml(lot.expiry_day)}</small></div>`;
+      const labelHtml = `<div class="label"><b>${escapeHtml(lot.product_name)}</b><img src="/api/barcode/${encodeURIComponent(labelBarcodeValue(lot))}.svg"><small>${code} · Exp ${escapeHtml(lot.expiry_day)}</small></div>`;
       const sheets = [];
       for (let i = 0; i < count; i += perPage) {
         sheets.push(`<div class="sheet">${labelHtml.repeat(Math.min(perPage, count - i))}</div>`);

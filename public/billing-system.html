@@ -10,7 +10,7 @@
   <link rel="stylesheet" href="/asset/css/kanit-font.css">
   <script src="/asset/js/theme.js"></script>
   <script src="/asset/js/navigation.js"></script>
-  <script src="/vendor/html5-qrcode/html5-qrcode.min.js"></script>
+  <script src="/vendor/zxing-wasm/iife/reader/index.js"></script>
 </head>
 <body>
   <div class="app-shell">
@@ -57,10 +57,13 @@
               <div class="pos-hint">ระบบรับเฉพาะบาร์โค้ดของ Lot เท่านั้น ไม่รับบาร์โค้ดสินค้า</div>
               <div class="pos-actions">
                 <button type="button" class="button primary" id="cameraButton">เปิดกล้องสแกน</button>
+                <button type="button" class="button" id="photoScanButton">ถ่ายรูปบาร์โค้ด</button>
+                <input id="photoInput" type="file" accept="image/*" capture="environment" hidden>
                 <span class="field-hint" id="scanStatus"></span>
               </div>
               <div id="cameraBox" class="camera-box" hidden>
-                <div id="reader"></div>
+                <video id="scanVideo" playsinline muted></video>
+                <div class="field-hint">ถือบาร์โค้ดให้กว้างอย่างน้อยครึ่งหนึ่งของภาพ ในที่สว่าง และรอให้ภาพชัดสักครู่</div>
               </div>
             </div>
             <div class="panel lot-preview" id="lastScanned" hidden></div>
@@ -120,6 +123,7 @@
     .pos-search input { border: 0; outline: 0; background: transparent; color: var(--text); width: 100%; }
     .pos-actions { display: flex; align-items: center; gap: 10px; margin-top: 12px; }
     .camera-box { margin-top: 14px; max-width: 420px; }
+    .camera-box video { display: block; width: 100%; border-radius: 8px; background: #000; }
     .lot-preview { padding: 16px; }
     .lot-preview b { display: block; font-size: 13px; margin-bottom: 4px; }
     .lot-preview small { color: var(--muted); font-size: 11px; }
@@ -405,29 +409,216 @@
       }
     }
 
+    // Lot barcodes are Code 128 limited to this charset (same rule as /api/barcode/:code.svg)
+    const LOT_CODE_PATTERN = /^[A-Za-z0-9._-]{1,48}$/;
+    const CONFIRM_READS = 2;
+    const CONFIRM_WINDOW_MS = 1500;
+    const REPEAT_GAP_MS = 1500;
+    let candidateCode = '';
+    let candidateReads = 0;
+    let candidateAt = 0;
+    let lookupBusy = false;
+    let audioContext = null;
+
+    function resetCameraReads() {
+      candidateCode = '';
+      candidateReads = 0;
+      candidateAt = 0;
+    }
+
+    function signalScanSuccess() {
+      navigator.vibrate?.(60);
+      try {
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        if (!AudioCtx) return;
+        audioContext = audioContext || new AudioCtx();
+        const oscillator = audioContext.createOscillator();
+        const gain = audioContext.createGain();
+        oscillator.frequency.value = 1100;
+        gain.gain.value = 0.08;
+        oscillator.connect(gain);
+        gain.connect(audioContext.destination);
+        oscillator.start();
+        oscillator.stop(audioContext.currentTime + 0.1);
+      } catch (error) {
+        console.warn('Beep failed:', error);
+      }
+    }
+
+    // Accept a code only after consecutive identical reads, which filters out one-off misreads
+    async function handleCameraRead(decodedText) {
+      const code = String(decodedText ?? '').trim();
+      if (!LOT_CODE_PATTERN.test(code)) return;
+      const now = Date.now();
+
+      // Same code still in view: keep it "held" so it is not added again until it leaves the frame
+      if (code === lastCode && now - lastCodeAt < REPEAT_GAP_MS) {
+        lastCodeAt = now;
+        return;
+      }
+      if (lookupBusy) return;
+
+      if (code === candidateCode && now - candidateAt <= CONFIRM_WINDOW_MS) {
+        candidateReads += 1;
+      } else {
+        candidateCode = code;
+        candidateReads = 1;
+      }
+      candidateAt = now;
+      if (candidateReads < CONFIRM_READS) return;
+
+      resetCameraReads();
+      lastCode = code;
+      lastCodeAt = now;
+      lookupBusy = true;
+      signalScanSuccess();
+      try {
+        await addLotByCode(code);
+      } finally {
+        lookupBusy = false;
+        lastCodeAt = Date.now();
+      }
+    }
+
+    // Barcode decoding runs on full-resolution frames. Webcam frames are often soft and low-contrast, so when a
+    // plain read fails the frame is sharpened horizontally and binarised with a local threshold before retrying.
+    const MAX_DECODE_WIDTH = 1600;
+    const decodeCanvas = document.createElement('canvas');
+    let nativeDetector;
+
+    if (typeof ZXingWASM !== 'undefined') {
+      ZXingWASM.setZXingModuleOverrides({
+        locateFile: (path, prefix) => (path.endsWith('.wasm') ? `/vendor/zxing-wasm/reader/${path}` : prefix + path),
+      });
+    }
+
+    async function getNativeDetector() {
+      if (nativeDetector !== undefined) return nativeDetector;
+      nativeDetector = null;
+      if ('BarcodeDetector' in window) {
+        try {
+          const formats = await BarcodeDetector.getSupportedFormats();
+          if (formats.includes('code_128')) nativeDetector = new BarcodeDetector({ formats: ['code_128'] });
+        } catch (error) {
+          console.warn('BarcodeDetector unavailable:', error);
+        }
+      }
+      return nativeDetector;
+    }
+
+    function boxBlur(src, width, height, radius, horizontal) {
+      const out = new Float32Array(src.length);
+      const lines = horizontal ? height : width;
+      const length = horizontal ? width : height;
+      const step = horizontal ? 1 : width;
+      for (let line = 0; line < lines; line++) {
+        const base = horizontal ? line * width : line;
+        let sum = 0;
+        let count = 0;
+        for (let i = 0; i <= radius && i < length; i++) { sum += src[base + i * step]; count++; }
+        for (let i = 0; i < length; i++) {
+          out[base + i * step] = sum / count;
+          const leaving = i - radius;
+          const entering = i + radius + 1;
+          if (leaving >= 0) { sum -= src[base + leaving * step]; count--; }
+          if (entering < length) { sum += src[base + entering * step]; count++; }
+        }
+      }
+      return out;
+    }
+
+    function gaussianH(src, width, height, radius) {
+      return boxBlur(boxBlur(boxBlur(src, width, height, radius, true), width, height, radius, true), width, height, radius, true);
+    }
+
+    function enhanceForBarcode(imageData) {
+      const { data, width, height } = imageData;
+      const gray = new Float32Array(width * height);
+      for (let i = 0, j = 0; j < gray.length; i += 4, j++) gray[j] = 0.299 * data[i] + 0.587 * data[i + 1] + 0.114 * data[i + 2];
+      // Bars are vertical: average a few rows to cut noise, then unsharp-mask along x only
+      const smooth = boxBlur(gray, width, height, 3, false);
+      const blurred = gaussianH(smooth, width, height, 3);
+      const sharp = smooth.map((value, i) => value + 4 * (value - blurred[i]));
+      const local = gaussianH(boxBlur(sharp, width, height, 12, false), width, height, 25);
+      const out = new Uint8ClampedArray(data.length);
+      for (let i = 0, j = 0; j < sharp.length; i += 4, j++) {
+        out[i] = out[i + 1] = out[i + 2] = sharp[j] < local[j] - 8 ? 0 : 255;
+        out[i + 3] = 255;
+      }
+      return new ImageData(out, width, height);
+    }
+
+    async function readWithZXing(imageData) {
+      const results = await ZXingWASM.readBarcodes(imageData, { formats: ['Code128'], tryHarder: true, maxNumberOfSymbols: 1 });
+      return results[0]?.text || '';
+    }
+
+    // source: <video>, <canvas>, ImageBitmap or <img>
+    async function decodeBarcode(source, sourceWidth, sourceHeight) {
+      const detector = await getNativeDetector();
+      if (detector) {
+        try {
+          const found = await detector.detect(source);
+          if (found[0]?.rawValue) return found[0].rawValue;
+        } catch (error) {
+          console.warn('Native detect failed:', error);
+        }
+      }
+      const ratio = Math.min(1, MAX_DECODE_WIDTH / sourceWidth);
+      decodeCanvas.width = Math.round(sourceWidth * ratio);
+      decodeCanvas.height = Math.round(sourceHeight * ratio);
+      const context = decodeCanvas.getContext('2d', { willReadFrequently: true });
+      context.drawImage(source, 0, 0, decodeCanvas.width, decodeCanvas.height);
+      const frame = context.getImageData(0, 0, decodeCanvas.width, decodeCanvas.height);
+      return (await readWithZXing(frame)) || readWithZXing(enhanceForBarcode(frame));
+    }
+
+    async function scanLoop(session, video) {
+      while (scanner === session) {
+        if (video.readyState >= 2 && video.videoWidth) {
+          try {
+            const text = await decodeBarcode(video, video.videoWidth, video.videoHeight);
+            if (text && scanner === session) await handleCameraRead(text);
+          } catch (error) {
+            console.warn('Frame decode error:', error);
+          }
+        }
+        await new Promise(resolve => setTimeout(resolve, 60));
+      }
+    }
+
     async function startCamera() {
       if (scanner) return;
-      if (typeof Html5Qrcode === 'undefined') {
+      if (typeof ZXingWASM === 'undefined') {
         showToast('โหลดตัวสแกนไม่สำเร็จ', 'error');
         return;
       }
+      if (!window.isSecureContext || !navigator.mediaDevices?.getUserMedia) {
+        showToast('กล้องใช้ได้เฉพาะเว็บแบบ HTTPS (หรือ localhost) จึงต้องเปิดผ่าน https://', 'error');
+        return;
+      }
+      const session = { stream: null };
+      scanner = session;
       document.getElementById('cameraBox').hidden = false;
       document.getElementById('cameraButton').textContent = 'ปิดกล้อง';
-      scanner = new Html5Qrcode('reader');
+      const video = document.getElementById('scanVideo');
       try {
-        await scanner.start(
-          { facingMode: 'environment' },
-          { fps: 10, qrbox: { width: 260, height: 120 } },
-          decodedText => {
-            const now = Date.now();
-            // Ignore the same code read repeatedly while the camera is still on it
-            if (decodedText === lastCode && now - lastCodeAt < 2000) return;
-            lastCode = decodedText;
-            lastCodeAt = now;
-            addLotByCode(decodedText);
-          },
-          () => {}
-        );
+        session.stream = await navigator.mediaDevices.getUserMedia({
+          video: { facingMode: { ideal: 'environment' }, width: { ideal: 1920 }, height: { ideal: 1080 } },
+          audio: false,
+        });
+        if (scanner !== session) {
+          session.stream.getTracks().forEach(track => track.stop());
+          return;
+        }
+        const [track] = session.stream.getVideoTracks();
+        if (track.getCapabilities?.().focusMode?.includes('continuous')) {
+          await track.applyConstraints({ advanced: [{ focusMode: 'continuous' }] }).catch(() => {});
+        }
+        video.srcObject = session.stream;
+        await video.play();
+        resetCameraReads();
+        scanLoop(session, video);
       } catch (error) {
         console.error('Camera error:', error);
         showToast('เปิดกล้องไม่สำเร็จ ตรวจสอบสิทธิ์การใช้กล้อง', 'error');
@@ -436,11 +627,12 @@
     }
 
     async function stopCamera() {
-      if (scanner) {
-        try { await scanner.stop(); } catch (error) { console.warn('Camera stop error:', error); }
-        scanner.clear?.();
-        scanner = null;
-      }
+      const session = scanner;
+      scanner = null;
+      session?.stream?.getTracks().forEach(track => track.stop());
+      const video = document.getElementById('scanVideo');
+      video.pause();
+      video.srcObject = null;
       document.getElementById('cameraBox').hidden = true;
       document.getElementById('cameraButton').textContent = 'เปิดกล้องสแกน';
     }
@@ -456,6 +648,38 @@
     document.getElementById('cameraButton').addEventListener('click', () => {
       if (scanner) stopCamera();
       else startCamera();
+    });
+
+    // Works without HTTPS: the phone's own camera app takes the photo, then the barcode is decoded from the image
+    document.getElementById('photoScanButton').addEventListener('click', () => {
+      document.getElementById('photoInput').click();
+    });
+
+    document.getElementById('photoInput').addEventListener('change', async event => {
+      const file = event.target.files?.[0];
+      event.target.value = '';
+      if (!file) return;
+      if (typeof ZXingWASM === 'undefined') {
+        showToast('โหลดตัวสแกนไม่สำเร็จ', 'error');
+        return;
+      }
+      setScanStatus('กำลังอ่านบาร์โค้ดจากรูป...');
+      let bitmap;
+      try {
+        bitmap = await createImageBitmap(file);
+        const decodedText = await decodeBarcode(bitmap, bitmap.width, bitmap.height);
+        if (!decodedText) throw new Error('No barcode found in photo');
+        lastCode = decodedText;
+        lastCodeAt = Date.now();
+        await addLotByCode(decodedText);
+      } catch (error) {
+        console.warn('Photo scan failed:', error);
+        showToast('อ่านบาร์โค้ดจากรูปไม่ได้ ลองถ่ายให้ชัดและเต็มบาร์โค้ด หรือพิมพ์รหัส Lot', 'error');
+      } finally {
+        bitmap?.close();
+        setScanStatus('');
+        document.getElementById('barcodeInput').focus();
+      }
     });
 
     document.getElementById('cartItems').addEventListener('click', event => {

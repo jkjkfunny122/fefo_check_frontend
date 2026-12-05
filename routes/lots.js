@@ -59,7 +59,8 @@ router.get('/summary/by-status', async (req, res, next) => {
   }
 });
 
-// Look up a lot by its lot barcode (used by the POS scanner)
+// Look up a lot by its barcode or lot code (used by the POS scanner). Printed labels encode the lot code,
+// while the barcode column may hold a custom value, so both are accepted; an exact barcode match wins.
 router.get('/barcode/:code', async (req, res, next) => {
   try {
     const [lot] = await query(
@@ -69,8 +70,10 @@ router.get('/barcode/:code', async (req, res, next) => {
               DATEDIFF(l.expiry_date, CURDATE()) AS days_until_expiry
        FROM lots l
        JOIN products p ON l.product_id = p.id
-       WHERE l.barcode = ?`,
-      [req.params.code]
+       WHERE l.barcode = ? OR l.lot_code = ?
+       ORDER BY (l.barcode = ?) DESC
+       LIMIT 1`,
+      [req.params.code, req.params.code, req.params.code]
     );
     if (!lot) {
       return res.status(404).json({ error: 'Lot not found' });

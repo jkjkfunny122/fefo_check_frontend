@@ -53,8 +53,8 @@ app.get('/api/barcode/:code.svg', async (req, res, next) => {
   }
 });
 
-// Barcode scanner library for the POS page (served from node_modules)
-app.use('/vendor/html5-qrcode', express.static(path.join(__dirname, 'node_modules', 'html5-qrcode')));
+// Barcode decoder (WASM) for the POS page (served from node_modules)
+app.use('/vendor/zxing-wasm', express.static(path.join(__dirname, 'node_modules', 'zxing-wasm', 'dist')));
 
 // Pages require a session, except the login page itself
 const PUBLIC_PAGES = new Set(['/login.html']);
