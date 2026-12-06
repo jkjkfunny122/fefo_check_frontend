@@ -152,13 +152,32 @@
     </form>
   </dialog>
 
-  <dialog id="deleteLotDialog" class="modal">
-    <div class="modal-header"><h3>ยืนยันการลบ Lot</h3></div>
-    <div class="modal-body"><p id="deleteLotMessage"></p></div>
-    <footer class="modal-footer">
-      <button type="button" class="btn" data-close-dialog>ยกเลิก</button>
-      <button type="button" class="btn btn-danger" id="confirmDeleteLotButton">ลบ</button>
-    </footer>
+  <dialog id="writeoffLotDialog" class="modal">
+    <form id="writeoffLotForm" novalidate>
+      <header class="modal-header">
+        <h3>ตัดจ่ายสินค้า</h3>
+        <button type="button" class="icon-button" data-close-dialog aria-label="ปิด">✕</button>
+      </header>
+      <div class="modal-body">
+        <p id="writeoffLotInfo"></p>
+        <label>สาเหตุการตัดจ่าย *
+          <select name="reason" required>
+            <option value="">เลือกสาเหตุ</option>
+            <option value="expired">สินค้าหมดอายุ</option>
+            <option value="damaged">สินค้าเสียหาย</option>
+            <option value="other">อื่นๆ</option>
+          </select>
+        </label>
+        <label id="writeoffOtherReasonField" hidden>ระบุสาเหตุ *
+          <input name="notes" maxlength="1000">
+        </label>
+        <p class="form-error" id="writeoffFormError" role="alert" hidden></p>
+      </div>
+      <footer class="modal-footer">
+        <button type="button" class="btn" data-close-dialog>ยกเลิก</button>
+        <button type="submit" class="btn btn-primary" id="submitWriteoffButton">ส่งรายการตัดจ่าย</button>
+      </footer>
+    </form>
   </dialog>
 
   <dialog id="printLabelDialog" class="modal">
@@ -179,7 +198,7 @@
         </label>
       </div>
       <p id="labelLayoutInfo" class="field-hint"></p>
-      <p class="field-hint">ขนาดฉลากจะถูกจำไว้และใช้ร่วมกับหน้าสินค้า</p>
+      <p class="field-hint">ขนาดฉลากจะถูกจำแยกตามสินค้า</p>
       <div id="labelPreview" style="border:1px dashed #ccc;padding:8px;text-align:center;overflow:hidden">
         <img id="labelPreviewImage" alt="" style="max-width:100%">
       </div>
@@ -291,7 +310,7 @@
               <td class="row-actions">
                 <button type="button" class="btn btn-small" data-action="print" data-id="${lot.id}">พิมพ์ฉลาก</button>
                 <button type="button" class="btn btn-small" data-action="edit" data-id="${lot.id}">แก้ไข</button>
-                <button type="button" class="btn btn-small btn-danger" data-action="delete" data-id="${lot.id}">ลบ</button>
+                <button type="button" class="btn btn-small btn-danger" data-action="writeoff" data-id="${lot.id}">ตัดจ่าย</button>
               </td>
             </tr>
           `;
@@ -324,7 +343,7 @@
     let currentStatus = '';
     const lotById = new Map();
     let editingLotId = null;
-    let deletingLotId = null;
+    let writingOffLotId = null;
     let toastTimer;
 
     function showToast(message, type = 'success') {
@@ -426,32 +445,68 @@
       }
     }
 
-    function openDeleteLotDialog(id) {
+    function openWriteoffLotDialog(id) {
       const lot = lotById.get(String(id));
       if (!lot) return;
-      deletingLotId = lot.id;
-      document.getElementById('deleteLotMessage').textContent = `ต้องการลบ Lot "${lot.lot_code ?? ''}" ใช่หรือไม่?`;
-      document.getElementById('deleteLotDialog').showModal();
+      if (!Number.isSafeInteger(Number(lot.quantity)) || Number(lot.quantity) <= 0) {
+        showToast('Lot นี้ไม่มีจำนวนคงเหลือให้ตัดจ่าย', 'error');
+        return;
+      }
+      writingOffLotId = lot.id;
+      const form = document.getElementById('writeoffLotForm');
+      form.reset();
+      document.getElementById('writeoffLotInfo').textContent =
+        `${lot.lot_code ?? ''} · ${lot.product_name ?? ''} · จำนวน ${lot.quantity}`;
+      document.getElementById('writeoffOtherReasonField').hidden = true;
+      form.elements.notes.required = false;
+      setWriteoffFormError('');
+      document.getElementById('writeoffLotDialog').showModal();
     }
 
-    async function confirmDeleteLot() {
-      const deleteButton = document.getElementById('confirmDeleteLotButton');
-      deleteButton.disabled = true;
+    function updateWriteoffReasonFields() {
+      const form = document.getElementById('writeoffLotForm');
+      const isOtherReason = form.elements.reason.value === 'other';
+      document.getElementById('writeoffOtherReasonField').hidden = !isOtherReason;
+      form.elements.notes.required = isOtherReason;
+    }
+
+    function setWriteoffFormError(message) {
+      const errorElement = document.getElementById('writeoffFormError');
+      errorElement.textContent = message;
+      errorElement.hidden = !message;
+    }
+
+    async function submitLotWriteoff(event) {
+      event.preventDefault();
+      const form = event.currentTarget;
+      if (!form.reportValidity()) return;
+      const lot = lotById.get(String(writingOffLotId));
+      if (!lot) return;
+
+      const reason = form.elements.reason.value;
+      const payload = { lot_id: Number(lot.id), reason };
+      if (reason === 'other') payload.notes = form.elements.notes.value.trim();
+
+      const submitButton = document.getElementById('submitWriteoffButton');
+      submitButton.disabled = true;
       try {
-        const response = await fetch(`/api/lots/${deletingLotId}`, { method: 'DELETE' });
+        const response = await fetch('/api/writeoffs', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload),
+        });
+        const result = await response.json().catch(() => ({}));
         if (!response.ok) {
-          throw new Error(response.status === 409
-            ? 'ลบไม่ได้ เพราะ Lot ถูกใช้ในรายการขายหรือตัดจ่ายแล้ว'
-            : `ลบไม่สำเร็จ (${response.status})`);
+          throw new Error(result.error || `ส่งรายการตัดจ่ายไม่สำเร็จ (${response.status})`);
         }
-        document.getElementById('deleteLotDialog').close();
-        showToast('ลบ Lot เรียบร้อย');
+        document.getElementById('writeoffLotDialog').close();
+        showToast(`ส่งรายการตัดจ่าย ${result.writeoff_code ?? ''} แล้ว · รออนุมัติ`);
         await refreshLots();
       } catch (error) {
-        document.getElementById('deleteLotMessage').textContent = error.message;
-        showToast(`ลบไม่สำเร็จ: ${error.message}`, 'error');
+        setWriteoffFormError(error.message);
+        showToast(`ส่งรายการตัดจ่ายไม่สำเร็จ: ${error.message}`, 'error');
       } finally {
-        deleteButton.disabled = false;
+        submitButton.disabled = false;
       }
     }
 
@@ -460,6 +515,7 @@
     }
 
     let printingLotId = null;
+    let labelSizeRequestId = 0;
 
     // The label encodes the lot's barcode. Fall back to the lot code when it is empty or has characters
     // that /api/barcode/:code.svg rejects (the scanner accepts lot codes too).
@@ -467,19 +523,32 @@
       return /^[A-Za-z0-9._-]{1,48}$/.test(lot.barcode ?? '') ? lot.barcode : lot.lot_code;
     }
 
-    function openPrintLabelDialog(id) {
+    async function openPrintLabelDialog(id) {
       const lot = lotById.get(String(id));
       if (!lot) return;
-      printingLotId = lot.id;
-      const width = Number(localStorage.getItem('fefo-label-width')) || 50;
-      const height = Number(localStorage.getItem('fefo-label-height')) || 30;
-      document.getElementById('labelWidth').value = width;
-      document.getElementById('labelHeight').value = height;
-      document.getElementById('labelCount').value = 1;
-      document.getElementById('printLabelInfo').textContent = `${lot.lot_code ?? ''} · ${lot.product_name ?? ''}`;
-      document.getElementById('labelPreviewImage').src = `/api/barcode/${encodeURIComponent(labelBarcodeValue(lot))}.svg`;
-      updateLabelLayout();
-      document.getElementById('printLabelDialog').showModal();
+      const requestId = ++labelSizeRequestId;
+      try {
+        const response = await fetch(`/api/products/${encodeURIComponent(lot.product_id)}/label-size`);
+        const labelSize = await response.json();
+        if (!response.ok) throw new Error(labelSize.error || `โหลดขนาดฉลากไม่สำเร็จ (${response.status})`);
+        if (!Number.isInteger(labelSize.width_mm) || labelSize.width_mm < 20 || labelSize.width_mm > 200
+            || !Number.isInteger(labelSize.height_mm) || labelSize.height_mm < 15 || labelSize.height_mm > 200) {
+          throw new TypeError('ข้อมูลขนาดฉลากไม่ถูกต้อง');
+        }
+        if (requestId !== labelSizeRequestId) return;
+        printingLotId = lot.id;
+        document.getElementById('labelWidth').value = labelSize.width_mm;
+        document.getElementById('labelHeight').value = labelSize.height_mm;
+        document.getElementById('labelCount').value = 1;
+        document.getElementById('printLabelInfo').textContent = `${lot.lot_code ?? ''} · ${lot.product_name ?? ''}`;
+        document.getElementById('labelPreviewImage').src = `/api/barcode/${encodeURIComponent(labelBarcodeValue(lot))}.svg`;
+        updateLabelLayout();
+        document.getElementById('printLabelDialog').showModal();
+      } catch (error) {
+        if (requestId !== labelSizeRequestId) return;
+        console.error('Error loading product label size:', error);
+        showToast(`โหลดขนาดฉลากไม่สำเร็จ: ${error.message}`, 'error');
+      }
     }
 
     const A4_WIDTH_MM = 210;
@@ -516,7 +585,7 @@
       confirmButton.disabled = false;
     }
 
-    function printLabel() {
+    async function printLabel() {
       const lot = lotById.get(String(printingLotId));
       if (!lot) return;
       const widthInput = document.getElementById('labelWidth');
@@ -526,29 +595,50 @@
       const count = Math.floor(Number(countInput.value));
       const width = Math.min(200, Math.max(20, Number(widthInput.value)));
       const height = Math.min(200, Math.max(15, Number(heightInput.value)));
-      localStorage.setItem('fefo-label-width', String(width));
-      localStorage.setItem('fefo-label-height', String(height));
-
-      const { cols, perPage } = labelLayout(width, height);
-      const code = escapeHtml(lot.lot_code);
-      const labelHtml = `<div class="label"><b>${escapeHtml(lot.product_name)}</b><img src="/api/barcode/${encodeURIComponent(labelBarcodeValue(lot))}.svg"><small>${code} · Exp ${escapeHtml(lot.expiry_day)}</small></div>`;
-      const sheets = [];
-      for (let i = 0; i < count; i += perPage) {
-        sheets.push(`<div class="sheet">${labelHtml.repeat(Math.min(perPage, count - i))}</div>`);
-      }
       const printWindow = window.open('', '_blank', 'width=520,height=400');
-      if (!printWindow) return showToast('อนุญาต popup เพื่อพิมพ์ฉลากก่อน', 'error');
-      printWindow.document.write(`<!doctype html><html><head><title>Barcode ${code}</title><style>@page{size:A4;margin:${SHEET_MARGIN_MM}mm}body{margin:0;font-family:Arial,sans-serif;font-size:8pt;text-align:center}.sheet{display:grid;grid-template-columns:repeat(${cols},${width}mm);grid-auto-rows:${height}mm;gap:${LABEL_GAP_MM}mm;justify-content:start;break-after:page}.sheet:last-child{break-after:auto}.label{width:${width}mm;height:${height}mm;overflow:hidden;padding:1mm;box-sizing:border-box}.label img{width:95%;height:${Math.max(8, height * .48)}mm;object-fit:fill}.label b,.label small{display:block;margin:1mm}</style></head><body>${sheets.join('')}<script>window.onload=()=>window.print()<\/script></body></html>`);
-      printWindow.document.close();
-      document.getElementById('printLabelDialog').close();
+      const confirmButton = document.getElementById('confirmPrintLabelButton');
+      confirmButton.disabled = true;
+      try {
+        const response = await fetch(`/api/products/${encodeURIComponent(lot.product_id)}/label-size`, {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ width_mm: width, height_mm: height }),
+        });
+        const result = await response.json();
+        if (!response.ok) throw new Error(result.error || `บันทึกขนาดฉลากไม่สำเร็จ (${response.status})`);
+        if (result.width_mm !== width || result.height_mm !== height) {
+          throw new TypeError('บันทึกขนาดฉลากไม่สำเร็จ: ข้อมูลตอบกลับไม่ถูกต้อง');
+        }
+        if (!printWindow) {
+          return showToast('บันทึกขนาดแล้ว แต่ต้องอนุญาต popup เพื่อพิมพ์ฉลาก', 'error');
+        }
+
+        const { cols, perPage } = labelLayout(width, height);
+        const code = escapeHtml(lot.lot_code);
+        const labelHtml = `<div class="label"><b>${escapeHtml(lot.product_name)}</b><img src="/api/barcode/${encodeURIComponent(labelBarcodeValue(lot))}.svg"><small>${code} · Exp ${escapeHtml(lot.expiry_day)}</small></div>`;
+        const sheets = [];
+        for (let i = 0; i < count; i += perPage) {
+          sheets.push(`<div class="sheet">${labelHtml.repeat(Math.min(perPage, count - i))}</div>`);
+        }
+        printWindow.document.write(`<!doctype html><html><head><title>Barcode ${code}</title><style>@page{size:A4;margin:${SHEET_MARGIN_MM}mm}body{margin:0;font-family:Arial,sans-serif;font-size:8pt;text-align:center}.sheet{display:grid;grid-template-columns:repeat(${cols},${width}mm);grid-auto-rows:${height}mm;gap:${LABEL_GAP_MM}mm;justify-content:start;break-after:page}.sheet:last-child{break-after:auto}.label{width:${width}mm;height:${height}mm;overflow:hidden;padding:1mm;box-sizing:border-box}.label img{width:95%;height:${Math.max(8, height * .48)}mm;object-fit:fill}.label b,.label small{display:block;margin:1mm}</style></head><body>${sheets.join('')}<script>window.onload=()=>window.print()<\/script></body></html>`);
+        printWindow.document.close();
+        document.getElementById('printLabelDialog').close();
+      } catch (error) {
+        if (printWindow) printWindow.close();
+        console.error('Error saving product label size:', error);
+        showToast(`บันทึกขนาดฉลากไม่สำเร็จ: ${error.message}`, 'error');
+      } finally {
+        confirmButton.disabled = false;
+      }
     }
 
     function initLotActions() {
       document.getElementById('addLotButton').addEventListener('click', () => openLotForm());
       const lotForm = document.getElementById('lotForm');
       lotForm.addEventListener('submit', saveLot);
-      document.getElementById('confirmDeleteLotButton').addEventListener('click', confirmDeleteLot);
       document.getElementById('confirmPrintLabelButton').addEventListener('click', printLabel);
+      document.getElementById('writeoffLotForm').addEventListener('submit', submitLotWriteoff);
+      document.querySelector('#writeoffLotForm [name="reason"]').addEventListener('change', updateWriteoffReasonFields);
       ['labelWidth', 'labelHeight', 'labelCount'].forEach(id => {
         document.getElementById(id).addEventListener('input', updateLabelLayout);
       });
@@ -565,7 +655,7 @@
         if (!button) return;
         if (button.dataset.action === 'print') openPrintLabelDialog(button.dataset.id);
         else if (button.dataset.action === 'edit') openLotForm(button.dataset.id);
-        else openDeleteLotDialog(button.dataset.id);
+        else if (button.dataset.action === 'writeoff') openWriteoffLotDialog(button.dataset.id);
       });
     }
 

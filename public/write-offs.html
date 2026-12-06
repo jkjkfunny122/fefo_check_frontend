@@ -105,6 +105,20 @@
     </main>
   </div>
 
+  <div class="toast status-badge" id="statusBadge" role="status" aria-live="polite" hidden></div>
+
+  <dialog id="approveWriteoffDialog" class="modal">
+    <div class="modal-header"><h3>ยืนยันอนุมัติการตัดจ่าย</h3></div>
+    <div class="modal-body">
+      <p id="approveWriteoffMessage"></p>
+      <p class="form-error" id="approveWriteoffError" hidden></p>
+    </div>
+    <footer class="modal-footer">
+      <button type="button" class="btn" data-close-dialog>ยกเลิก</button>
+      <button type="button" class="btn btn-primary" id="confirmApproveWriteoffButton">อนุมัติ</button>
+    </footer>
+  </dialog>
+
   <dialog id="returnStockDialog" class="modal">
     <div class="modal-header"><h3>คืนสต็อกเข้า Lot</h3></div>
     <div class="modal-body">
@@ -139,10 +153,15 @@
     .badge-info { background: #d1ecf1; color: #0c5460; }
     .btn-return { padding: 6px 10px; border: 1px solid #667eea; border-radius: 6px; background: white; color: #667eea; font-size: 12px; font-weight: 600; }
     .btn-return:hover { background: #667eea; color: white; }
+    .btn-approve { padding: 6px 10px; border: 1px solid #24966c; border-radius: 6px; background: white; color: #24966c; font-size: 12px; font-weight: 600; }
+    .btn-approve:hover { background: #24966c; color: white; }
     .reason-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 15px; }
     .reason-card { background: white; padding: 15px; border-radius: 8px; box-shadow: 0 2px 6px rgba(0,0,0,0.1); text-align: center; }
     .reason-name { font-weight: 600; color: #333; margin-bottom: 8px; }
     .reason-count { font-size: 24px; font-weight: 700; color: #667eea; }
+    .status-badge { position: fixed; top: 80px; right: 24px; z-index: 40; }
+    .toast.success { background: #24966c; }
+    .toast.error { background: #dc3545; }
   </style>
 
   <script>
@@ -158,6 +177,19 @@
 
 
     let latestWriteoffsRequest = 0;
+    let currentStatus = '';
+    let approvingWriteoffId = null;
+    let toastTimer;
+    const writeoffById = new Map();
+
+    function showToast(message, type = 'success') {
+      const badge = document.getElementById('statusBadge');
+      badge.textContent = message;
+      badge.className = `toast status-badge ${type === 'error' ? 'error' : 'success'}`;
+      badge.hidden = false;
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => { badge.hidden = true; }, 3000);
+    }
 
     async function loadSummary() {
       const response = await fetch('/api/writeoffs/summary');
@@ -198,6 +230,8 @@
     }
 
     function renderWriteoffs(writeoffs) {
+      writeoffById.clear();
+      writeoffs.forEach(writeoff => writeoffById.set(String(writeoff.id), writeoff));
       renderPaginated('writeoffsBody', writeoffs, renderWriteoffPage);
     }
 
@@ -209,13 +243,14 @@
       const writeoffsBody = document.getElementById('writeoffsBody');
       if (writeoffs.length > 0) {
         writeoffsBody.innerHTML = writeoffs.map(wo => {
-          let badge = 'badge-warning', status = 'รอการอนุมัติ', action = '-';
+          let badge = 'badge-warning', status = 'รอการอนุมัติ';
+          let action = `<button class="btn-approve" data-approve-id="${Number(wo.id)}">อนุมัติ</button>`;
           if (wo.status === 'approved') {
             badge = 'badge-success'; status = 'อนุมัติแล้ว';
             action = `            <button class="btn-return" data-return-id="${Number(wo.id)}">คืนสต็อก</button>`;
           }
-          else if (wo.status === 'rejected') { badge = 'badge-danger'; status = 'ปฏิเสธ'; }
-          else if (wo.status === 'returned') { badge = 'badge-info'; status = 'คืนสต็อกแล้ว'; }
+          else if (wo.status === 'rejected') { badge = 'badge-danger'; status = 'ปฏิเสธ'; action = '-'; }
+          else if (wo.status === 'returned') { badge = 'badge-info'; status = 'คืนสต็อกแล้ว'; action = '-'; }
           return `
             <tr>
               <td>${wo.writeoff_code || wo.id || '-'}</td>
@@ -231,6 +266,45 @@
         }).join('');
       } else {
         writeoffsBody.innerHTML = '<tr><td colspan="8" style="text-align:center;color:#999">ไม่มีข้อมูลการตัดจ่าย</td></tr>';
+      }
+    }
+
+    function openApproveWriteoffDialog(id) {
+      const writeoff = writeoffById.get(String(id));
+      if (!writeoff || writeoff.status !== 'pending') return;
+      approvingWriteoffId = writeoff.id;
+      document.getElementById('approveWriteoffMessage').textContent =
+        `อนุมัติรายการ ${writeoff.writeoff_code ?? writeoff.id} · ${writeoff.product_name ?? ''} จำนวน ${writeoff.quantity} ใช่หรือไม่? ระบบจะหักสต็อกจาก Lot`;
+      const error = document.getElementById('approveWriteoffError');
+      error.textContent = '';
+      error.hidden = true;
+      document.getElementById('approveWriteoffDialog').showModal();
+    }
+
+    async function confirmApproveWriteoff() {
+      const confirmButton = document.getElementById('confirmApproveWriteoffButton');
+      const error = document.getElementById('approveWriteoffError');
+      confirmButton.disabled = true;
+      try {
+        const response = await fetch(`/api/writeoffs/${encodeURIComponent(approvingWriteoffId)}/approve`, { method: 'POST' });
+        const body = await response.json().catch(() => ({}));
+        if (!response.ok) {
+          throw new Error(body.error || `อนุมัติรายการไม่สำเร็จ (${response.status})`);
+        }
+        document.getElementById('approveWriteoffDialog').close();
+        showToast('อนุมัติรายการตัดจ่ายและหักสต็อกแล้ว');
+        await loadData(currentStatus);
+        try {
+          await loadSummary();
+        } catch (summaryError) {
+          console.error('Error refreshing write-off summary:', summaryError);
+          showToast('อนุมัติแล้ว แต่โหลดข้อมูลสรุปไม่สำเร็จ', 'error');
+        }
+      } catch (err) {
+        error.textContent = `อนุมัติไม่สำเร็จ: ${err.message}`;
+        error.hidden = false;
+      } finally {
+        confirmButton.disabled = false;
       }
     }
 
@@ -266,16 +340,26 @@
     }
 
     document.getElementById('filterStatus')?.addEventListener('change', (e) => {
-      loadData(e.target.value);
+      currentStatus = e.target.value;
+      loadData(currentStatus);
     });
 
     document.getElementById('writeoffsBody').addEventListener('click', (e) => {
+      const approveButton = e.target.closest('button[data-approve-id]');
+      if (approveButton) {
+        openApproveWriteoffDialog(approveButton.dataset.approveId);
+        return;
+      }
       const button = e.target.closest('button[data-return-id]');
       if (button) openReturnStockDialog(button.dataset.returnId);
     });
+    document.getElementById('confirmApproveWriteoffButton').addEventListener('click', confirmApproveWriteoff);
     document.getElementById('confirmReturnStockButton').addEventListener('click', confirmReturnStock);
     document.querySelectorAll('[data-close-dialog]').forEach(button => {
       button.addEventListener('click', () => button.closest('dialog').close());
+    });
+    document.getElementById('approveWriteoffDialog').addEventListener('click', (e) => {
+      if (e.target === e.currentTarget) e.currentTarget.close();
     });
     document.getElementById('returnStockDialog').addEventListener('click', (e) => {
       if (e.target === e.currentTarget) e.currentTarget.close();

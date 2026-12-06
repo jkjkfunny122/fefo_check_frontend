@@ -36,7 +36,7 @@ async function initializeDatabase() {
         try {
           await connection.query(statement);
         } catch (error) {
-          if (!error.message.includes('already exists')) {
+          if (!error.message.includes('already exists') && error.code !== 'ER_DUP_KEYNAME') {
             throw error;
           }
         }

@@ -9,7 +9,7 @@ let queryImpl = async () => [];
 database.query = (sql, params) => queryImpl(sql, params);
 
 const { hashPassword, verifyPassword, needsRehash } = require('../lib/password');
-const { requireApiAuth, requirePageAuth } = require('../lib/auth');
+const { requireApiAuth, requirePageAuth, requireAdmin } = require('../lib/auth');
 const authRouter = require('../routes/auth');
 
 const sha256 = value => crypto.createHash('sha256').update(value).digest('hex');
@@ -113,6 +113,27 @@ test('page guard redirects anonymous visitors to login with a next parameter', a
     const res = await fetch(urlOf(server, '/index.html'), { redirect: 'manual' });
     assert.equal(res.status, 302);
     assert.equal(res.headers.get('location'), '/login.html?next=%2Findex.html');
+  } finally {
+    server.close();
+  }
+});
+
+test('admin guard rejects other authenticated roles', async () => {
+  const app = express();
+  app.use((req, res, next) => {
+    req.user = { role: req.headers['x-role'] || 'stocker' };
+    next();
+  });
+  app.get('/admin', requireAdmin, (req, res) => res.send('ok'));
+  const server = await listen(app);
+
+  try {
+    const forbidden = await fetch(urlOf(server, '/admin'));
+    assert.equal(forbidden.status, 403);
+    assert.deepEqual(await forbidden.json(), { error: 'Administrator access required' });
+
+    const allowed = await fetch(urlOf(server, '/admin'), { headers: { 'X-Role': 'admin' } });
+    assert.equal(allowed.status, 200);
   } finally {
     server.close();
   }

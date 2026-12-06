@@ -25,6 +25,15 @@ CREATE TABLE IF NOT EXISTS products (
   updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
 );
 
+-- Per-product custom label dimensions; products without a row use the application default.
+CREATE TABLE IF NOT EXISTS product_label_sizes (
+  product_id INT PRIMARY KEY,
+  width_mm SMALLINT UNSIGNED NOT NULL,
+  height_mm SMALLINT UNSIGNED NOT NULL,
+  updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  FOREIGN KEY (product_id) REFERENCES products(id) ON DELETE CASCADE
+);
+
 -- Lots Table
 CREATE TABLE IF NOT EXISTS lots (
   id INT PRIMARY KEY AUTO_INCREMENT,

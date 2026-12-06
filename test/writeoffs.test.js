@@ -10,14 +10,21 @@ const script = html.match(/<script>([\s\S]*?)<\/script>/)[1];
 
 function createPage(fetch) {
   const elements = {};
-  for (const id of ['totalWriteoffs', 'totalQty', 'pendingApproval', 'approvedCount', 'reasonGrid', 'writeoffsBody', 'filterStatus', 'menuToggle', 'returnStockDialog', 'confirmReturnStockButton']) {
-    elements[id] = { textContent: '', innerHTML: '', addEventListener() {} };
+  for (const id of ['totalWriteoffs', 'totalQty', 'pendingApproval', 'approvedCount', 'reasonGrid', 'writeoffsBody', 'filterStatus', 'menuToggle', 'returnStockDialog', 'confirmReturnStockButton', 'approveWriteoffDialog', 'approveWriteoffMessage', 'approveWriteoffError', 'confirmApproveWriteoffButton', 'statusBadge']) {
+    elements[id] = {
+      textContent: '', innerHTML: '', className: '', hidden: false, disabled: false,
+      addEventListener() {},
+      showModal() { this.open = true; },
+      close() { this.open = false; },
+    };
   }
   const errors = [];
   const context = {
     document: { getElementById: id => elements[id], addEventListener() {}, querySelectorAll: () => [] },
     fetch,
     console: { error: (...args) => errors.push(args) },
+    setTimeout,
+    clearTimeout,
   };
   vm.createContext(context);
   vm.runInContext(script, context);
@@ -68,4 +75,26 @@ test('status filter requests filtered write-offs from the API', async () => {
   assert.match(page.elements.writeoffsBody.innerHTML, /Somchai/);
   assert.match(page.elements.writeoffsBody.innerHTML, /รอการอนุมัติ/);
   assert.equal(page.errors.length, 0);
+});
+
+test('pending write-offs open a confirmation modal and approve through the API', async () => {
+  const calls = [];
+  const page = createPage(async (url, options = {}) => {
+    calls.push({ url, options });
+    return { ok: true, status: 200, json: async () => ({ message: 'Write-off approved' }) };
+  });
+  vm.runInContext('writeoffById', page.context).set('12', {
+    id: 12, writeoff_code: 'WO-12', product_name: 'นม', quantity: 3, status: 'pending',
+  });
+  page.context.openApproveWriteoffDialog('12');
+  assert.equal(page.elements.approveWriteoffDialog.open, true);
+  assert.match(page.elements.approveWriteoffMessage.textContent, /WO-12.*จำนวน 3/);
+
+  page.context.loadData = async () => {};
+  page.context.loadSummary = async () => {};
+  await page.context.confirmApproveWriteoff();
+  assert.equal(calls[0].url, '/api/writeoffs/12/approve');
+  assert.equal(calls[0].options.method, 'POST');
+  assert.equal(page.elements.approveWriteoffDialog.open, false);
+  assert.match(page.elements.statusBadge.textContent, /หักสต็อกแล้ว/);
 });

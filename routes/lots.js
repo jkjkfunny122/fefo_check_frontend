@@ -66,7 +66,7 @@ router.get('/barcode/:code', async (req, res, next) => {
   try {
     const [lot] = await query(
       `SELECT l.id, l.lot_code, l.barcode, l.quantity, l.status, l.product_id,
-              p.product_name, p.unit_price,
+              p.product_name, p.unit_price, p.is_active AS product_is_active,
               DATE_FORMAT(l.expiry_date, '%Y-%m-%d') AS expiry_day,
               DATEDIFF(l.expiry_date, CURDATE()) AS days_until_expiry
        FROM lots l
@@ -78,6 +78,9 @@ router.get('/barcode/:code', async (req, res, next) => {
     );
     if (!lot) {
       return res.status(404).json({ error: 'Lot not found' });
+    }
+    if (Number(lot.product_is_active) !== 1) {
+      return res.status(409).json({ error: 'Product is inactive' });
     }
     res.json(lot);
   } catch (error) {

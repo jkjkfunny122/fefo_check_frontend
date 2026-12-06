@@ -6,11 +6,13 @@ const database = require('../lib/database');
 
 const calls = [];
 let invoiceItems = [];
+let productIsActive = 1;
+let rolledBack = false;
 database.query = async () => [];
 database.getConnection = async () => ({
   beginTransaction: async () => {},
   commit: async () => {},
-  rollback: async () => {},
+  rollback: async () => { rolledBack = true; },
   release: () => {},
   execute: async (sql, params) => {
     calls.push({ sql, params });
@@ -19,7 +21,15 @@ database.getConnection = async () => ({
     }
     if (sql.startsWith('SELECT * FROM invoice_items')) return [invoiceItems];
     if (sql.includes('FROM lots l')) {
-      return [[{ id: 3, product_id: 1, quantity: 10, status: 'active', is_expired: 0, unit_price: 20 }]];
+      return [[{
+        id: 3,
+        product_id: 1,
+        quantity: 10,
+        status: 'active',
+        product_is_active: productIsActive,
+        is_expired: 0,
+        unit_price: 20,
+      }]];
     }
     if (sql.startsWith('INSERT INTO invoices')) return [{ insertId: 22 }];
     return [{ affectedRows: 1 }];
@@ -53,10 +63,24 @@ async function request(method, urlPath, body) {
 
 test('sale records a stock movement note naming the invoice', async () => {
   calls.length = 0;
+  productIsActive = 1;
   const result = await request('POST', '', { items: [{ lot_id: 3, quantity: 2 }], payment_method: 'cash' });
   assert.equal(result.status, 201);
   const movement = calls.find(call => call.sql.includes("'sold'"));
   assert.deepEqual(movement.params, [3, 2, 9, 22, 'ขายสินค้าตามบิล ' + result.body.invoice_number]);
+});
+
+test('sale rejects inactive products before creating an invoice', async () => {
+  calls.length = 0;
+  rolledBack = false;
+  productIsActive = 0;
+  const result = await request('POST', '', { items: [{ lot_id: 3, quantity: 2 }], payment_method: 'cash' });
+  productIsActive = 1;
+
+  assert.equal(result.status, 409);
+  assert.equal(result.body.error, 'Product is inactive');
+  assert.equal(calls.some(call => call.sql.startsWith('INSERT INTO invoices')), false);
+  assert.equal(rolledBack, true);
 });
 
 test('cancel rejects a request where an item is missing an action', async () => {

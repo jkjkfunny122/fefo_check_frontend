@@ -82,22 +82,42 @@ router.get('/:id', async (req, res, next) => {
 
 // Create write-off
 router.post('/', async (req, res, next) => {
-  const { lot_id, quantity, reason, notes, user_id } = req.body;
-  
-  if (!lot_id || quantity === undefined || !reason || !user_id) {
-    return res.status(400).json({ error: 'Missing required fields' });
+  const { lot_id, reason, notes } = req.body || {};
+  const allowedReasons = ['expired', 'damaged', 'other'];
+  if (!Number.isSafeInteger(lot_id) || lot_id < 1 || !allowedReasons.includes(reason)
+      || (notes !== undefined && (typeof notes !== 'string' || notes.length > 1000))
+      || (reason === 'other' && (!notes || !notes.trim()))) {
+    return res.status(400).json({ error: 'Invalid lot, reason or notes' });
   }
 
   try {
+    const [lot] = await query('SELECT quantity FROM lots WHERE id = ?', [lot_id]);
+    if (!lot) {
+      return res.status(404).json({ error: 'Lot not found' });
+    }
+    const quantity = Number(lot.quantity);
+    if (!Number.isSafeInteger(quantity) || quantity <= 0) {
+      return res.status(409).json({ error: 'Lot has no quantity available for write-off' });
+    }
+    const [pendingWriteoff] = await query(
+      `SELECT id FROM writeoffs
+       WHERE lot_id = ? AND status = 'pending'
+       LIMIT 1`,
+      [lot_id]
+    );
+    if (pendingWriteoff) {
+      return res.status(409).json({ error: 'This lot already has a write-off awaiting approval' });
+    }
+
     const dateStr = new Date().toISOString().slice(0, 10).replace(/-/g, '');
     const writeoffCode = `WO-${dateStr}-${Math.random().toString(36).substring(7).toUpperCase()}`;
 
     const result = await query(
       `INSERT INTO writeoffs (writeoff_code, lot_id, quantity, reason, notes, user_id, status)
        VALUES (?, ?, ?, ?, ?, ?, 'pending')`,
-      [writeoffCode, lot_id, quantity, reason, notes || null, user_id]
+      [writeoffCode, lot_id, quantity, reason, notes?.trim() || null, req.user.id]
     );
-    res.status(201).json({ id: result.insertId, writeoff_code: writeoffCode });
+    res.status(201).json({ id: result.insertId, writeoff_code: writeoffCode, quantity, status: 'pending' });
   } catch (error) {
     next(error);
   }
@@ -109,9 +129,8 @@ router.post('/:id/approve', async (req, res, next) => {
   try {
     await connection.beginTransaction();
 
-    // Get write-off details
-    const [writeoff] = await connection.execute(
-      'SELECT * FROM writeoffs WHERE id = ?',
+    const [[writeoff]] = await connection.execute(
+      'SELECT * FROM writeoffs WHERE id = ? FOR UPDATE',
       [req.params.id]
     );
 
@@ -119,24 +138,45 @@ router.post('/:id/approve', async (req, res, next) => {
       await connection.rollback();
       return res.status(404).json({ error: 'Write-off not found' });
     }
+    if (writeoff.status !== 'pending') {
+      await connection.rollback();
+      return res.status(409).json({ error: 'Only pending write-offs can be approved' });
+    }
 
-    // Update write-off status
+    const [[lot]] = await connection.execute(
+      'SELECT quantity FROM lots WHERE id = ? FOR UPDATE',
+      [writeoff.lot_id]
+    );
+    if (!lot) {
+      await connection.rollback();
+      return res.status(404).json({ error: 'Lot not found' });
+    }
+    const quantity = Number(writeoff.quantity);
+    const availableQuantity = Number(lot.quantity);
+    if (!Number.isSafeInteger(quantity) || quantity <= 0
+        || !Number.isSafeInteger(availableQuantity) || availableQuantity < quantity) {
+      await connection.rollback();
+      return res.status(409).json({ error: 'Lot does not have enough quantity for this write-off' });
+    }
+
     await connection.execute(
-      'UPDATE writeoffs SET status = ? WHERE id = ?',
-      ['approved', req.params.id]
+      'UPDATE writeoffs SET status = ? WHERE id = ? AND status = ?',
+      ['approved', req.params.id, 'pending']
     );
 
-    // Deduct from lot
-    await connection.execute(
-      'UPDATE lots SET quantity = quantity - ? WHERE id = ?',
-      [writeoff.quantity, writeoff.lot_id]
+    const [lotUpdate] = await connection.execute(
+      'UPDATE lots SET quantity = quantity - ? WHERE id = ? AND quantity >= ?',
+      [quantity, writeoff.lot_id, quantity]
     );
+    if (!lotUpdate.affectedRows) {
+      await connection.rollback();
+      return res.status(409).json({ error: 'Lot does not have enough quantity for this write-off' });
+    }
 
-    // Record stock movement
     await connection.execute(
       `INSERT INTO stock_movements (lot_id, movement_type, quantity, user_id, reference_id, reference_type)
        VALUES (?, ?, ?, ?, ?, 'writeoff')`,
-      [writeoff.lot_id, writeoff.reason === 'expired' ? 'expired' : 'adjustment', writeoff.quantity, writeoff.user_id, req.params.id]
+      [writeoff.lot_id, writeoff.reason === 'expired' ? 'expired' : 'adjustment', quantity, req.user.id, req.params.id]
     );
 
     await connection.commit();

@@ -3,6 +3,16 @@ const { query } = require('../lib/database');
 const { paginate } = require('../lib/pagination');
 
 const router = express.Router();
+const DEFAULT_LABEL_SIZE = { width_mm: 50, height_mm: 30 };
+
+function getProductId(req, res) {
+  const productId = Number(req.params.id);
+  if (!/^[1-9]\d*$/.test(req.params.id) || !Number.isSafeInteger(productId) || productId > 2147483647) {
+    res.status(400).json({ error: 'Invalid product ID' });
+    return null;
+  }
+  return productId;
+}
 
 // Get all products
 router.get('/', async (req, res, next) => {
@@ -30,6 +40,60 @@ router.get('/', async (req, res, next) => {
     const totalProducts = Number((await query('SELECT COUNT(*) AS total FROM products WHERE is_active = TRUE'))[0].total);
     res.json({ ...products, totalProducts });
   } catch (error) {
+    next(error);
+  }
+});
+
+// Get a product's saved label size, or the shared default when it has not been customized.
+router.get('/:id/label-size', async (req, res, next) => {
+  const productId = getProductId(req, res);
+  if (productId === null) return;
+
+  try {
+    const [labelSize] = await query(
+      `SELECT p.id AS product_id, s.width_mm, s.height_mm
+       FROM products p
+       LEFT JOIN product_label_sizes s ON s.product_id = p.id
+       WHERE p.id = ?`,
+      [productId]
+    );
+    if (!labelSize) {
+      return res.status(404).json({ error: 'Product not found' });
+    }
+    res.json({
+      product_id: Number(labelSize.product_id),
+      width_mm: labelSize.width_mm === null ? DEFAULT_LABEL_SIZE.width_mm : Number(labelSize.width_mm),
+      height_mm: labelSize.height_mm === null ? DEFAULT_LABEL_SIZE.height_mm : Number(labelSize.height_mm),
+      is_custom: labelSize.width_mm !== null,
+    });
+  } catch (error) {
+    next(error);
+  }
+});
+
+// Save or update a product's label size.
+router.put('/:id/label-size', async (req, res, next) => {
+  const productId = getProductId(req, res);
+  if (productId === null) return;
+
+  const { width_mm, height_mm } = req.body || {};
+  if (!Number.isInteger(width_mm) || width_mm < 20 || width_mm > 200
+      || !Number.isInteger(height_mm) || height_mm < 15 || height_mm > 200) {
+    return res.status(400).json({ error: 'Label width must be 20-200 mm and height must be 15-200 mm' });
+  }
+
+  try {
+    await query(
+      `INSERT INTO product_label_sizes (product_id, width_mm, height_mm)
+       VALUES (?, ?, ?)
+       ON DUPLICATE KEY UPDATE width_mm = VALUES(width_mm), height_mm = VALUES(height_mm)`,
+      [productId, width_mm, height_mm]
+    );
+    res.json({ product_id: productId, width_mm, height_mm, is_custom: true });
+  } catch (error) {
+    if (error.code === 'ER_NO_REFERENCED_ROW_2') {
+      return res.status(404).json({ error: 'Product not found' });
+    }
     next(error);
   }
 });

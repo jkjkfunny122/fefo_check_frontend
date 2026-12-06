@@ -153,7 +153,7 @@ router.post('/', async (req, res, next) => {
     let totalAmount = 0;
     for (const [lotId, quantity] of quantities) {
       const [rows] = await connection.execute(
-        `SELECT l.id, l.product_id, l.quantity, l.status,
+        `SELECT l.id, l.product_id, l.quantity, l.status, p.is_active AS product_is_active,
                 (l.expiry_date < CURDATE()) AS is_expired, p.unit_price
          FROM lots l
          JOIN products p ON l.product_id = p.id
@@ -163,6 +163,7 @@ router.post('/', async (req, res, next) => {
       );
       const lot = rows[0];
       if (!lot) throw saleError(404, 'Lot not found');
+      if (Number(lot.product_is_active) !== 1) throw saleError(409, 'Product is inactive');
       if (lot.status !== 'active' || lot.is_expired) throw saleError(409, 'Lot cannot be sold');
       if (lot.quantity < quantity) throw saleError(409, 'Insufficient stock');
 

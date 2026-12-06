@@ -238,6 +238,16 @@
           showToast('ไม่พบ Lot จากบาร์โค้ดนี้', 'error');
           return;
         }
+        if (response.status === 409) {
+          const body = await response.json().catch(() => ({}));
+          setScanStatus('');
+          if (body.error === 'Product is inactive') {
+            showToast('สินค้านี้ปิดใช้งานแล้ว ไม่สามารถขายได้', 'error');
+          } else {
+            showToast('Lot นี้ไม่สามารถขายได้', 'error');
+          }
+          return;
+        }
         if (!response.ok) throw new Error(`Lot lookup error: ${response.status}`);
         const lot = await response.json();
 
@@ -397,7 +407,10 @@
         renderCart();
       } catch (error) {
         console.error('Error during checkout:', error);
-        showToast(`ชำระเงินไม่สำเร็จ: ${error.message}`, 'error');
+        const message = error.message === 'Product is inactive'
+          ? 'สินค้านี้ปิดใช้งานแล้ว ไม่สามารถขายได้'
+          : error.message;
+        showToast(`ชำระเงินไม่สำเร็จ: ${message}`, 'error');
       } finally {
         updatePayment();
         document.getElementById('barcodeInput').focus();

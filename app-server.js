@@ -4,7 +4,7 @@ const express = require('express');
 const bwipjs = require('bwip-js');
 const path = require('path');
 const { initializePool, closePool } = require('./lib/database');
-const { requireApiAuth, requirePageAuth } = require('./lib/auth');
+const { requireApiAuth, requirePageAuth, requireAdmin } = require('./lib/auth');
 
 const app = express();
 const publicDir = path.join(__dirname, 'public');
@@ -65,7 +65,10 @@ app.use((req, res, next) => {
   const isGet = req.method === 'GET' || req.method === 'HEAD';
   const isPage = req.path === '/' || req.path.endsWith('.html');
   if (!isGet || !isPage || PUBLIC_PAGES.has(req.path)) return next();
-  return requirePageAuth(req, res, next);
+  return requirePageAuth(req, res, () => {
+    if (req.path === '/user-management.html') return requireAdmin(req, res, next);
+    next();
+  });
 });
 
 // Static files and default route
