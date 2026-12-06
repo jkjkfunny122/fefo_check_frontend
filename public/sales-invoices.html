@@ -7,6 +7,7 @@
   <title>บิลขาย — FEFO</title>
   <link rel="stylesheet" href="/asset/css/tailwind.css">
   <link rel="stylesheet" href="/asset/css/fefo.css">
+  <link rel="stylesheet" href="/asset/css/responsive-tables.css">
   <link rel="stylesheet" href="/asset/css/kanit-font.css">
   <link rel="stylesheet" href="/vendor/bootstrap-icons/font/bootstrap-icons.css">
   <link rel="stylesheet" href="/asset/css/modal.css">
@@ -63,6 +64,28 @@
 
         <div class="content-section">
           <h2>รายการบิลขาย</h2>
+          <form id="invoiceFilters" class="list-filters">
+            <label>ค้นหาเลขบิลหรือผู้ขาย
+              <input id="invoiceSearch" class="filter-input" type="search" maxlength="100" placeholder="พิมพ์เลขบิลหรือชื่อผู้ขาย">
+            </label>
+            <label>สถานะบิล
+              <select id="invoiceStatusFilter" class="filter-select">
+                <option value="">ทุกสถานะ</option>
+                <option value="completed">จ่ายแล้ว</option>
+                <option value="cancelled">ยกเลิก</option>
+              </select>
+            </label>
+            <label>วิธีชำระ
+              <select id="invoicePaymentFilter" class="filter-select">
+                <option value="">ทุกวิธี</option>
+                <option value="cash">เงินสด</option>
+                <option value="transfer">โอนเงิน</option>
+                <option value="card">บัตร</option>
+              </select>
+            </label>
+            <button type="submit" class="btn btn-primary">ค้นหา</button>
+            <button type="button" class="btn" id="clearInvoiceFiltersButton">ล้างตัวกรอง</button>
+          </form>
           <div class="table-container">
             <table id="invoicesTable">
               <thead>
@@ -143,6 +166,9 @@
     .stats-value { font-size: 28px; font-weight: 700; color: #667eea; }
     .content-section { margin-bottom: 30px; }
     .content-section h2 { font-size: 18px; font-weight: 600; margin-bottom: 15px; color: #333; }
+    .list-filters { display: flex; align-items: end; gap: 10px; flex-wrap: wrap; margin-bottom: 16px; }
+    .list-filters label { display: grid; gap: 4px; font-size: 12px; color: #666; }
+    .filter-input { min-width: 230px; padding: 8px 12px; border: 1px solid #ddd; border-radius: 6px; font: inherit; }
     .table-container { background: white; border-radius: 12px; overflow-x: auto; box-shadow: 0 2px 8px rgba(0,0,0,0.1); }
     table { width: 100%; border-collapse: collapse; font-size: 14px; }
     thead { background: #f8f9fa; border-bottom: 2px solid #e9ecef; }
@@ -188,6 +214,7 @@
 
     let invoicesById = new Map();
     let cancellingInvoiceId = null;
+    let latestInvoiceRequest = 0;
     let toastTimer;
 
     function showToast(message, type = 'success') {
@@ -292,12 +319,15 @@
 
     function renderInvoiceDetail(invoice) {
       const money = value => `฿${Number(value || 0).toFixed(2)}`;
+      const paymentLabels = { cash: 'เงินสด', transfer: 'โอนเงิน', card: 'บัตร' };
+      const paymentMethod = paymentLabels[invoice.payment_method] || invoice.payment_method || '-';
       document.getElementById('invoiceDetailTitle').textContent = `รายละเอียดบิล ${invoice.invoice_number || invoice.id}`;
       document.getElementById('invoiceDetailSummary').innerHTML = `
         <dl class="invoice-detail-meta">
           <dt>วันที่</dt><dd>${escapeHtml(invoice.created_at || '-')}</dd>
           <dt>ผู้ขาย</dt><dd>${escapeHtml(invoice.cashier_name || '-')}</dd>
           <dt>สถานะ</dt><dd>${invoice.status === 'completed' ? 'จ่ายแล้ว' : 'ยกเลิก'}</dd>
+          <dt>วิธีชำระ</dt><dd>${escapeHtml(paymentMethod)}</dd>
           <dt>ยอดรวม</dt><dd>${money(invoice.total_amount)}</dd>
         </dl>`;
       document.getElementById('invoiceDetailItems').innerHTML = invoice.items.map(item => `
@@ -334,12 +364,33 @@
       document.querySelectorAll('[data-close-dialog]').forEach(button => {
         button.addEventListener('click', () => button.closest('dialog').close());
       });
+      document.getElementById('invoiceFilters').addEventListener('submit', event => {
+        event.preventDefault();
+        loadData();
+      });
+      document.getElementById('invoiceStatusFilter').addEventListener('change', loadData);
+      document.getElementById('invoicePaymentFilter').addEventListener('change', loadData);
+      document.getElementById('clearInvoiceFiltersButton').addEventListener('click', () => {
+        document.getElementById('invoiceSearch').value = '';
+        document.getElementById('invoiceStatusFilter').value = '';
+        document.getElementById('invoicePaymentFilter').value = '';
+        loadData();
+      });
     }
 
     async function loadData() {
+      const requestId = ++latestInvoiceRequest;
       const invoicesBody = document.getElementById('invoicesBody');
+      const params = [];
+      const search = document.getElementById('invoiceSearch')?.value?.trim() || '';
+      const status = document.getElementById('invoiceStatusFilter')?.value || '';
+      const paymentMethod = document.getElementById('invoicePaymentFilter')?.value || '';
+      if (search) params.push(`search=${encodeURIComponent(search)}`);
+      if (status) params.push(`status=${encodeURIComponent(status)}`);
+      if (paymentMethod) params.push(`payment_method=${encodeURIComponent(paymentMethod)}`);
+      const url = `/api/invoices${params.length ? `?${params.join('&')}` : ''}`;
       try {
-        const invoices = (await fetchAllPages('/api/invoices')).map(inv => {
+        const invoices = (await fetchAllPages(url)).map(inv => {
           const amount = Number(inv.total_amount);
           if (inv.total_amount == null || String(inv.total_amount).trim() === '' || !Number.isFinite(amount)) {
             throw new TypeError('Invalid invoice total');
@@ -347,6 +398,7 @@
           return { ...inv, total_amount: amount };
         });
 
+        if (requestId !== latestInvoiceRequest) return;
         invoicesById = new Map(invoices.map(inv => [String(inv.id), inv]));
         renderPaginated('invoicesBody', invoices, page => {
           if (page.length > 0) {
@@ -366,6 +418,7 @@
           }
         });
       } catch (error) {
+        if (requestId !== latestInvoiceRequest) return;
         console.error('Error loading data:', error);
         invoicesBody.innerHTML = `<tr><td colspan="7" style="text-align:center;color:red">เกิดข้อผิดพลาดในการโหลดข้อมูล</td></tr>`;
       }

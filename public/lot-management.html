@@ -7,6 +7,7 @@
   <title>จัดการ Lot — FEFO</title>
   <link rel="stylesheet" href="/asset/css/tailwind.css">
   <link rel="stylesheet" href="/asset/css/fefo.css">
+  <link rel="stylesheet" href="/asset/css/responsive-tables.css">
   <link rel="stylesheet" href="/asset/css/kanit-font.css">
   <link rel="stylesheet" href="/vendor/bootstrap-icons/font/bootstrap-icons.css">
   <link rel="stylesheet" href="/asset/css/modal.css">
@@ -46,13 +47,31 @@
           <div class="section-header">
             <h2>รายการ Lot ทั้งหมด</h2>
             <div class="filter-group">
+              <form id="lotFilters" class="list-filters">
+                <label>ค้นหา Lot หรือสินค้า
+                  <input id="searchLots" class="filter-input" type="search" maxlength="100" placeholder="รหัส Lot, Barcode หรือชื่อสินค้า">
+                </label>
+                <label>วันหมดอายุ
+                  <select id="filterStatus" class="filter-select">
+                    <option value="">ทั้งหมด</option>
+                    <option value="normal">ปกติ</option>
+                    <option value="expiring">ใกล้หมดอายุ</option>
+                    <option value="expired">หมดอายุ</option>
+                  </select>
+                </label>
+                <label>สถานะ Lot
+                  <select id="filterLotStatus" class="filter-select">
+                    <option value="">ทุกสถานะ</option>
+                    <option value="active">ใช้งาน</option>
+                    <option value="closed">ปิดแล้ว</option>
+                    <option value="damaged">สินค้าเสียหาย</option>
+                    <option value="returned">คืนสินค้า</option>
+                  </select>
+                </label>
+                <button type="submit" class="button">ค้นหา</button>
+                <button type="button" class="button" id="clearLotFiltersButton">ล้างตัวกรอง</button>
+              </form>
               <button type="button" class="button primary" id="addLotButton">+ เพิ่ม Lot</button>
-              <select id="filterStatus" class="filter-select">
-                <option value="">ทั้งหมด</option>
-                <option value="normal">ปกติ</option>
-                <option value="expiring">ใกล้หมดอายุ</option>
-                <option value="expired">หมดอายุ</option>
-              </select>
             </div>
           </div>
           <div class="table-container">
@@ -213,8 +232,11 @@
     .content-section { margin-bottom: 30px; }
     .content-section h2 { font-size: 18px; font-weight: 600; margin-bottom: 15px; color: #333; }
     .section-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; gap: 20px; flex-wrap: wrap; }
-    .filter-group { display: flex; gap: 10px; }
+    .filter-group { display: flex; gap: 10px; align-items: end; flex-wrap: wrap; }
+    .list-filters { display: flex; align-items: end; gap: 10px; flex-wrap: wrap; }
+    .list-filters label { display: grid; gap: 4px; font-size: 12px; color: #666; }
     .filter-select { padding: 8px 12px; border: 1px solid #ddd; border-radius: 6px; font-size: 14px; }
+    .filter-input { min-width: 220px; padding: 8px 12px; border: 1px solid #ddd; border-radius: 6px; font: inherit; }
     .table-container { background: white; border-radius: 12px; overflow-x: auto; box-shadow: 0 2px 8px rgba(0,0,0,0.1); }
     table { width: 100%; border-collapse: collapse; font-size: 14px; }
     thead { background: #f8f9fa; border-bottom: 2px solid #e9ecef; }
@@ -251,9 +273,16 @@
 
     let latestLotsRequest = 0;
 
-    async function loadData(status = '') {
+    async function loadData(status = currentStatus) {
       const requestId = ++latestLotsRequest;
-      const url = status ? `/api/lots?status=${encodeURIComponent(status)}` : '/api/lots';
+      currentStatus = status;
+      const params = [];
+      const search = document.getElementById('searchLots')?.value?.trim() || '';
+      const lotStatus = document.getElementById('filterLotStatus')?.value || '';
+      if (status) params.push(`status=${encodeURIComponent(status)}`);
+      if (lotStatus) params.push(`lot_status=${encodeURIComponent(lotStatus)}`);
+      if (search) params.push(`search=${encodeURIComponent(search)}`);
+      const url = `/api/lots${params.length ? `?${params.join('&')}` : ''}`;
       try {
         const lots = await fetchAllPages(url);
         if (requestId !== latestLotsRequest) return;
@@ -662,6 +691,19 @@
     document.getElementById('filterStatus')?.addEventListener('change', (e) => {
       currentStatus = e.target.value;
       loadData(currentStatus);
+    });
+    document.getElementById('filterLotStatus')?.addEventListener('change', () => loadData(currentStatus));
+    document.getElementById('lotFilters')?.addEventListener('submit', (event) => {
+      event.preventDefault();
+      currentStatus = document.getElementById('filterStatus').value;
+      loadData(currentStatus);
+    });
+    document.getElementById('clearLotFiltersButton')?.addEventListener('click', () => {
+      document.getElementById('searchLots').value = '';
+      document.getElementById('filterStatus').value = '';
+      document.getElementById('filterLotStatus').value = '';
+      currentStatus = '';
+      loadData();
     });
 
     document.addEventListener('DOMContentLoaded', () => {

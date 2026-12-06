@@ -7,6 +7,7 @@
   <title>รายการตัดจ่าย — FEFO</title>
   <link rel="stylesheet" href="/asset/css/tailwind.css">
   <link rel="stylesheet" href="/asset/css/fefo.css">
+  <link rel="stylesheet" href="/asset/css/responsive-tables.css">
   <link rel="stylesheet" href="/asset/css/modal.css">
   <link rel="stylesheet" href="/asset/css/kanit-font.css">
   <link rel="stylesheet" href="/vendor/bootstrap-icons/font/bootstrap-icons.css">
@@ -65,6 +66,7 @@
           <div class="section-header">
             <h2>รายการตัดจ่ายทั้งหมด</h2>
             <div class="filter-group">
+              <input type="search" id="searchWriteoffs" class="search-input" maxlength="100" placeholder="ค้นหาเลขที่ตัดจ่าย สินค้า Lot หรือผู้ร้องขอ" aria-label="ค้นหารายการตัดจ่าย">
               <select id="filterStatus" class="filter-select">
                 <option value="">ทั้งหมด</option>
                 <option value="pending">รอการอนุมัติ</option>
@@ -139,8 +141,13 @@
     .content-section { margin-bottom: 30px; }
     .content-section h2 { font-size: 18px; font-weight: 600; margin-bottom: 15px; color: #333; }
     .section-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; gap: 20px; flex-wrap: wrap; }
-    .filter-group { display: flex; gap: 10px; }
+    .filter-group { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
     .filter-select { padding: 8px 12px; border: 1px solid #ddd; border-radius: 6px; font-size: 14px; }
+    .search-input { width: 280px; max-width: 100%; min-width: 220px; padding: 8px 12px; border: 1px solid #ddd; border-radius: 6px; font-size: 14px; }
+    @media (max-width: 760px) {
+      .filter-group { width: 100%; }
+      .search-input { flex: 1 1 220px; min-width: 0; }
+    }
     .table-container { background: white; border-radius: 12px; overflow-x: auto; box-shadow: 0 2px 8px rgba(0,0,0,0.1); }
     table { width: 100%; border-collapse: collapse; font-size: 14px; }
     thead { background: #f8f9fa; border-bottom: 2px solid #e9ecef; }
@@ -178,7 +185,10 @@
 
     let latestWriteoffsRequest = 0;
     let currentStatus = '';
+    let currentSearch = '';
+    let searchTimer;
     let approvingWriteoffId = null;
+    let canReturnStock = false;
     let toastTimer;
     const writeoffById = new Map();
 
@@ -215,9 +225,13 @@
       }
     }
 
-    async function loadData(status = '') {
+    async function loadData(status = currentStatus, search = currentSearch) {
       const requestId = ++latestWriteoffsRequest;
-      const url = status ? `/api/writeoffs?status=${encodeURIComponent(status)}` : '/api/writeoffs';
+      const filters = [];
+      if (status) filters.push(`status=${encodeURIComponent(status)}`);
+      const searchTerm = search.trim();
+      if (searchTerm) filters.push(`search=${encodeURIComponent(searchTerm)}`);
+      const url = `/api/writeoffs${filters.length ? `?${filters.join('&')}` : ''}`;
       try {
         const writeoffs = await fetchAllPages(url);
         if (requestId !== latestWriteoffsRequest) return;
@@ -247,7 +261,9 @@
           let action = `<button class="btn-approve" data-approve-id="${Number(wo.id)}">อนุมัติ</button>`;
           if (wo.status === 'approved') {
             badge = 'badge-success'; status = 'อนุมัติแล้ว';
-            action = `            <button class="btn-return" data-return-id="${Number(wo.id)}">คืนสต็อก</button>`;
+            action = canReturnStock
+              ? `<button class="btn-return" data-return-id="${Number(wo.id)}">คืนสต็อก</button>`
+              : 'ไม่มีสิทธิ์';
           }
           else if (wo.status === 'rejected') { badge = 'badge-danger'; status = 'ปฏิเสธ'; action = '-'; }
           else if (wo.status === 'returned') { badge = 'badge-info'; status = 'คืนสต็อกแล้ว'; action = '-'; }
@@ -311,6 +327,7 @@
     let returningWriteoffId = null;
 
     function openReturnStockDialog(id) {
+      if (!canReturnStock) return;
       returningWriteoffId = id;
       const error = document.getElementById('returnStockError');
       error.hidden = true;
@@ -319,6 +336,7 @@
     }
 
     async function confirmReturnStock() {
+      if (!canReturnStock) return;
       const confirmButton = document.getElementById('confirmReturnStockButton');
       const error = document.getElementById('returnStockError');
       confirmButton.disabled = true;
@@ -339,9 +357,27 @@
       }
     }
 
+    async function loadReturnStockPermission() {
+      const response = await fetch('/api/auth/me');
+      if (!response.ok) throw new Error(`ไม่สามารถตรวจสอบสิทธิ์ได้ (${response.status})`);
+      const { user } = await response.json();
+      if (!user || !['admin', 'stocker', 'cashier'].includes(user.role)) {
+        throw new Error('ไม่พบข้อมูลสิทธิ์ผู้ใช้');
+      }
+      canReturnStock = user.role !== 'cashier';
+    }
+
+    document.getElementById('searchWriteoffs')?.addEventListener('input', (e) => {
+      currentSearch = e.target.value.trim();
+      latestWriteoffsRequest++;
+      clearTimeout(searchTimer);
+      searchTimer = setTimeout(() => loadData(currentStatus, currentSearch), 250);
+    });
+
     document.getElementById('filterStatus')?.addEventListener('change', (e) => {
       currentStatus = e.target.value;
-      loadData(currentStatus);
+      clearTimeout(searchTimer);
+      loadData(currentStatus, currentSearch);
     });
 
     document.getElementById('writeoffsBody').addEventListener('click', (e) => {
@@ -368,11 +404,18 @@
     document.addEventListener('DOMContentLoaded', () => {
       initUserInfo();
       initNavigation();
+      loadReturnStockPermission().then(
+        () => loadData(),
+        error => {
+          console.error('Error loading return-stock permission:', error);
+          showToast('ตรวจสอบสิทธิ์ไม่สำเร็จ จึงปิดการคืนสต็อกไว้ก่อน', 'error');
+          loadData();
+        }
+      );
       loadSummary().catch(error => {
         console.error('Error loading summary:', error);
         document.getElementById('reasonGrid').innerHTML = '<div style="text-align:center;color:red">โหลดข้อมูลสรุปไม่สำเร็จ</div>';
       });
-      loadData();
     });
   </script>
 </body>

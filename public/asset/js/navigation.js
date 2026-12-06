@@ -24,8 +24,32 @@ function initNavigation() {
     </button>
   `;
 
+  initializeResponsiveTables();
   initSidebar();
   loadCurrentUser();
+}
+
+function initializeResponsiveTables() {
+  if (typeof document.querySelectorAll !== 'function') return;
+
+  document.querySelectorAll('.table-container table').forEach(table => {
+    const headers = Array.from(table.querySelectorAll('thead tr:last-child th'), header => header.textContent.trim());
+    if (headers.length === 0) return;
+
+    const addLabels = () => {
+      table.querySelectorAll('tbody tr').forEach(row => {
+        Array.from(row.cells).forEach((cell, index) => {
+          if (cell.colSpan > 1 || cell.hasAttribute('data-label')) return;
+          if (headers[index]) cell.setAttribute('data-label', headers[index]);
+        });
+      });
+    };
+
+    addLabels();
+    if (typeof MutationObserver === 'undefined') return;
+    const observer = new MutationObserver(addLabels);
+    observer.observe(table, { childList: true, subtree: true });
+  });
 }
 
 const SIDEBAR_COLLAPSED_KEY = 'fefo-sidebar-collapsed';

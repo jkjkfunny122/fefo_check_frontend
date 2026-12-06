@@ -36,12 +36,70 @@ test('navigation highlights only the matching route', () => {
 });
 
 test('each page loads and initializes shared navigation', () => {
+  const tablePages = new Set([
+    'warehouse-overview.html',
+    'product-list.html',
+    'lot-management.html',
+    'billing-system.html',
+    'sales-invoices.html',
+    'write-offs.html',
+    'stock-movements.html',
+    'user-management.html',
+  ]);
   for (const name of ['index.html', 'warehouse-overview.html', ...routes.slice(3, 10).map(([route]) => route.slice(1))]) {
     const html = fs.readFileSync(path.join(publicDir, name), 'utf8');
     assert.match(html, /<script src="\/asset\/js\/navigation\.js"><\/script>/, name);
     assert.match(html, /initNavigation\(\);/, name);
     assert.doesNotMatch(html, /function initNavigation\(/, name);
+    if (tablePages.has(name)) assert.match(html, /responsive-tables\.css/, name);
   }
+});
+
+test('shared responsive table labels apply to existing and dynamically rendered cells', () => {
+  const makeCell = (colSpan = 1) => ({
+    colSpan,
+    attributes: {},
+    hasAttribute(name) { return Object.prototype.hasOwnProperty.call(this.attributes, name); },
+    setAttribute(name, value) { this.attributes[name] = value; },
+  });
+  const firstRow = { cells: [makeCell(), makeCell()] };
+  const rows = [firstRow];
+  const headers = [{ textContent: 'รหัส' }, { textContent: 'ชื่อสินค้า' }];
+  const table = {
+    querySelectorAll(selector) {
+      if (selector === 'thead tr:last-child th') return headers;
+      if (selector === 'tbody tr') return rows;
+      return [];
+    },
+  };
+  let updateLabels;
+  class TestMutationObserver {
+    constructor(callback) { updateLabels = callback; }
+    observe(target, options) {
+      assert.equal(target, table);
+      assert.equal(options.childList, true);
+      assert.equal(options.subtree, true);
+    }
+  }
+  const context = {
+    document: { querySelectorAll: selector => (selector === '.table-container table' ? [table] : []) },
+    MutationObserver: TestMutationObserver,
+  };
+
+  vm.runInNewContext(`${script}\ninitializeResponsiveTables();`, context);
+  assert.equal(firstRow.cells[0].attributes['data-label'], 'รหัส');
+  assert.equal(firstRow.cells[1].attributes['data-label'], 'ชื่อสินค้า');
+
+  const dynamicRow = { cells: [makeCell(), makeCell()] };
+  rows.push(dynamicRow);
+  updateLabels();
+  assert.equal(dynamicRow.cells[0].attributes['data-label'], 'รหัส');
+  assert.equal(dynamicRow.cells[1].attributes['data-label'], 'ชื่อสินค้า');
+
+  const summaryRow = { cells: [makeCell(2)] };
+  rows.push(summaryRow);
+  updateLabels();
+  assert.equal(summaryRow.cells[0].hasAttribute('data-label'), false);
 });
 
 function createElement() {

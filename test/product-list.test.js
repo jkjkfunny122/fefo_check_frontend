@@ -5,6 +5,7 @@ const path = require('node:path');
 const vm = require('node:vm');
 
 const html = fs.readFileSync(path.join(__dirname, '..', 'public', 'product-list.html'), 'utf8');
+const responsiveCss = fs.readFileSync(path.join(__dirname, '..', 'public', 'asset', 'css', 'responsive-tables.css'), 'utf8');
 const script = html.match(/<script>([\s\S]*?)<\/script>/)[1];
 
 function createPage(fetch) {
@@ -90,6 +91,28 @@ test('uses API totals, searches the API and requests the selected result page', 
   assert.equal(new URL(calls[2], 'http://localhost').searchParams.get('search'), 'นม &');
   assert.match(page.elements.productsBody.innerHTML, /฿0\.00/);
   assert.equal(page.errors.length, 0);
+});
+
+test('product rows include labels and switch to cards on narrow screens', () => {
+  const page = createPage(async () => {});
+  page.context.renderProductPage([{
+    id: 1,
+    product_code: 'P001',
+    product_name: 'นม',
+    unit: 'ขวด',
+    unit_price: 25,
+    description: 'นมสด',
+    is_active: 1,
+  }]);
+
+  assert.match(page.elements.productsBody.innerHTML, /data-label="ชื่อสินค้า">นม/);
+  assert.match(page.elements.productsBody.innerHTML, /data-label="จัดการ"/);
+  assert.match(responsiveCss, /@media\s*\(max-width:\s*600px\)/);
+  assert.match(responsiveCss, /\.table-container table tbody tr\s*\{\s*display:\s*block/);
+  assert.match(responsiveCss, /\.table-container table tbody td::before\s*\{\s*content:\s*attr\(data-label\)/);
+  assert.match(responsiveCss, /tbody td\[data-label="จัดการ"\]\s*\{\s*display:\s*flex/);
+  assert.match(responsiveCss, /tbody td\[data-label="จัดการ"\]::before\s*\{\s*content:\s*none/);
+  assert.match(responsiveCss, /tbody td\[data-label="จัดการ"\] button\s*\{\s*flex:\s*1 1 0/);
 });
 
 test('ignores stale requests after the search changes', async () => {

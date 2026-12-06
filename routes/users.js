@@ -41,12 +41,33 @@ async function hasOtherActiveAdmin(userId) {
 
 // Get all users, optionally filtered by status
 router.get('/', async (req, res, next) => {
-  const { status } = req.query;
+  const { status, search } = req.query;
   if (status !== undefined && status !== '' && !STATUS_VALUES.includes(status)) {
     return res.status(400).json({ error: 'Invalid status' });
   }
-  const whereSql = status ? 'WHERE is_active = ?' : '';
-  const params = status ? [status === 'active' ? 1 : 0] : [];
+  if (search !== undefined && (typeof search !== 'string' || search.length > 100)) {
+    return res.status(400).json({ error: 'Invalid search' });
+  }
+  const conditions = [];
+  const params = [];
+  if (status) {
+    conditions.push('is_active = ?');
+    params.push(status === 'active' ? 1 : 0);
+  }
+  const searchTerm = (search || '').trim();
+  if (searchTerm) {
+    conditions.push(`(LOCATE(LOWER(?), LOWER(CAST(id AS CHAR))) > 0
+      OR LOCATE(LOWER(?), LOWER(username)) > 0
+      OR LOCATE(LOWER(?), LOWER(display_name)) > 0
+      OR LOCATE(LOWER(?), LOWER(role)) > 0
+      OR LOCATE(LOWER(?), LOWER(CASE role
+        WHEN 'admin' THEN 'ผู้ดูแลระบบ'
+        WHEN 'stocker' THEN 'เจ้าหน้าที่คลัง'
+        WHEN 'cashier' THEN 'แคชเชียร์'
+      END)) > 0)`);
+    params.push(searchTerm, searchTerm, searchTerm, searchTerm, searchTerm);
+  }
+  const whereSql = conditions.length ? `WHERE ${conditions.join(' AND ')}` : '';
 
   try {
     const users = await paginate(

@@ -3,17 +3,44 @@ const { query, getConnection } = require('../lib/database');
 const { paginate } = require('../lib/pagination');
 
 const router = express.Router();
+const PAYMENT_METHODS = ['cash', 'transfer', 'card'];
 
 // Get all invoices
 router.get('/', async (req, res, next) => {
+  const { search, status, payment_method: paymentMethod } = req.query;
+  if ((search !== undefined && (typeof search !== 'string' || search.length > 100))
+      || (status !== undefined && status !== '' && !['completed', 'cancelled'].includes(status))
+      || (paymentMethod !== undefined && paymentMethod !== '' && !PAYMENT_METHODS.includes(paymentMethod))) {
+    return res.status(400).json({ error: 'Invalid invoice filters' });
+  }
+
+  const conditions = [];
+  const params = [];
+  const searchTerm = (search || '').trim();
+  if (searchTerm) {
+    conditions.push(`(LOCATE(LOWER(?), LOWER(i.invoice_number)) > 0
+      OR LOCATE(LOWER(?), LOWER(u.display_name)) > 0)`);
+    params.push(searchTerm, searchTerm);
+  }
+  if (status) {
+    conditions.push('i.status = ?');
+    params.push(status);
+  }
+  if (paymentMethod) {
+    conditions.push('i.payment_method = ?');
+    params.push(paymentMethod);
+  }
+  const whereSql = conditions.length ? `WHERE ${conditions.join(' AND ')}` : '';
+
   try {
     const invoices = await paginate(`
       SELECT i.*, u.display_name as cashier_name,
              (SELECT COUNT(*) FROM invoice_items ii WHERE ii.invoice_id = i.id) AS item_count
       FROM invoices i
       JOIN users u ON i.cashier_id = u.id
+      ${whereSql}
       ORDER BY i.created_at DESC, i.id DESC
-    `, [], req.query.page);
+    `, params, req.query.page);
     res.json(invoices);
   } catch (error) {
     next(error);
@@ -114,7 +141,6 @@ router.get('/:id', async (req, res, next) => {
 });
 
 // Create invoice with items (transaction)
-const PAYMENT_METHODS = ['cash', 'transfer', 'card'];
 
 // Error that is returned to the client with the given status
 function saleError(status, message) {

@@ -1,0 +1,96 @@
+@media (max-width: 600px) {
+  .main-content .table-container {
+    overflow: visible;
+    background: transparent;
+    border-radius: 0;
+    box-shadow: none;
+  }
+
+  .table-container table,
+  .table-container table tbody {
+    display: block;
+    width: 100%;
+  }
+
+  .table-container table {
+    border-collapse: separate;
+  }
+
+  .table-container table thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+    border: 0;
+  }
+
+  .table-container table tbody tr {
+    display: block;
+    margin-bottom: 12px;
+    padding: 12px;
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    box-shadow: var(--shadow);
+  }
+
+  .table-container table tbody td {
+    display: grid;
+    grid-template-columns: 88px minmax(0, 1fr);
+    gap: 8px;
+    min-width: 0;
+    padding: 8px 0;
+    border-bottom: 1px solid var(--line);
+    color: var(--text);
+    overflow-wrap: anywhere;
+  }
+
+  .table-container table tbody td::before {
+    content: attr(data-label);
+    color: var(--muted);
+    font-size: 12px;
+    font-weight: 600;
+  }
+
+  .table-container table tbody td:last-child {
+    border-bottom: 0;
+  }
+
+  .table-container table tbody td[colspan] {
+    display: block;
+    text-align: center;
+  }
+
+  .table-container table tbody td[colspan]::before {
+    content: none;
+  }
+
+  .table-container table tbody td[data-label="จัดการ"] {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    white-space: normal;
+  }
+
+  .table-container table tbody td[data-label="จัดการ"]::before {
+    content: none;
+  }
+
+  .table-container table tbody td[data-label="จัดการ"] .table-actions {
+    display: flex;
+    flex-wrap: nowrap;
+    gap: 6px;
+    width: 100%;
+  }
+
+  .table-container table tbody td[data-label="จัดการ"] button {
+    flex: 1 1 0;
+    min-width: 0;
+    min-height: 40px;
+    white-space: normal;
+  }
+}

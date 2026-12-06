@@ -7,6 +7,7 @@
   <title>จัดการผู้ใช้ — FEFO</title>
   <link rel="stylesheet" href="/asset/css/tailwind.css">
   <link rel="stylesheet" href="/asset/css/fefo.css">
+  <link rel="stylesheet" href="/asset/css/responsive-tables.css">
   <link rel="stylesheet" href="/asset/css/kanit-font.css">
   <link rel="stylesheet" href="/vendor/bootstrap-icons/font/bootstrap-icons.css">
   <link rel="stylesheet" href="/asset/css/modal.css">
@@ -66,6 +67,7 @@
             <h2>รายชื่อผู้ใช้</h2>
             <div class="filter-group">
               <button type="button" class="button primary" id="addUserButton">+ เพิ่มผู้ใช้</button>
+              <input type="search" id="searchUsers" class="search-input" maxlength="100" placeholder="ค้นหาชื่อผู้ใช้ ชื่อจริง หรือบทบาท" aria-label="ค้นหาผู้ใช้">
               <select id="filterStatus" class="filter-select">
                 <option value="">ทั้งหมด</option>
                 <option value="active">ใช้งาน</option>
@@ -184,8 +186,13 @@
     .content-section { margin-bottom: 30px; }
     .content-section h2 { font-size: 18px; font-weight: 600; margin-bottom: 15px; color: #333; }
     .section-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; gap: 20px; flex-wrap: wrap; }
-    .filter-group { display: flex; gap: 10px; }
+    .filter-group { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
     .filter-select { padding: 8px 12px; border: 1px solid #ddd; border-radius: 6px; font-size: 14px; }
+    .search-input { width: 280px; max-width: 100%; min-width: 220px; padding: 8px 12px; border: 1px solid #ddd; border-radius: 6px; font-size: 14px; }
+    @media (max-width: 760px) {
+      .filter-group { width: 100%; }
+      .search-input { flex: 1 1 220px; min-width: 0; }
+    }
     .table-container { background: white; border-radius: 12px; overflow-x: auto; box-shadow: 0 2px 8px rgba(0,0,0,0.1); }
     table { width: 100%; border-collapse: collapse; font-size: 14px; }
     thead { background: #f8f9fa; border-bottom: 2px solid #e9ecef; }
@@ -225,6 +232,8 @@
 
     let latestUsersRequest = 0;
     let currentStatus = '';
+    let currentSearch = '';
+    let searchTimer;
     let editingUserId = null;
     let deletingUserId = null;
     let toastTimer;
@@ -286,9 +295,13 @@
       }
     }
 
-    async function loadData(status = '') {
+    async function loadData(status = currentStatus, search = currentSearch) {
       const requestId = ++latestUsersRequest;
-      const url = status ? `/api/users?status=${encodeURIComponent(status)}` : '/api/users';
+      const filters = [];
+      if (status) filters.push(`status=${encodeURIComponent(status)}`);
+      const searchTerm = search.trim();
+      if (searchTerm) filters.push(`search=${encodeURIComponent(searchTerm)}`);
+      const url = `/api/users${filters.length ? `?${filters.join('&')}` : ''}`;
       try {
         const users = await fetchAllPages(url);
         if (requestId !== latestUsersRequest) return;
@@ -459,9 +472,17 @@
       });
     }
 
+    document.getElementById('searchUsers')?.addEventListener('input', (e) => {
+      currentSearch = e.target.value.trim();
+      latestUsersRequest++;
+      clearTimeout(searchTimer);
+      searchTimer = setTimeout(() => loadData(currentStatus, currentSearch), 250);
+    });
+
     document.getElementById('filterStatus')?.addEventListener('change', (e) => {
       currentStatus = e.target.value;
-      loadData(currentStatus);
+      clearTimeout(searchTimer);
+      loadData(currentStatus, currentSearch);
     });
 
     document.addEventListener('DOMContentLoaded', () => {

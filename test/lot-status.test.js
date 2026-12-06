@@ -10,8 +10,8 @@ const script = html.match(/<script>([\s\S]*?)<\/script>/)[1];
 
 function createPage(fetch) {
   const elements = {};
-  for (const id of ['normalCount', 'expiringCount', 'expiredCount', 'totalCount', 'lotsBody', 'filterStatus', 'menuToggle']) {
-    elements[id] = { textContent: '', innerHTML: '', addEventListener() {} };
+  for (const id of ['normalCount', 'expiringCount', 'expiredCount', 'totalCount', 'lotsBody', 'filterStatus', 'filterLotStatus', 'searchLots', 'menuToggle']) {
+    elements[id] = { textContent: '', innerHTML: '', value: '', addEventListener() {} };
   }
   const errors = [];
   const context = {
@@ -61,6 +61,27 @@ test('status filter requests filtered lots from the API', async () => {
   await page.context.loadData('expired');
   assert.deepEqual(requested, ['/api/lots?status=expired&page=1']);
   assert.match(page.elements.lotsBody.innerHTML, /ไม่มีข้อมูล Lot/);
+  assert.equal(page.errors.length, 0);
+});
+
+test('lot search combines expiry and lot-status filters in the API request', async () => {
+  const requested = [];
+  const page = createPage(async url => {
+    requested.push(url);
+    return {
+      ok: true,
+      json: async () => ({ data: [], pagination: { page: 1, pageSize: 10, totalItems: 0, totalPages: 0 } }),
+    };
+  });
+  vm.runInContext(fs.readFileSync(path.join(root, 'public', 'asset', 'js', 'pagination.js'), 'utf8'), page.context);
+  page.elements.searchLots.value = 'milk & tea';
+  page.elements.filterStatus.value = 'expiring';
+  page.elements.filterLotStatus.value = 'damaged';
+  page.elements.lotsBody.closest = () => ({ parentElement: { insertAdjacentElement() {} } });
+  page.context.document.createElement = () => ({ querySelectorAll: () => [{}, {}], querySelector: () => ({}), setAttribute() {} });
+
+  await page.context.loadData('expiring');
+  assert.deepEqual(requested, ['/api/lots?status=expiring&lot_status=damaged&search=milk%20%26%20tea&page=1']);
   assert.equal(page.errors.length, 0);
 });
 

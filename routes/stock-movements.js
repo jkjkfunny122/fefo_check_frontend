@@ -16,12 +16,36 @@ const CATEGORY_VALUES = ['in', 'out', 'adjust'];
 
 // Get all stock movements, optionally filtered by category
 router.get('/', async (req, res, next) => {
-  const { type } = req.query;
+  const { type, search } = req.query;
   if (type !== undefined && type !== '' && !CATEGORY_VALUES.includes(type)) {
     return res.status(400).json({ error: 'Invalid type' });
   }
-  const whereSql = type ? `WHERE ${CATEGORY_SQL} = ?` : '';
-  const params = type ? [type] : [];
+  if (search !== undefined && (typeof search !== 'string' || search.length > 100)) {
+    return res.status(400).json({ error: 'Invalid search' });
+  }
+  const conditions = [];
+  const params = [];
+  if (type) {
+    conditions.push(`${CATEGORY_SQL} = ?`);
+    params.push(type);
+  }
+  const searchTerm = (search || '').trim();
+  if (searchTerm) {
+    conditions.push(`(LOCATE(LOWER(?), LOWER(CAST(sm.id AS CHAR))) > 0
+      OR LOCATE(LOWER(?), LOWER(sm.movement_type)) > 0
+      OR LOCATE(LOWER(?), LOWER(p.product_name)) > 0
+      OR LOCATE(LOWER(?), LOWER(l.lot_code)) > 0
+      OR LOCATE(LOWER(?), LOWER(u.display_name)) > 0
+      OR LOCATE(LOWER(?), LOWER(COALESCE(sm.notes, ''))) > 0
+      OR LOCATE(LOWER(?), LOWER(CAST(sm.quantity AS CHAR))) > 0
+      OR LOCATE(LOWER(?), LOWER(CASE
+        WHEN ${CATEGORY_SQL} = 'in' THEN 'รับเข้า'
+        WHEN ${CATEGORY_SQL} = 'out' THEN 'ส่งออก'
+        ELSE 'ปรับปรุง'
+      END)) > 0)`);
+    params.push(searchTerm, searchTerm, searchTerm, searchTerm, searchTerm, searchTerm, searchTerm, searchTerm);
+  }
+  const whereSql = conditions.length ? `WHERE ${conditions.join(' AND ')}` : '';
 
   try {
     const movements = await paginate(`

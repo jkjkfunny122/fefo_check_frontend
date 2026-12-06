@@ -17,11 +17,31 @@ const LOT_STATUSES = ['active', 'closed', 'damaged', 'returned'];
 
 // Get all lots, optionally filtered by expiry status
 router.get('/', async (req, res, next) => {
-  const { status } = req.query;
+  const { status, lot_status: lotStatus, search } = req.query;
   if (status !== undefined && status !== '' && !Object.prototype.hasOwnProperty.call(STATUS_FILTERS, status)) {
     return res.status(400).json({ error: 'Invalid status' });
   }
-  const whereSql = status ? `WHERE ${STATUS_FILTERS[status]}` : '';
+  if ((lotStatus !== undefined && lotStatus !== '' && !LOT_STATUSES.includes(lotStatus))
+      || (search !== undefined && (typeof search !== 'string' || search.length > 100))) {
+    return res.status(400).json({ error: 'Invalid lot filters' });
+  }
+
+  const conditions = [];
+  const params = [];
+  if (status) conditions.push(STATUS_FILTERS[status]);
+  if (lotStatus) {
+    conditions.push('l.status = ?');
+    params.push(lotStatus);
+  }
+  const searchTerm = (search || '').trim();
+  if (searchTerm) {
+    conditions.push(`(LOCATE(LOWER(?), LOWER(l.lot_code)) > 0
+      OR LOCATE(LOWER(?), LOWER(l.barcode)) > 0
+      OR LOCATE(LOWER(?), LOWER(p.product_name)) > 0
+      OR LOCATE(LOWER(?), LOWER(p.product_code)) > 0)`);
+    params.push(searchTerm, searchTerm, searchTerm, searchTerm);
+  }
+  const whereSql = conditions.length ? `WHERE ${conditions.join(' AND ')}` : '';
 
   try {
     const lots = await paginate(`
@@ -32,7 +52,7 @@ router.get('/', async (req, res, next) => {
       JOIN products p ON l.product_id = p.id
       ${whereSql}
       ORDER BY l.expiry_date ASC, l.id ASC
-    `, [], req.query.page);
+    `, params, req.query.page);
     res.json(lots);
   } catch (error) {
     next(error);

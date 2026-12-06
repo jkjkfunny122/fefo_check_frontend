@@ -10,25 +10,27 @@ const script = html.match(/<script>([\s\S]*?)<\/script>/)[1];
 
 function createPage(fetch) {
   const elements = {};
-  for (const id of ['totalWriteoffs', 'totalQty', 'pendingApproval', 'approvedCount', 'reasonGrid', 'writeoffsBody', 'filterStatus', 'menuToggle', 'returnStockDialog', 'confirmReturnStockButton', 'approveWriteoffDialog', 'approveWriteoffMessage', 'approveWriteoffError', 'confirmApproveWriteoffButton', 'statusBadge']) {
+  for (const id of ['totalWriteoffs', 'totalQty', 'pendingApproval', 'approvedCount', 'reasonGrid', 'writeoffsBody', 'filterStatus', 'searchWriteoffs', 'menuToggle', 'returnStockDialog', 'confirmReturnStockButton', 'approveWriteoffDialog', 'approveWriteoffMessage', 'approveWriteoffError', 'confirmApproveWriteoffButton', 'statusBadge']) {
     elements[id] = {
       textContent: '', innerHTML: '', className: '', hidden: false, disabled: false,
-      addEventListener() {},
+      addEventListener(event, handler) { this[event] = handler; },
       showModal() { this.open = true; },
       close() { this.open = false; },
     };
   }
   const errors = [];
+  const timers = new Map();
+  let nextTimer = 0;
   const context = {
     document: { getElementById: id => elements[id], addEventListener() {}, querySelectorAll: () => [] },
     fetch,
     console: { error: (...args) => errors.push(args) },
-    setTimeout,
-    clearTimeout,
+    setTimeout: callback => { const id = ++nextTimer; timers.set(id, callback); return id; },
+    clearTimeout: id => timers.delete(id),
   };
   vm.createContext(context);
   vm.runInContext(script, context);
-  return { context, elements, errors };
+  return { context, elements, errors, timers };
 }
 
 test('write-off cards and reasons are rendered from the summary API', async () => {
@@ -77,6 +79,22 @@ test('status filter requests filtered write-offs from the API', async () => {
   assert.equal(page.errors.length, 0);
 });
 
+test('write-off search is sent to the API together with the selected status', async () => {
+  const requested = [];
+  let finishRequest;
+  const requestFinished = new Promise(resolve => { finishRequest = resolve; });
+  const page = createPage(async () => {});
+  page.context.fetchAllPages = async url => { requested.push(url); finishRequest(); return []; };
+  page.context.renderPaginated = () => {};
+  vm.runInContext("currentStatus = 'pending'", page.context);
+
+  page.elements.searchWriteoffs.input({ target: { value: ' Milk & ' } });
+  assert.equal(page.timers.size, 1);
+  [...page.timers.values()][0]();
+  await requestFinished;
+  assert.deepEqual(requested, ['/api/writeoffs?status=pending&search=Milk%20%26']);
+});
+
 test('pending write-offs open a confirmation modal and approve through the API', async () => {
   const calls = [];
   const page = createPage(async (url, options = {}) => {
@@ -97,4 +115,30 @@ test('pending write-offs open a confirmation modal and approve through the API',
   assert.equal(calls[0].options.method, 'POST');
   assert.equal(page.elements.approveWriteoffDialog.open, false);
   assert.match(page.elements.statusBadge.textContent, /หักสต็อกแล้ว/);
+});
+
+test('cashiers do not see or open the return-stock action', async () => {
+  const page = createPage(async url => {
+    assert.equal(url, '/api/auth/me');
+    return { ok: true, json: async () => ({ user: { role: 'cashier' } }) };
+  });
+  await page.context.loadReturnStockPermission();
+  page.context.renderWriteoffPage([{ id: 8, status: 'approved', quantity: 2 }]);
+
+  assert.match(page.elements.writeoffsBody.innerHTML, /ไม่มีสิทธิ์/);
+  assert.doesNotMatch(page.elements.writeoffsBody.innerHTML, /data-return-id/);
+  page.context.openReturnStockDialog(8);
+  assert.notEqual(page.elements.returnStockDialog.open, true);
+});
+
+test('stockers can use the return-stock action', async () => {
+  const page = createPage(async url => {
+    assert.equal(url, '/api/auth/me');
+    return { ok: true, json: async () => ({ user: { role: 'stocker' } }) };
+  });
+  await page.context.loadReturnStockPermission();
+  page.context.renderWriteoffPage([{ id: 9, status: 'approved', quantity: 3 }]);
+
+  assert.match(page.elements.writeoffsBody.innerHTML, /data-return-id="9"/);
+  assert.doesNotMatch(page.elements.writeoffsBody.innerHTML, /ไม่มีสิทธิ์/);
 });

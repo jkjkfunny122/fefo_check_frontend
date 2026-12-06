@@ -8,12 +8,31 @@ const STATUS_VALUES = ['pending', 'approved', 'rejected', 'returned'];
 
 // Get all write-offs, optionally filtered by status
 router.get('/', async (req, res, next) => {
-  const { status } = req.query;
+  const { status, search } = req.query;
   if (status !== undefined && status !== '' && !STATUS_VALUES.includes(status)) {
     return res.status(400).json({ error: 'Invalid status' });
   }
-  const whereSql = status ? 'WHERE w.status = ?' : '';
-  const params = status ? [status] : [];
+  if (search !== undefined && (typeof search !== 'string' || search.length > 100)) {
+    return res.status(400).json({ error: 'Invalid search' });
+  }
+  const conditions = [];
+  const params = [];
+  if (status) {
+    conditions.push('w.status = ?');
+    params.push(status);
+  }
+  const searchTerm = (search || '').trim();
+  if (searchTerm) {
+    conditions.push(`(LOCATE(LOWER(?), LOWER(CAST(w.id AS CHAR))) > 0
+      OR LOCATE(LOWER(?), LOWER(COALESCE(w.writeoff_code, ''))) > 0
+      OR LOCATE(LOWER(?), LOWER(p.product_name)) > 0
+      OR LOCATE(LOWER(?), LOWER(l.lot_code)) > 0
+      OR LOCATE(LOWER(?), LOWER(w.reason)) > 0
+      OR LOCATE(LOWER(?), LOWER(COALESCE(w.notes, ''))) > 0
+      OR LOCATE(LOWER(?), LOWER(u.display_name)) > 0)`);
+    params.push(searchTerm, searchTerm, searchTerm, searchTerm, searchTerm, searchTerm, searchTerm);
+  }
+  const whereSql = conditions.length ? `WHERE ${conditions.join(' AND ')}` : '';
 
   try {
     const writeoffs = await paginate(`
@@ -204,6 +223,10 @@ router.post('/:id/reject', async (req, res, next) => {
 
 // Return an approved write-off's quantity back to its lot
 router.post('/:id/return-stock', async (req, res, next) => {
+  if (req.user?.role === 'cashier') {
+    return res.status(403).json({ error: 'Cashiers cannot return write-offs to stock' });
+  }
+
   const connection = await getConnection();
   try {
     await connection.beginTransaction();

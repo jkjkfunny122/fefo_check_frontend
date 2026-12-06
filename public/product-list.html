@@ -7,6 +7,7 @@
   <title>รายการสินค้า — FEFO</title>
   <link rel="stylesheet" href="/asset/css/tailwind.css">
   <link rel="stylesheet" href="/asset/css/fefo.css">
+  <link rel="stylesheet" href="/asset/css/responsive-tables.css">
   <link rel="stylesheet" href="/asset/css/kanit-font.css">
   <link rel="stylesheet" href="/vendor/bootstrap-icons/font/bootstrap-icons.css">
   <link rel="stylesheet" href="/asset/css/modal.css">
@@ -166,6 +167,14 @@
     #addProductButton { white-space: nowrap; flex-shrink: 0; }
     .status-badge { position: fixed; top: 80px; right: 24px; z-index: 40; }
     .toast.success { background: #24966c; }
+    @media (max-width: 760px) {
+      #searchInput { width: 100%; min-width: 0; max-width: none; }
+    }
+    @media (max-width: 600px) {
+      .section-header { align-items: flex-start; }
+      .section-actions { display: grid; grid-template-columns: 1fr; width: 100%; }
+      .search-input, #searchInput { width: 100%; min-width: 0; max-width: none; }
+    }
   </style>
 
   <script>
@@ -246,13 +255,13 @@
         products.forEach(p => productById.set(String(p.id), p));
         productsBody.innerHTML = products.map(p => `
           <tr>
-            <td>${escapeHtml(p.product_code || '-')}</td>
-            <td>${escapeHtml(p.product_name || '-')}</td>
-            <td>${escapeHtml(p.unit || '-')}</td>
-            <td>฿${formatPrice(p.unit_price)}</td>
-            <td>${escapeHtml(p.description || '-')}</td>
-            <td><span class="badge ${p.is_active ? 'badge-success' : 'badge-danger'}">${p.is_active ? 'ใช้งาน' : 'ไม่ใช้งาน'}</span></td>
-            <td class="row-actions">
+            <td data-label="รหัส">${escapeHtml(p.product_code || '-')}</td>
+            <td data-label="ชื่อสินค้า">${escapeHtml(p.product_name || '-')}</td>
+            <td data-label="หน่วย">${escapeHtml(p.unit || '-')}</td>
+            <td data-label="ราคา/หน่วย">฿${formatPrice(p.unit_price)}</td>
+            <td data-label="รายละเอียด">${escapeHtml(p.description || '-')}</td>
+            <td data-label="สถานะ"><span class="badge ${p.is_active ? 'badge-success' : 'badge-danger'}">${p.is_active ? 'ใช้งาน' : 'ไม่ใช้งาน'}</span></td>
+            <td data-label="จัดการ" class="row-actions">
               <button type="button" class="btn btn-small" data-action="edit" data-id="${escapeHtml(p.id)}">แก้ไข</button>
               <button type="button" class="btn btn-small btn-danger" data-action="delete" data-id="${escapeHtml(p.id)}">ลบ</button>
             </td>

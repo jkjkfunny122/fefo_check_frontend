@@ -23,10 +23,10 @@ database.getConnection = async () => ({
 
 const writeoffsRouter = require('../routes/writeoffs');
 
-async function request(urlPath) {
+async function request(urlPath, role = 'stocker') {
   const app = express();
   app.use((req, res, next) => {
-    req.user = { id: 4 };
+    req.user = { id: 4, role };
     next();
   });
   app.use('/api/writeoffs', writeoffsRouter);
@@ -67,4 +67,13 @@ test('missing write-off returns 404', async () => {
   writeoffRow = null;
   const result = await request('/99/return-stock');
   assert.equal(result.status, 404);
+});
+
+test('cashiers cannot return write-offs to stock', async () => {
+  calls.length = 0;
+  const result = await request('/7/return-stock', 'cashier');
+
+  assert.equal(result.status, 403);
+  assert.equal(result.body.error, 'Cashiers cannot return write-offs to stock');
+  assert.equal(calls.length, 0);
 });

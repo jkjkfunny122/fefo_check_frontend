@@ -7,6 +7,7 @@
   <title>ความเคลื่อนไหวสต็อก — FEFO</title>
   <link rel="stylesheet" href="/asset/css/tailwind.css">
   <link rel="stylesheet" href="/asset/css/fefo.css">
+  <link rel="stylesheet" href="/asset/css/responsive-tables.css">
   <link rel="stylesheet" href="/asset/css/kanit-font.css">
   <link rel="stylesheet" href="/vendor/bootstrap-icons/font/bootstrap-icons.css">
   <script src="/asset/js/theme.js"></script>
@@ -64,6 +65,7 @@
           <div class="section-header">
             <h2>บันทึกการเคลื่อนไหว</h2>
             <div class="filter-group">
+              <input type="search" id="searchMovements" class="search-input" maxlength="100" placeholder="ค้นหาสินค้า Lot ผู้บันทึก หรือหมายเหตุ" aria-label="ค้นหาการเคลื่อนไหวสต็อก">
               <select id="filterType" class="filter-select">
                 <option value="">ทุกประเภท</option>
                 <option value="in">รับเข้า</option>
@@ -125,8 +127,13 @@
     .content-section { margin-bottom: 30px; }
     .content-section h2 { font-size: 18px; font-weight: 600; margin-bottom: 15px; color: #333; }
     .section-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; gap: 20px; flex-wrap: wrap; }
-    .filter-group { display: flex; gap: 10px; }
+    .filter-group { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
     .filter-select { padding: 8px 12px; border: 1px solid #ddd; border-radius: 6px; font-size: 14px; }
+    .search-input { width: 280px; max-width: 100%; min-width: 220px; padding: 8px 12px; border: 1px solid #ddd; border-radius: 6px; font-size: 14px; }
+    @media (max-width: 760px) {
+      .filter-group { width: 100%; }
+      .search-input { flex: 1 1 220px; min-width: 0; }
+    }
     .table-container { background: white; border-radius: 12px; overflow-x: auto; box-shadow: 0 2px 8px rgba(0,0,0,0.1); }
     table { width: 100%; border-collapse: collapse; font-size: 14px; }
     thead { background: #f8f9fa; border-bottom: 2px solid #e9ecef; }
@@ -160,6 +167,9 @@
 
 
     let latestMovementsRequest = 0;
+    let currentType = '';
+    let currentSearch = '';
+    let searchTimer;
 
     async function loadSummary() {
       const response = await fetch('/api/stock-movements/summary');
@@ -175,9 +185,13 @@
       document.getElementById('adjustQty').textContent = summary.adjustQty;
     }
 
-    async function loadData(type = '') {
+    async function loadData(type = currentType, search = currentSearch) {
       const requestId = ++latestMovementsRequest;
-      const url = type ? `/api/stock-movements?type=${encodeURIComponent(type)}` : '/api/stock-movements';
+      const filters = [];
+      if (type) filters.push(`type=${encodeURIComponent(type)}`);
+      const searchTerm = search.trim();
+      if (searchTerm) filters.push(`search=${encodeURIComponent(searchTerm)}`);
+      const url = `/api/stock-movements${filters.length ? `?${filters.join('&')}` : ''}`;
       try {
         const movements = await fetchAllPages(url);
         if (requestId !== latestMovementsRequest) return;
@@ -220,8 +234,17 @@
       }
     }
 
+    document.getElementById('searchMovements')?.addEventListener('input', (e) => {
+      currentSearch = e.target.value.trim();
+      latestMovementsRequest++;
+      clearTimeout(searchTimer);
+      searchTimer = setTimeout(() => loadData(currentType, currentSearch), 250);
+    });
+
     document.getElementById('filterType')?.addEventListener('change', (e) => {
-      loadData(e.target.value);
+      currentType = e.target.value;
+      clearTimeout(searchTimer);
+      loadData(currentType, currentSearch);
     });
 
     document.addEventListener('DOMContentLoaded', () => {
