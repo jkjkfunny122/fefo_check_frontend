@@ -4,8 +4,10 @@
   "description": "��#\u0000 \u0000f\u0000e\u0000f\u0000o\u0000_\u0000c\u0000h\u0000e\u0000c\u0000k\u0000_\u0000f\u0000r\u0000o\u0000n\u0000t\u0000e\u0000n\u0000d\u0000\r\u0000 \u0000\"# fefo_check_frontend\"",
   "main": "main.js",
   "scripts": {
-    "start": "npm run build:css && node main.js",
-    "build:css": "tailwindcss -i ./asset/css/input.css -o ./public/asset/css/output.css",
+    "start": "npm run build:css && node app-server.js",
+    "build:css": "tailwindcss -i ./asset/css/fefo.input.css -o ./public/asset/css/tailwind.css --minify",
+    "init:db": "node scripts/init-db.js",
+    "test:db": "node scripts/test-connection.js",
     "bootstrap:admin": "node scripts/bootstrap-admin.js",
     "test": "echo \"Error: no test specified\" && exit 1"
   },
@@ -25,8 +27,11 @@
     "tailwindcss": "^3.4.17"
   },
   "dependencies": {
+    "bootstrap-icons": "^1.13.2",
+    "bwip-js": "^4.11.4",
     "dotenv": "^18.0.10",
     "express": "^5.3.0",
-    "mysql2": "^3.24.6"
+    "mysql2": "^3.24.6",
+    "zxing-wasm": "^3.1.8"
   }
 }

@@ -1,0 +1,486 @@
+<!doctype html>
+<html lang="th">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f5f7fb">
+  <title>ระบบคิดเงิน — FEFO</title>
+  <link rel="stylesheet" href="/asset/css/tailwind.css">
+  <link rel="stylesheet" href="/asset/css/fefo.css">
+  <link rel="stylesheet" href="/asset/css/responsive-tables.css">
+  <link rel="stylesheet" href="/asset/css/kanit-font.css">
+  <link rel="stylesheet" href="/vendor/bootstrap-icons/font/bootstrap-icons.css">
+  <script src="/asset/js/theme.js"></script>
+  <script src="/asset/js/navigation.js"></script>
+  <script src="/asset/js/barcode-scanner.js"></script>
+</head>
+<body>
+  <div class="app-shell">
+    <aside class="sidebar" id="sidebar">
+      <a class="brand" href="/" aria-label="FEFO home">
+        <span class="brand-mark">F</span><span class="brand-copy"><b>fefo</b><small>STOCK MANAGEMENT</small></span>
+      </a>
+      <div class="workspace-label">WORKSPACE</div>
+      <nav class="navigation" id="navigation"></nav>
+      <div class="sidebar-bottom">
+        <div class="user-card">
+          <div class="avatar" id="userAvatar">A</div>
+          <div class="user-copy"><b id="userName">ผู้ใช้งาน</b><small id="userRole">ระบบ</small></div>
+        </div>
+        <button class="theme-switch" id="themeToggle"><span class="theme-icon"><i class="bi bi-circle-half"></i></span><span>เปลี่ยนธีม</span><span class="shortcut"><i class="bi bi-brightness-high"></i></span></button>
+        <div class="demo-note">ระบบจัดการสต็อก · Multi-page</div>
+      </div>
+    </aside>
+    <main class="main-content">
+      <header class="topbar">
+        <button class="icon-button mobile-menu" id="menuToggle" aria-label="เปิดเมนู"><i class="bi bi-list"></i></button>
+        <div class="breadcrumb"><span>FEFO</span><span class="crumb-slash">/</span><b>ระบบคิดเงิน</b></div>
+        <div class="top-actions">
+          <span class="today-label" id="todayLabel"></span>
+          <div class="avatar top-avatar" id="topAvatar">A</div>
+        </div>
+      </header>
+      <section class="page-content">
+        <div class="page-heading">
+          <div>
+            <div class="eyebrow">POS</div>
+            <h1>ระบบคิดเงิน</h1>
+            <p>สแกนบาร์โค้ด Lot เพื่อเพิ่มสินค้าในตะกร้า</p>
+          </div>
+        </div>
+
+        <div class="pos-layout">
+          <div class="pos-main">
+            <div class="panel pos-search-panel">
+              <form id="scanForm" class="search-box pos-search" autocomplete="off">
+                <span aria-hidden="true">⌕</span>
+                <input id="barcodeInput" type="text" placeholder="ยิงบาร์โค้ด Lot หรือพิมพ์รหัส Lot แล้วกด Enter" aria-label="บาร์โค้ด Lot">
+              </form>
+              <div class="pos-hint">ระบบรับเฉพาะบาร์โค้ดของ Lot เท่านั้น ไม่รับบาร์โค้ดสินค้า</div>
+              <div class="pos-actions">
+                <button type="button" class="button primary" id="cameraButton">เปิดกล้องสแกน</button>
+                <button type="button" class="button" id="photoScanButton">ถ่ายรูปบาร์โค้ด</button>
+                <input id="photoInput" type="file" accept="image/*" capture="environment" hidden>
+                <span class="field-hint" id="scanStatus"></span>
+              </div>
+              <div id="cameraBox" class="camera-box" hidden></div>
+            </div>
+            <div class="panel lot-preview" id="lastScanned" hidden></div>
+          </div>
+
+          <aside class="pos-cart" aria-label="ตะกร้าสินค้า">
+            <div class="panel-heading">
+              <div>
+                <h2>รายการขาย</h2>
+                <p id="cartCount">ยังไม่มีสินค้า</p>
+              </div>
+              <button type="button" class="text-link" id="clearCart">ล้างรายการ</button>
+            </div>
+            <div id="cartItems"></div>
+
+            <div class="cart-summary">
+              <div class="summary-line total"><span>ยอดรวม</span><span id="totalAmount">฿0.00</span></div>
+            </div>
+
+            <div class="field" style="margin-top:14px">
+              <label for="paymentMethod">วิธีชำระเงิน</label>
+              <select id="paymentMethod">
+                <option value="cash">เงินสด</option>
+                <option value="transfer">โอนเงิน</option>
+                <option value="card">บัตร</option>
+              </select>
+            </div>
+
+            <div class="field" id="cashField">
+              <label for="cashReceived">รับเงินมา (บาท)</label>
+              <input id="cashReceived" type="number" min="0" step="0.01" inputmode="decimal" placeholder="0.00">
+            </div>
+            <div class="summary-line" id="changeLine"><span>เงินทอน</span><span id="changeAmount">฿0.00</span></div>
+            <div class="field-hint" id="cashWarning"></div>
+
+            <div class="field" style="margin-top:14px">
+              <label for="invoiceNote">หมายเหตุ (ไม่บังคับ)</label>
+              <input id="invoiceNote" type="text" maxlength="255">
+            </div>
+
+            <button type="button" class="button primary checkout-button" id="checkoutButton" disabled>ชำระเงินและพิมพ์ใบเสร็จ</button>
+          </aside>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <div class="toast-root" id="toastRoot"></div>
+
+  <style>
+    [hidden] { display: none !important; }
+    .panel-heading { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 10px; }
+    .panel-heading h2 { font-size: 13px; margin: 0; font-weight: 700; }
+    .panel-heading p { font-size: 10px; color: var(--muted); margin: 4px 0 0; }
+    .pos-search-panel { padding: 16px; margin-bottom: 16px; }
+    .pos-search { display: flex; align-items: center; gap: 8px; }
+    .pos-search input { border: 0; outline: 0; background: transparent; color: var(--text); width: 100%; }
+    .pos-actions { display: flex; align-items: center; gap: 10px; margin-top: 12px; }
+    .camera-box { margin-top: 14px; max-width: 420px; }
+    .lot-preview { padding: 16px; }
+    .lot-preview b { display: block; font-size: 13px; margin-bottom: 4px; }
+    .lot-preview small { color: var(--muted); font-size: 11px; }
+    .cart-item { display: flex; align-items: center; gap: 10px; padding: 10px 0; border-bottom: 1px solid var(--line); }
+    .cart-item-info { flex: 1; min-width: 0; }
+    .cart-item-info b { display: block; font-size: 11px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .cart-item-info small { color: var(--muted); font-size: 9px; }
+    .cart-item-total { font-size: 11px; font-weight: 600; min-width: 70px; text-align: right; }
+    .empty-cart { text-align: center; color: var(--muted); padding: 28px 0; font-size: 11px; }
+    .summary-line { display: flex; justify-content: space-between; padding: 4px 0; color: var(--muted); font-size: 11px; }
+    .summary-line.total { color: var(--text); font-size: 15px; font-weight: 700; padding-top: 11px; }
+    .cart-summary { margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--line); }
+    .field-hint.warn { color: var(--red); }
+    .checkout-button:disabled { opacity: .5; cursor: not-allowed; transform: none; }
+    .pos-cart { position: sticky; top: 83px; align-self: start; }
+    @media (max-width: 760px) { .pos-cart { position: static; } }
+  </style>
+
+  <script>
+    const PAYMENT_LABELS = { cash: 'เงินสด', transfer: 'โอนเงิน', card: 'บัตร' };
+    const cart = new Map(); // lot_id -> { lot_id, lot_code, product_name, unit_price, stock, quantity }
+    let toastTimer;
+
+    const money = value => new Intl.NumberFormat('th-TH', { style: 'currency', currency: 'THB', minimumFractionDigits: 2 }).format(value);
+
+    function escapeHtml(value) {
+      return String(value ?? '').replace(/[&<>"']/g, char => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[char]));
+    }
+
+    function showToast(message, type = 'success') {
+      const root = document.getElementById('toastRoot');
+      const toast = document.createElement('div');
+      toast.className = `toast${type === 'error' ? ' error' : ''}`;
+      toast.textContent = message;
+      root.replaceChildren(toast);
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => toast.remove(), 3000);
+    }
+
+    function setScanStatus(message, isError = false) {
+      const element = document.getElementById('scanStatus');
+      element.textContent = message;
+      element.classList.toggle('warn', isError);
+    }
+
+    function cartTotal() {
+      let total = 0;
+      for (const item of cart.values()) total += item.unit_price * item.quantity;
+      return Math.round(total * 100) / 100;
+    }
+
+    function renderCart() {
+      const itemsElement = document.getElementById('cartItems');
+      const count = [...cart.values()].reduce((sum, item) => sum + item.quantity, 0);
+      document.getElementById('cartCount').textContent = count ? `${cart.size} รายการ · ${count} ชิ้น` : 'ยังไม่มีสินค้า';
+
+      if (cart.size === 0) {
+        itemsElement.innerHTML = '<div class="empty-cart">ยังไม่มีสินค้าในตะกร้า</div>';
+      } else {
+        itemsElement.innerHTML = [...cart.values()].map(item => `
+          <div class="cart-item">
+            <div class="cart-item-info">
+              <b>${escapeHtml(item.product_name)}</b>
+              <small>Lot ${escapeHtml(item.lot_code)} · ${money(item.unit_price)} · คงเหลือ ${item.stock}</small>
+            </div>
+            <div class="quantity-control">
+              <button type="button" data-action="dec" data-id="${item.lot_id}" aria-label="ลดจำนวน">−</button>
+              <span>${item.quantity}</span>
+              <button type="button" data-action="inc" data-id="${item.lot_id}" aria-label="เพิ่มจำนวน">+</button>
+            </div>
+            <div class="cart-item-total">${money(item.unit_price * item.quantity)}</div>
+            <button type="button" class="cart-remove" data-action="remove" data-id="${item.lot_id}" aria-label="ลบรายการ">×</button>
+          </div>
+        `).join('');
+      }
+
+      document.getElementById('totalAmount').textContent = money(cartTotal());
+      updatePayment();
+    }
+
+    function updatePayment() {
+      const method = document.getElementById('paymentMethod').value;
+      const isCash = method === 'cash';
+      document.getElementById('cashField').hidden = !isCash;
+      document.getElementById('changeLine').hidden = !isCash;
+      document.getElementById('cashWarning').textContent = '';
+      document.getElementById('cashWarning').classList.remove('warn');
+
+      const total = cartTotal();
+      const received = Number(document.getElementById('cashReceived').value);
+      let canCheckout = cart.size > 0;
+
+      if (isCash) {
+        const change = Math.round((received - total) * 100) / 100;
+        document.getElementById('changeAmount').textContent = money(Math.max(change, 0));
+        if (cart.size > 0 && document.getElementById('cashReceived').value !== '' && change < 0) {
+          const warning = document.getElementById('cashWarning');
+          warning.textContent = 'รับเงินไม่พอ';
+          warning.classList.add('warn');
+        }
+        if (!(received >= total && total > 0)) canCheckout = false;
+      }
+
+      document.getElementById('checkoutButton').disabled = !canCheckout;
+    }
+
+    async function addLotByCode(code) {
+      const trimmed = code.trim();
+      if (!trimmed) return;
+      setScanStatus('กำลังค้นหา Lot...');
+      try {
+        const response = await fetch(`/api/lots/barcode/${encodeURIComponent(trimmed)}`);
+        if (response.status === 404) {
+          setScanStatus('');
+          showToast('ไม่พบ Lot จากบาร์โค้ดนี้', 'error');
+          return;
+        }
+        if (response.status === 409) {
+          const body = await response.json().catch(() => ({}));
+          setScanStatus('');
+          if (body.error === 'Product is inactive') {
+            showToast('สินค้านี้ปิดใช้งานแล้ว ไม่สามารถขายได้', 'error');
+          } else {
+            showToast('Lot นี้ไม่สามารถขายได้', 'error');
+          }
+          return;
+        }
+        if (!response.ok) throw new Error(`Lot lookup error: ${response.status}`);
+        const lot = await response.json();
+
+        if (lot.status !== 'active') {
+          setScanStatus('');
+          showToast(`Lot นี้ไม่สามารถขายได้ (สถานะ ${lot.status})`, 'error');
+          return;
+        }
+        if (Number(lot.days_until_expiry) < 0) {
+          setScanStatus('');
+          showToast('Lot นี้หมดอายุแล้ว ไม่สามารถขายได้', 'error');
+          return;
+        }
+
+        const stock = Number(lot.quantity);
+        const current = cart.get(lot.id);
+        const nextQuantity = (current?.quantity || 0) + 1;
+        if (nextQuantity > stock) {
+          setScanStatus('');
+          showToast('สินค้าใน Lot นี้หมดแล้ว', 'error');
+          return;
+        }
+
+        cart.set(lot.id, {
+          lot_id: lot.id,
+          lot_code: lot.lot_code,
+          product_name: lot.product_name,
+          unit_price: Number(lot.unit_price),
+          stock,
+          quantity: nextQuantity,
+        });
+        showLastScanned(lot);
+        setScanStatus(`เพิ่ม ${lot.product_name} แล้ว`);
+        renderCart();
+      } catch (error) {
+        console.error('Error looking up lot:', error);
+        setScanStatus('');
+        showToast('ค้นหา Lot ไม่สำเร็จ', 'error');
+      }
+    }
+
+    function showLastScanned(lot) {
+      const element = document.getElementById('lastScanned');
+      element.innerHTML = `<b>${escapeHtml(lot.product_name)}</b><small>Lot ${escapeHtml(lot.lot_code)} · ${money(Number(lot.unit_price))} · หมดอายุ ${escapeHtml(lot.expiry_day)} · คงเหลือ ${lot.quantity}</small>`;
+      element.hidden = false;
+    }
+
+    function changeQuantity(lotId, action) {
+      const item = cart.get(lotId);
+      if (!item) return;
+      if (action === 'inc') {
+        if (item.quantity + 1 > item.stock) return showToast('จำนวนเกินสต็อกของ Lot นี้', 'error');
+        item.quantity += 1;
+      } else if (action === 'dec') {
+        item.quantity -= 1;
+        if (item.quantity <= 0) cart.delete(lotId);
+      } else if (action === 'remove') {
+        cart.delete(lotId);
+      }
+      renderCart();
+    }
+
+    function buildReceiptHtml(result, payload) {
+      const rows = payload.items.map(item => `
+        <tr><td>${escapeHtml(item.product_name)}<br><small>Lot ${escapeHtml(item.lot_code)}</small></td>
+        <td class="num">${item.quantity} × ${money(item.unit_price).replace('฿', '')}</td>
+        <td class="num">${money(item.unit_price * item.quantity).replace('฿', '')}</td></tr>`).join('');
+      const received = payload.payment_method === 'cash' ? `
+        <div class="row"><span>รับเงิน</span><span>${money(payload.received)}</span></div>
+        <div class="row"><span>เงินทอน</span><span>${money(payload.change)}</span></div>` : '';
+      return `<!doctype html><html lang="th"><head><meta charset="utf-8"><title>ใบเสร็จ ${escapeHtml(result.invoice_number)}</title>
+        <style>
+          @page { size: 80mm auto; margin: 4mm; }
+          body { font-family: sans-serif; font-size: 12px; width: 72mm; margin: 0 auto; color: #000; }
+          h1 { font-size: 16px; text-align: center; margin: 0 0 4px; }
+          .center { text-align: center; }
+          table { width: 100%; border-collapse: collapse; margin-top: 6px; }
+          td { padding: 3px 0; vertical-align: top; }
+          td small { font-size: 10px; color: #444; }
+          .num { text-align: right; white-space: nowrap; }
+          .row { display: flex; justify-content: space-between; margin-top: 3px; }
+          .total { font-weight: bold; font-size: 14px; border-top: 1px dashed #000; margin-top: 6px; padding-top: 4px; }
+          hr { border: 0; border-top: 1px dashed #000; margin: 6px 0; }
+        </style></head><body>
+        <h1>FEFO</h1>
+        <div class="center">ใบเสร็จรับเงิน</div>
+        <div class="center">${escapeHtml(result.invoice_number)}</div>
+        <div class="center">${escapeHtml(new Date().toLocaleString('th-TH'))}</div>
+        <hr>
+        <table>${rows}</table>
+        <hr>
+        <div class="row total"><span>ยอดรวม</span><span>${money(payload.total)}</span></div>
+        <div class="row"><span>วิธีชำระ</span><span>${PAYMENT_LABELS[payload.payment_method]}</span></div>
+        ${received}
+        ${payload.notes ? `<hr><div>หมายเหตุ: ${escapeHtml(payload.notes)}</div>` : ''}
+        <hr>
+        <div class="center">ขอบคุณที่ใช้บริการ</div>
+        <script>window.onload = () => window.print();<\/script>
+        </body></html>`;
+    }
+
+    function printReceipt(result, payload) {
+      const receiptWindow = window.open('', '_blank', 'width=420,height=640');
+      if (!receiptWindow) {
+        showToast('บันทึกการขายแล้ว แต่เปิดหน้าต่างพิมพ์ไม่ได้ (อนุญาต popup ก่อน)', 'error');
+        return;
+      }
+      receiptWindow.document.open();
+      receiptWindow.document.write(buildReceiptHtml(result, payload));
+      receiptWindow.document.close();
+    }
+
+    async function checkout() {
+      const button = document.getElementById('checkoutButton');
+      const method = document.getElementById('paymentMethod').value;
+      const total = cartTotal();
+      const received = method === 'cash' ? Math.round(Number(document.getElementById('cashReceived').value) * 100) / 100 : total;
+      if (method === 'cash' && received < total) {
+        showToast('รับเงินไม่พอ', 'error');
+        return;
+      }
+
+      const notes = document.getElementById('invoiceNote').value.trim();
+      // Only lot IDs and quantities are sent; the server prices and checks stock itself
+      const payload = {
+        items: [...cart.values()].map(item => ({ lot_id: item.lot_id, quantity: item.quantity })),
+        payment_method: method,
+        notes: notes || undefined,
+      };
+
+      button.disabled = true;
+      try {
+        const response = await fetch('/api/invoices', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload),
+        });
+        const body = await response.json().catch(() => ({}));
+        if (!response.ok) throw new Error(body.error || `Checkout error: ${response.status}`);
+
+        const receipt = {
+          items: [...cart.values()].map(item => ({ ...item })),
+          total: body.total_amount,
+          payment_method: method,
+          received,
+          change: Math.round((received - total) * 100) / 100,
+          notes,
+        };
+        printReceipt(body, receipt);
+        showToast(`บันทึกการขาย ${body.invoice_number} เรียบร้อย`);
+
+        cart.clear();
+        document.getElementById('cashReceived').value = '';
+        document.getElementById('invoiceNote').value = '';
+        document.getElementById('lastScanned').hidden = true;
+        setScanStatus('');
+        renderCart();
+      } catch (error) {
+        console.error('Error during checkout:', error);
+        const message = error.message === 'Product is inactive'
+          ? 'สินค้านี้ปิดใช้งานแล้ว ไม่สามารถขายได้'
+          : error.message;
+        showToast(`ชำระเงินไม่สำเร็จ: ${message}`, 'error');
+      } finally {
+        updatePayment();
+        document.getElementById('barcodeInput').focus();
+      }
+    }
+
+    // Lot barcodes are Code 128 limited to this charset (same rule as /api/barcode/:code.svg)
+    const scanner = BarcodeScanner.create({
+      container: '#cameraBox',
+      hint: 'วางบาร์โค้ดในกรอบ ให้เส้นแดงพาดผ่านบาร์โค้ด ในที่สว่าง และรอให้ภาพชัดสักครู่',
+      pattern: /^[A-Za-z0-9._-]{1,48}$/,
+      onScan: addLotByCode,
+      onError: message => showToast(message, 'error'),
+      onStateChange: isRunning => {
+        document.getElementById('cameraButton').textContent = isRunning ? 'ปิดกล้อง' : 'เปิดกล้องสแกน';
+      },
+    });
+
+    document.getElementById('scanForm').addEventListener('submit', event => {
+      event.preventDefault();
+      const input = document.getElementById('barcodeInput');
+      addLotByCode(input.value);
+      input.value = '';
+      input.focus();
+    });
+
+    document.getElementById('cameraButton').addEventListener('click', () => scanner.toggle());
+
+    // Works without HTTPS: the phone's own camera app takes the photo, then the barcode is decoded from the image
+    document.getElementById('photoScanButton').addEventListener('click', () => {
+      document.getElementById('photoInput').click();
+    });
+
+    document.getElementById('photoInput').addEventListener('change', async event => {
+      const file = event.target.files?.[0];
+      event.target.value = '';
+      if (!file) return;
+      setScanStatus('กำลังอ่านบาร์โค้ดจากรูป...');
+      try {
+        const code = await scanner.scanFile(file);
+        if (!code) showToast('อ่านบาร์โค้ดจากรูปไม่ได้ ลองถ่ายให้ชัดและเต็มบาร์โค้ด หรือพิมพ์รหัส Lot', 'error');
+      } finally {
+        setScanStatus('');
+        document.getElementById('barcodeInput').focus();
+      }
+    });
+
+    document.getElementById('cartItems').addEventListener('click', event => {
+      const button = event.target.closest('button[data-action]');
+      if (!button) return;
+      changeQuantity(Number(button.dataset.id), button.dataset.action);
+    });
+
+    document.getElementById('clearCart').addEventListener('click', () => {
+      cart.clear();
+      renderCart();
+    });
+
+    document.getElementById('paymentMethod').addEventListener('change', updatePayment);
+    document.getElementById('cashReceived').addEventListener('input', updatePayment);
+    document.getElementById('checkoutButton').addEventListener('click', checkout);
+
+    document.addEventListener('DOMContentLoaded', () => {
+      const now = new Intl.DateTimeFormat('th-TH', { dateStyle: 'full' }).format(new Date());
+      document.getElementById('todayLabel').textContent = now;
+      initNavigation();
+      renderCart();
+      document.getElementById('barcodeInput').focus();
+    });
+  </script>
+</body>
+</html>

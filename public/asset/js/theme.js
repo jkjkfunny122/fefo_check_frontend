@@ -1,53 +1,46 @@
-(function initializeTheme() {
-    const storageKey = 'fefo-theme';
-    const root = document.documentElement;
+// Theme management utility
+(function() {
+  'use strict';
 
-    function readStoredTheme() {
-        try {
-            return window.localStorage.getItem(storageKey);
-        } catch (error) {
-            console.error('Unable to read the saved theme preference:', error);
-            return null;
-        }
+  function loadTheme() {
+    const savedTheme = localStorage.getItem('fefo-theme');
+    if (savedTheme === 'dark') {
+      document.documentElement.classList.add('dark-mode');
+      document.body.classList.add('dark');
+    } else {
+      document.documentElement.classList.remove('dark-mode');
+      document.body.classList.remove('dark');
     }
+  }
 
-    function saveTheme(theme) {
-        try {
-            window.localStorage.setItem(storageKey, theme);
-        } catch (error) {
-            console.error('Unable to save the theme preference:', error);
-        }
+  function toggleTheme() {
+    const isDark = document.documentElement.classList.contains('dark-mode');
+    if (isDark) {
+      document.documentElement.classList.remove('dark-mode');
+      document.body.classList.remove('dark');
+      localStorage.setItem('fefo-theme', 'light');
+    } else {
+      document.documentElement.classList.add('dark-mode');
+      document.body.classList.add('dark');
+      localStorage.setItem('fefo-theme', 'dark');
     }
+  }
 
-    function applyTheme(theme) {
-        const isDark = theme === 'dark';
-        root.classList.toggle('dark', isDark);
-        root.style.colorScheme = isDark ? 'dark' : 'light';
+  // Initialize theme on DOM ready
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', loadTheme);
+  } else {
+    loadTheme();
+  }
 
-        const toggle = document.getElementById('theme-toggle');
-        if (toggle) {
-            toggle.querySelector('[data-theme-icon]').textContent = isDark ? '☀' : '☾';
-            toggle.setAttribute('aria-label', isDark ? 'เปลี่ยนเป็นโหมดสว่าง' : 'เปลี่ยนเป็นโหมดมืด');
-            toggle.setAttribute('aria-pressed', String(isDark));
-        }
-    }
+  // Attach to window for external use
+  window.fefoTheme = { loadTheme, toggleTheme };
 
-    const storedTheme = readStoredTheme();
-    const initialTheme = storedTheme === 'dark' || storedTheme === 'light'
-        ? storedTheme
-        : (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
-
-    applyTheme(initialTheme);
-
-    document.addEventListener('DOMContentLoaded', () => {
-        const toggle = document.getElementById('theme-toggle');
-        if (!toggle) return;
-
-        applyTheme(root.classList.contains('dark') ? 'dark' : 'light');
-        toggle.addEventListener('click', () => {
-            const nextTheme = root.classList.contains('dark') ? 'light' : 'dark';
-            applyTheme(nextTheme);
-            saveTheme(nextTheme);
-        });
+  // Setup theme toggle button listeners
+  document.addEventListener('DOMContentLoaded', () => {
+    const themeToggles = document.querySelectorAll('#themeToggle');
+    themeToggles.forEach(btn => {
+      btn.addEventListener('click', toggleTheme);
     });
+  });
 })();

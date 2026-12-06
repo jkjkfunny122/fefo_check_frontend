@@ -1,0 +1,426 @@
+<!doctype html>
+<html lang="th">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f5f7fb">
+  <title>รายการสินค้า — FEFO</title>
+  <link rel="stylesheet" href="/asset/css/tailwind.css">
+  <link rel="stylesheet" href="/asset/css/fefo.css">
+  <link rel="stylesheet" href="/asset/css/responsive-tables.css">
+  <link rel="stylesheet" href="/asset/css/kanit-font.css">
+  <link rel="stylesheet" href="/vendor/bootstrap-icons/font/bootstrap-icons.css">
+  <link rel="stylesheet" href="/asset/css/modal.css">
+  <script src="/asset/js/theme.js"></script>
+  <script src="/asset/js/navigation.js"></script>
+  <script src="/asset/js/pagination.js"></script>
+</head>
+<body>
+  <div class="app-shell">
+    <aside class="sidebar" id="sidebar">
+      <a class="brand" href="/" aria-label="FEFO home">
+        <span class="brand-mark">F</span><span class="brand-copy"><b>fefo</b><small>STOCK MANAGEMENT</small></span>
+      </a>
+      <div class="workspace-label">WORKSPACE</div>
+      <nav class="navigation" id="navigation"></nav>
+      <div class="sidebar-bottom">
+        <div class="user-card">
+          <div class="avatar" id="userAvatar">A</div>
+          <div class="user-copy"><b id="userName">ผู้ใช้</b><small id="userRole">ระบบ</small></div>
+        </div>
+        <button class="theme-switch" id="themeToggle"><span class="theme-icon"><i class="bi bi-circle-half"></i></span><span>เปลี่ยนธีม</span><span class="shortcut"><i class="bi bi-brightness-high"></i></span></button>
+        <div class="demo-note">ระบบจัดการสต็อก · Multi-page</div>
+      </div>
+    </aside>
+    <main class="main-content">
+      <header class="topbar">
+        <button class="icon-button mobile-menu" id="menuToggle" aria-label="เปิดเมนู"><i class="bi bi-list"></i></button>
+        <div class="breadcrumb"><span>FEFO</span><span class="crumb-slash">/</span><b id="pageCrumb">รายการสินค้า</b></div>
+        <div class="top-actions">
+          <span class="today-label" id="todayLabel"></span>
+          
+          <div class="avatar top-avatar" id="topAvatar">A</div>
+        </div>
+      </header>
+      <section class="page-content">
+        <div class="content-section">
+          <div class="section-header">
+            <h2>รายการสินค้าทั้งหมด</h2>
+            <div class="section-actions">
+              <button type="button" class="button primary" id="addProductButton">+ เพิ่มสินค้า</button>
+              <select id="statusFilter" class="search-input" aria-label="กรองสถานะ">
+                <option value="all">ทั้งหมด</option>
+                <option value="active">ใช้งาน</option>
+                <option value="inactive">ไม่ใช้งาน</option>
+              </select>
+              <input type="text" id="searchInput" placeholder="ค้นหารหัสหรือชื่อสินค้า..." class="search-input">
+            </div>
+          </div>
+          <div class="table-container">
+            <table id="productsTable">
+              <thead>
+                <tr>
+                  <th>รหัส</th>
+                  <th>ชื่อสินค้า</th>
+                  <th>หน่วย</th>
+                  <th>ราคา/หน่วย</th>
+                  <th>รายละเอียด</th>
+                  <th>สถานะ</th>
+                  <th>จัดการ</th>
+                </tr>
+              </thead>
+              <tbody id="productsBody">
+                <tr><td colspan="7" style="text-align:center;color:#999">กำลังโหลดข้อมูล...</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <div class="pagination-controls" id="productsBodyPagination" aria-label="เปลี่ยนหน้า" hidden>
+            <button type="button" id="previousPage">ก่อนหน้า</button>
+            <span id="pageInfo" aria-live="polite"></span>
+            <button type="button" id="nextPage">ถัดไป</button>
+          </div>
+        </div>
+
+        <div class="content-section">
+          <h2>สรุปสินค้า</h2>
+          <div class="category-grid" id="categoryGrid">
+            <div style="text-align:center;color:#999">กำลังโหลดข้อมูล...</div>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <div class="toast status-badge" id="statusBadge" role="status" aria-live="polite" hidden></div>
+
+  <dialog id="productDialog" class="modal">
+    <form id="productForm" novalidate>
+      <header class="modal-header">
+        <h3 id="productDialogTitle">เพิ่มสินค้า</h3>
+        <button type="button" class="icon-button" data-close-dialog aria-label="ปิด">✕</button>
+      </header>
+      <div class="modal-body">
+        <label>รหัสสินค้า *
+          <input name="product_code" required>
+        </label>
+        <label>ชื่อสินค้า *
+          <input name="product_name" required>
+        </label>
+        <div class="form-row">
+          <label>ราคา/หน่วย (บาท) *
+            <input name="unit_price" type="number" min="0" step="0.01" required>
+          </label>
+          <label>หน่วย
+            <input name="unit">
+          </label>
+        </div>
+        <label>รายละเอียด
+          <textarea name="description" rows="3"></textarea>
+        </label>
+        <label id="statusField" hidden>สถานะ
+          <select name="is_active">
+            <option value="true">ใช้งาน</option>
+            <option value="false">ไม่ใช้งาน</option>
+          </select>
+        </label>
+        <p class="form-error" id="productFormError" role="alert" hidden></p>
+      </div>
+      <footer class="modal-footer">
+        <button type="button" class="btn" data-close-dialog>ยกเลิก</button>
+        <button type="submit" class="btn btn-primary" id="productSaveButton">บันทึก</button>
+      </footer>
+    </form>
+  </dialog>
+
+  <dialog id="deleteDialog" class="modal">
+    <div class="modal-header"><h3>ยืนยันการลบสินค้า</h3></div>
+    <div class="modal-body"><p id="deleteMessage"></p></div>
+    <footer class="modal-footer">
+      <button type="button" class="btn" data-close-dialog>ยกเลิก</button>
+      <button type="button" class="btn btn-danger" id="confirmDeleteButton">ลบ</button>
+    </footer>
+  </dialog>
+
+  <style>
+    .content-section { margin-bottom: 30px; }
+    .content-section h2 { font-size: 18px; font-weight: 600; margin-bottom: 15px; color: #333; }
+    .section-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; gap: 20px; flex-wrap: wrap; }
+    .section-actions { display: flex; gap: 10px; }
+    @media (max-width: 760px) { .section-actions { flex-wrap: wrap; width: 100%; } .search-input { max-width: none; } }
+    .search-input { padding: 8px 12px; border: 1px solid #ddd; border-radius: 6px; font-size: 14px; width: 100%; max-width: 300px; }
+    #searchInput { max-width: 480px; min-width: 300px; }
+    .table-container { background: white; border-radius: 12px; overflow-x: auto; box-shadow: 0 2px 8px rgba(0,0,0,0.1); }
+    table { width: 100%; border-collapse: collapse; font-size: 14px; }
+    thead { background: #f8f9fa; border-bottom: 2px solid #e9ecef; }
+    th { padding: 12px 16px; text-align: left; font-weight: 600; color: #495057; }
+    td { padding: 12px 16px; border-bottom: 1px solid #dee2e6; }
+    tbody tr:hover { background: #f8f9fa; }
+    .badge { display: inline-block; padding: 4px 8px; border-radius: 4px; font-size: 12px; font-weight: 600; }
+    .badge-success { background: #d4edda; color: #155724; }
+    .badge-warning { background: #fff3cd; color: #856404; }
+    .badge-danger { background: #f8d7da; color: #721c24; }
+    .category-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 15px; }
+    .category-card { background: white; padding: 15px; border-radius: 8px; box-shadow: 0 2px 6px rgba(0,0,0,0.1); text-align: center; }
+    .category-name { font-weight: 600; color: #333; margin-bottom: 5px; }
+    .category-count { font-size: 24px; font-weight: 700; color: #667eea; }
+    .row-actions { white-space: nowrap; display: flex; gap: 6px; }
+    #addProductButton { white-space: nowrap; flex-shrink: 0; }
+    .status-badge { position: fixed; top: 80px; right: 24px; z-index: 40; }
+    .toast.success { background: #24966c; }
+    @media (max-width: 760px) {
+      #searchInput { width: 100%; min-width: 0; max-width: none; }
+    }
+    @media (max-width: 600px) {
+      .section-header { align-items: flex-start; }
+      .section-actions { display: grid; grid-template-columns: 1fr; width: 100%; }
+      .search-input, #searchInput { width: 100%; min-width: 0; max-width: none; }
+    }
+  </style>
+
+  <script>
+    function initUserInfo() {
+      const user = { name: 'Admin System', role: 'ผู้ดูแลระบบ' };
+      document.getElementById('userName').textContent = user.name;
+      document.getElementById('userRole').textContent = user.role;
+      const initial = user.name.charAt(0).toUpperCase();
+      document.getElementById('userAvatar').textContent = initial;
+      document.getElementById('topAvatar').textContent = initial;
+      document.getElementById('todayLabel').textContent = new Intl.DateTimeFormat('th-TH', { dateStyle: 'full' }).format(new Date());
+    }
+
+
+    let requestId = 0;
+    let searchTimer;
+    let currentPage = 1;
+    let currentSearch = '';
+    let currentStatus = 'active';
+
+    function setLoading() {
+      document.getElementById('productsBody').innerHTML = '<tr><td colspan="7" style="text-align:center;color:#999">กำลังโหลดข้อมูล...</td></tr>';
+      document.getElementById('previousPage').disabled = true;
+      document.getElementById('nextPage').disabled = true;
+    }
+
+    async function loadData(page = 1, search = '') {
+      const request = ++requestId;
+      setLoading();
+      try {
+        const params = new URLSearchParams({ page: String(page), search, status: currentStatus });
+        const response = await fetch(`/api/products?${params}`);
+        if (!response.ok) throw new Error(`Products API error: ${response.status}`);
+        const result = await response.json();
+        if (!Array.isArray(result.data) || result.data.length > 10 || !result.pagination ||
+            result.pagination.page !== page || result.pagination.pageSize !== 10 ||
+            !Number.isSafeInteger(result.pagination.totalItems) || result.pagination.totalItems < 0 ||
+            !Number.isSafeInteger(result.pagination.totalPages) || result.pagination.totalPages < 0 ||
+            !Number.isSafeInteger(result.totalProducts) || result.totalProducts < 0) {
+          throw new TypeError('Invalid products API response');
+        }
+        if (request !== requestId) return;
+        renderProductPage(result.data);
+        renderCategories(result.totalProducts);
+        currentPage = page;
+        currentSearch = search;
+        const { totalPages, totalItems } = result.pagination;
+        document.getElementById('pageInfo').textContent = `หน้า ${totalPages ? page : 0} / ${totalPages} (${totalItems} รายการ)`;
+        document.getElementById('previousPage').disabled = page <= 1;
+        document.getElementById('nextPage').disabled = page >= totalPages;
+        document.getElementById('productsBodyPagination').hidden = totalPages <= 1;
+      } catch (error) {
+        if (request !== requestId) return;
+        console.error('Error loading data:', error);
+        document.getElementById('productsBody').innerHTML = `<tr><td colspan="7" style="text-align:center;color:red">เกิดข้อผิดพลาดในการโหลดข้อมูล</td></tr>`;
+        document.getElementById('categoryGrid').textContent = 'เกิดข้อผิดพลาดในการโหลดข้อมูล';
+        document.getElementById('productsBodyPagination').hidden = true;
+      }
+    }
+
+    function formatPrice(value) {
+      if ((typeof value !== 'string' && typeof value !== 'number') ||
+          (typeof value === 'string' && value.trim() === '') ||
+          !Number.isFinite(Number(value))) {
+        throw new TypeError('Invalid product unit price');
+      }
+      return Number(value).toFixed(2);
+    }
+
+    function escapeHtml(value) {
+      return String(value).replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[ch]);
+    }
+
+    function renderProductPage(products) {
+      const productsBody = document.getElementById('productsBody');
+      productById.clear();
+      if (products.length > 0) {
+        products.forEach(p => productById.set(String(p.id), p));
+        productsBody.innerHTML = products.map(p => `
+          <tr>
+            <td data-label="รหัส">${escapeHtml(p.product_code || '-')}</td>
+            <td data-label="ชื่อสินค้า">${escapeHtml(p.product_name || '-')}</td>
+            <td data-label="หน่วย">${escapeHtml(p.unit || '-')}</td>
+            <td data-label="ราคา/หน่วย">฿${formatPrice(p.unit_price)}</td>
+            <td data-label="รายละเอียด">${escapeHtml(p.description || '-')}</td>
+            <td data-label="สถานะ"><span class="badge ${p.is_active ? 'badge-success' : 'badge-danger'}">${p.is_active ? 'ใช้งาน' : 'ไม่ใช้งาน'}</span></td>
+            <td data-label="จัดการ" class="row-actions">
+              <button type="button" class="btn btn-small" data-action="edit" data-id="${escapeHtml(p.id)}">แก้ไข</button>
+              <button type="button" class="btn btn-small btn-danger" data-action="delete" data-id="${escapeHtml(p.id)}">ลบ</button>
+            </td>
+          </tr>
+        `).join('');
+      } else {
+        productsBody.innerHTML = '<tr><td colspan="7" style="text-align:center;color:#999">ไม่พบข้อมูล</td></tr>';
+      }
+    }
+
+    function renderCategories(totalProducts) {
+      const categoryGrid = document.getElementById('categoryGrid');
+      categoryGrid.innerHTML = `
+        <div class="category-card">
+          <div class="category-name">รวมสินค้า</div>
+          <div class="category-count">${totalProducts}</div>
+          <div style="font-size:12px;color:#999">รายการ</div>
+        </div>
+      `;
+    }
+
+    const productById = new Map();
+    let editingId = null;
+    let deletingId = null;
+    let toastTimer;
+
+    function showToast(message, type = 'success') {
+      const badge = document.getElementById('statusBadge');
+      badge.textContent = message;
+      badge.className = `toast status-badge ${type === 'error' ? 'error' : 'success'}`;
+      badge.hidden = false;
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => { badge.hidden = true; }, 3000);
+    }
+
+    function setFormError(message) {
+      const errorElement = document.getElementById('productFormError');
+      errorElement.textContent = message;
+      errorElement.hidden = !message;
+    }
+
+    function openProductForm(id = null) {
+      const form = document.getElementById('productForm');
+      const product = id === null ? null : productById.get(String(id));
+      editingId = product ? product.id : null;
+      form.reset();
+      document.getElementById('productDialogTitle').textContent = product ? 'แก้ไขสินค้า' : 'เพิ่มสินค้า';
+      form.elements.product_code.value = product?.product_code ?? '';
+      form.elements.product_code.disabled = Boolean(product);
+      form.elements.product_name.value = product?.product_name ?? '';
+      form.elements.unit_price.value = product ? Number(product.unit_price).toFixed(2) : '';
+      form.elements.unit.value = product?.unit ?? '';
+      form.elements.description.value = product?.description ?? '';
+      document.getElementById('statusField').hidden = !product;
+      form.elements.is_active.value = product ? String(Boolean(Number(product.is_active))) : 'true';
+      setFormError('');
+      document.getElementById('productDialog').showModal();
+    }
+
+    async function saveProduct(event) {
+      event.preventDefault();
+      const form = event.currentTarget;
+      if (!form.reportValidity()) return;
+
+      const isEdit = editingId !== null;
+      const payload = {
+        product_name: form.elements.product_name.value.trim(),
+        unit_price: form.elements.unit_price.value,
+        unit: form.elements.unit.value.trim(),
+        description: form.elements.description.value.trim(),
+      };
+      if (isEdit) payload.is_active = form.elements.is_active.value === 'true';
+      else payload.product_code = form.elements.product_code.value.trim();
+
+      const saveButton = document.getElementById('productSaveButton');
+      saveButton.disabled = true;
+      try {
+        const response = await fetch(isEdit ? `/api/products/${editingId}` : '/api/products', {
+          method: isEdit ? 'PUT' : 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload),
+        });
+        const result = await response.json().catch(() => ({}));
+        if (!response.ok) {
+          throw new Error(response.status === 409 ? 'รหัสสินค้านี้มีอยู่แล้ว' : (result.error || `บันทึกไม่สำเร็จ (${response.status})`));
+        }
+        document.getElementById('productDialog').close();
+        showToast(isEdit ? 'แก้ไขสินค้าเรียบร้อย' : 'เพิ่มสินค้าเรียบร้อย');
+        await loadData(currentPage, currentSearch);
+      } catch (error) {
+        setFormError(error.message);
+        showToast(`บันทึกไม่สำเร็จ: ${error.message}`, 'error');
+      } finally {
+        saveButton.disabled = false;
+      }
+    }
+
+    function openDeleteDialog(id) {
+      const product = productById.get(String(id));
+      deletingId = product ? product.id : null;
+      document.getElementById('deleteMessage').textContent = `ต้องการลบสินค้า "${product?.product_name ?? ''}" ใช่หรือไม่?`;
+      document.getElementById('deleteDialog').showModal();
+    }
+
+    async function confirmDelete() {
+      const deleteButton = document.getElementById('confirmDeleteButton');
+      deleteButton.disabled = true;
+      try {
+        const response = await fetch(`/api/products/${deletingId}`, { method: 'DELETE' });
+        if (!response.ok) throw new Error(`ลบไม่สำเร็จ (${response.status})`);
+        document.getElementById('deleteDialog').close();
+        showToast('ลบสินค้าเรียบร้อย');
+        await loadData(currentPage, currentSearch);
+      } catch (error) {
+        document.getElementById('deleteMessage').textContent = error.message;
+        showToast(`ลบไม่สำเร็จ: ${error.message}`, 'error');
+      } finally {
+        deleteButton.disabled = false;
+      }
+    }
+
+    document.getElementById('addProductButton').addEventListener('click', () => openProductForm());
+    document.getElementById('productForm').addEventListener('submit', saveProduct);
+    document.getElementById('confirmDeleteButton').addEventListener('click', confirmDelete);
+    document.querySelectorAll('[data-close-dialog]').forEach(button => {
+      button.addEventListener('click', () => button.closest('dialog').close());
+    });
+    document.querySelectorAll('dialog.modal').forEach(dialog => {
+      dialog.addEventListener('click', (e) => {
+        if (e.target === dialog) dialog.close();
+      });
+    });
+    document.getElementById('statusFilter').addEventListener('change', (e) => {
+      currentStatus = e.target.value;
+      loadData(1, currentSearch);
+    });
+    document.getElementById('productsBody').addEventListener('click', (e) => {
+      const button = e.target.closest('button[data-action]');
+      if (!button) return;
+      if (button.dataset.action === 'edit') openProductForm(button.dataset.id);
+      else openDeleteDialog(button.dataset.id);
+    });
+
+    document.getElementById('searchInput')?.addEventListener('input', (e) => {
+      const search = e.target.value.trim();
+      requestId++;
+      clearTimeout(searchTimer);
+      setLoading();
+      searchTimer = setTimeout(() => loadData(1, search), 250);
+    });
+
+    document.getElementById('previousPage').addEventListener('click', () => loadData(currentPage - 1, currentSearch));
+    document.getElementById('nextPage').addEventListener('click', () => loadData(currentPage + 1, currentSearch));
+
+    document.addEventListener('DOMContentLoaded', () => {
+      initUserInfo();
+      initNavigation();
+      loadData();
+    });
+  </script>
+</body>
+</html>

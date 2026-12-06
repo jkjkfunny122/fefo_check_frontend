@@ -1,43 +1,69 @@
+#!/usr/bin/env node
+
 require('dotenv').config();
+const readline = require('readline');
+const mysql = require('mysql2/promise');
+const { hashPassword } = require('../lib/password');
 
-const { getPool } = require('../server/database');
-const { hashPassword } = require('../server/auth');
+const rl = readline.createInterface({
+  input: process.stdin,
+  output: process.stdout,
+});
 
-async function bootstrapAdmin() {
-    const username = process.env.BOOTSTRAP_ADMIN_USERNAME;
-    const password = process.env.BOOTSTRAP_ADMIN_PASSWORD;
-    const displayName = process.env.BOOTSTRAP_ADMIN_DISPLAY_NAME || 'System Admin';
-
-    if (typeof username !== 'string' || !/^[a-zA-Z0-9._-]{3,64}$/.test(username)) {
-        throw new Error('BOOTSTRAP_ADMIN_USERNAME must be 3-64 characters using letters, numbers, dot, dash or underscore');
-    }
-    if (typeof password !== 'string' || password.length < 12 || password.length > 1024) {
-        throw new Error('BOOTSTRAP_ADMIN_PASSWORD must be between 12 and 1024 characters');
-    }
-    if (displayName.trim().length === 0 || displayName.trim().length > 100) {
-        throw new Error('BOOTSTRAP_ADMIN_DISPLAY_NAME must be between 1 and 100 characters');
-    }
-
-    const pool = getPool();
-    try {
-        const [rows] = await pool.execute('SELECT COUNT(*) AS user_count FROM users');
-        if (Number(rows[0].user_count) > 0) {
-            console.log('Bootstrap skipped: the users table already contains an account.');
-            return;
-        }
-
-        const passwordHash = await hashPassword(password);
-        await pool.execute(`
-            INSERT INTO users (username, display_name, password_hash, role)
-            VALUES (?, ?, ?, 'admin')
-        `, [username.trim().toLowerCase(), displayName.trim(), passwordHash]);
-        console.log(`Created the initial admin account "${username.trim().toLowerCase()}".`);
-    } finally {
-        await pool.end();
-    }
+function question(prompt) {
+  return new Promise((resolve) => {
+    rl.question(prompt, resolve);
+  });
 }
 
-bootstrapAdmin().catch((error) => {
-    console.error(`Admin bootstrap failed: ${error.message}`);
-    process.exitCode = 1;
+async function createAdminUser() {
+  const connection = await mysql.createConnection({
+    host: process.env.DB_HOST || 'localhost',
+    port: process.env.DB_PORT || 3306,
+    user: process.env.DB_USER || 'root',
+    password: process.env.DB_PASSWORD || '',
+    database: process.env.DB_NAME || 'stocklot_fefo',
+  });
+
+  try {
+    const username = process.env.BOOTSTRAP_ADMIN_USERNAME || 
+                    await question('Admin username: ');
+    const password = process.env.BOOTSTRAP_ADMIN_PASSWORD || 
+                    await question('Admin password: ');
+    const displayName = process.env.BOOTSTRAP_ADMIN_DISPLAY_NAME || 
+                       await question('Admin display name (optional): ') || 'System Admin';
+
+    if (!username || !password) {
+      console.error('Username and password are required');
+      process.exit(1);
+    }
+
+    const passwordHash = hashPassword(password);
+
+    const [result] = await connection.execute(
+      `INSERT INTO users (username, password_hash, display_name, role)
+       VALUES (?, ?, ?, 'admin')`,
+      [username, passwordHash, displayName]
+    );
+
+    console.log(`\n✓ Admin user created successfully`);
+    console.log(`  Username: ${username}`);
+    console.log(`  Display Name: ${displayName}`);
+    console.log(`  User ID: ${result.insertId}`);
+
+  } catch (error) {
+    if (error.code === 'ER_DUP_ENTRY') {
+      console.error('Error: Username already exists');
+    } else {
+      console.error('Error creating admin user:', error.message);
+    }
+    process.exit(1);
+  } finally {
+    rl.close();
+    await connection.end();
+  }
+}
+
+createAdminUser().then(() => {
+  process.exit(0);
 });

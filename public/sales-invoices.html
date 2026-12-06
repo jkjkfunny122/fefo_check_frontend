@@ -1,0 +1,487 @@
+<!doctype html>
+<html lang="th">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f5f7fb">
+  <title>บิลขาย — FEFO</title>
+  <link rel="stylesheet" href="/asset/css/tailwind.css">
+  <link rel="stylesheet" href="/asset/css/fefo.css">
+  <link rel="stylesheet" href="/asset/css/responsive-tables.css">
+  <link rel="stylesheet" href="/asset/css/kanit-font.css">
+  <link rel="stylesheet" href="/vendor/bootstrap-icons/font/bootstrap-icons.css">
+  <link rel="stylesheet" href="/asset/css/modal.css">
+  <script src="/asset/js/theme.js"></script>
+  <script src="/asset/js/navigation.js"></script>
+  <script src="/asset/js/pagination.js"></script>
+</head>
+<body>
+  <div class="app-shell">
+    <aside class="sidebar" id="sidebar">
+      <a class="brand" href="/" aria-label="FEFO home">
+        <span class="brand-mark">F</span><span class="brand-copy"><b>fefo</b><small>STOCK MANAGEMENT</small></span>
+      </a>
+      <div class="workspace-label">WORKSPACE</div>
+      <nav class="navigation" id="navigation"></nav>
+      <div class="sidebar-bottom">
+        <div class="user-card">
+          <div class="avatar" id="userAvatar">A</div>
+          <div class="user-copy"><b id="userName">ผู้ใช้</b><small id="userRole">ระบบ</small></div>
+        </div>
+        <button class="theme-switch" id="themeToggle"><span class="theme-icon"><i class="bi bi-circle-half"></i></span><span>เปลี่ยนธีม</span><span class="shortcut"><i class="bi bi-brightness-high"></i></span></button>
+        <div class="demo-note">ระบบจัดการสต็อก · Multi-page</div>
+      </div>
+    </aside>
+    <main class="main-content">
+      <header class="topbar">
+        <button class="icon-button mobile-menu" id="menuToggle" aria-label="เปิดเมนู"><i class="bi bi-list"></i></button>
+        <div class="breadcrumb"><span>FEFO</span><span class="crumb-slash">/</span><b id="pageCrumb">บิลขาย</b></div>
+        <div class="top-actions">
+          <span class="today-label" id="todayLabel"></span>
+          
+          <div class="avatar top-avatar" id="topAvatar">A</div>
+        </div>
+      </header>
+      <section class="page-content">
+        <div class="stats-grid">
+          <div class="stats-card">
+            <div class="stats-label">รวมบิลทั้งหมด</div>
+            <div class="stats-value" id="totalBills">-</div>
+          </div>
+          <div class="stats-card">
+            <div class="stats-label">รวมยอดขาย</div>
+            <div class="stats-value" id="totalRevenue">-</div>
+          </div>
+          <div class="stats-card">
+            <div class="stats-label">บิลในเดือนนี้</div>
+            <div class="stats-value" id="monthBills">-</div>
+          </div>
+          <div class="stats-card">
+            <div class="stats-label">ยอดขายเฉลี่ย</div>
+            <div class="stats-value" id="avgRevenue">-</div>
+          </div>
+        </div>
+
+        <div class="content-section">
+          <h2>รายการบิลขาย</h2>
+          <form id="invoiceFilters" class="list-filters">
+            <label>ค้นหาเลขบิลหรือผู้ขาย
+              <input id="invoiceSearch" class="filter-input" type="search" maxlength="100" placeholder="พิมพ์เลขบิลหรือชื่อผู้ขาย">
+            </label>
+            <label>สถานะบิล
+              <select id="invoiceStatusFilter" class="filter-select">
+                <option value="">ทุกสถานะ</option>
+                <option value="completed">จ่ายแล้ว</option>
+                <option value="cancelled">ยกเลิก</option>
+              </select>
+            </label>
+            <label>วิธีชำระ
+              <select id="invoicePaymentFilter" class="filter-select">
+                <option value="">ทุกวิธี</option>
+                <option value="cash">เงินสด</option>
+                <option value="transfer">โอนเงิน</option>
+                <option value="card">บัตร</option>
+              </select>
+            </label>
+            <button type="submit" class="btn btn-primary">ค้นหา</button>
+            <button type="button" class="btn" id="clearInvoiceFiltersButton">ล้างตัวกรอง</button>
+          </form>
+          <div class="table-container">
+            <table id="invoicesTable">
+              <thead>
+                <tr>
+                  <th>เลขบิล</th>
+                  <th>วันที่</th>
+                  <th>ผู้ขาย</th>
+                  <th>จำนวนรายการ</th>
+                  <th>ยอดรวม</th>
+                  <th>สถานะ</th>
+                  <th>จัดการ</th>
+                </tr>
+              </thead>
+              <tbody id="invoicesBody">
+                <tr><td colspan="7" style="text-align:center;color:#999">กำลังโหลดข้อมูล...</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="content-section">
+          <h2>เรนจิงผู้ขาย</h2>
+          <div class="ranking-list" id="rankingList">
+            <div style="text-align:center;color:#999">กำลังโหลดข้อมูล...</div>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <div class="toast status-badge" id="statusBadge" role="status" aria-live="polite" hidden></div>
+
+  <dialog id="cancelInvoiceDialog" class="modal">
+    <form id="cancelInvoiceForm">
+      <div class="modal-header"><h3>ยกเลิกบิลขาย</h3></div>
+      <div class="modal-body">
+        <p id="cancelInvoiceMessage"></p>
+        <p>เลือกการจัดการสต็อกของแต่ละรายการ: คืนเข้า Lot หรือส่งเข้ารายการตัดจ่าย</p>
+        <div class="table-container">
+          <table>
+            <thead>
+              <tr><th>สินค้า</th><th>Lot</th><th>จำนวน</th><th>การจัดการสต็อก</th></tr>
+            </thead>
+            <tbody id="cancelInvoiceItems"></tbody>
+          </table>
+        </div>
+        <p class="form-error" id="cancelInvoiceError" role="alert" hidden></p>
+      </div>
+      <footer class="modal-footer">
+        <button type="button" class="btn" data-close-dialog>ปิด</button>
+        <button type="submit" class="btn btn-danger" id="confirmCancelInvoiceButton">ยืนยันยกเลิกบิล</button>
+      </footer>
+    </form>
+  </dialog>
+
+  <dialog id="invoiceDetailDialog" class="modal">
+    <div class="modal-header"><h3 id="invoiceDetailTitle">รายละเอียดบิล</h3></div>
+    <div class="modal-body">
+      <div id="invoiceDetailSummary"></div>
+      <div class="table-container">
+        <table>
+          <thead>
+            <tr><th>สินค้า</th><th>Lot</th><th>จำนวน</th><th>ราคาต่อหน่วย</th><th>รวม</th></tr>
+          </thead>
+          <tbody id="invoiceDetailItems"></tbody>
+        </table>
+      </div>
+    </div>
+    <footer class="modal-footer">
+      <button type="button" class="btn" data-close-dialog>ปิด</button>
+    </footer>
+  </dialog>
+
+  <style>
+    .stats-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 20px; margin-bottom: 30px; }
+    .stats-card { padding: 20px; background: white; border-radius: 12px; box-shadow: 0 2px 8px rgba(0,0,0,0.1); }
+    .stats-label { font-size: 13px; color: #666; text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 8px; }
+    .stats-value { font-size: 28px; font-weight: 700; color: #667eea; }
+    .content-section { margin-bottom: 30px; }
+    .content-section h2 { font-size: 18px; font-weight: 600; margin-bottom: 15px; color: #333; }
+    .list-filters { display: flex; align-items: end; gap: 10px; flex-wrap: wrap; margin-bottom: 16px; }
+    .list-filters label { display: grid; gap: 4px; font-size: 12px; color: #666; }
+    .filter-input { min-width: 230px; padding: 8px 12px; border: 1px solid #ddd; border-radius: 6px; font: inherit; }
+    .table-container { background: white; border-radius: 12px; overflow-x: auto; box-shadow: 0 2px 8px rgba(0,0,0,0.1); }
+    table { width: 100%; border-collapse: collapse; font-size: 14px; }
+    thead { background: #f8f9fa; border-bottom: 2px solid #e9ecef; }
+    th { padding: 12px 16px; text-align: left; font-weight: 600; color: #495057; }
+    td { padding: 12px 16px; border-bottom: 1px solid #dee2e6; }
+    tbody tr:hover { background: #f8f9fa; }
+    .badge { display: inline-block; padding: 4px 8px; border-radius: 4px; font-size: 12px; font-weight: 600; }
+    .badge-success { background: #d4edda; color: #155724; }
+    .badge-warning { background: #fff3cd; color: #856404; }
+    .ranking-list { display: flex; flex-direction: column; gap: 10px; }
+    .ranking-item { display: flex; align-items: center; padding: 15px; background: white; border-radius: 8px; box-shadow: 0 2px 6px rgba(0,0,0,0.1); }
+    .ranking-num { font-size: 20px; font-weight: 700; color: #667eea; min-width: 40px; text-align: center; }
+    .ranking-info { flex: 1; margin: 0 15px; }
+    .ranking-name { font-weight: 600; color: #333; }
+    .ranking-detail { font-size: 13px; color: #666; }
+    .ranking-amount { font-size: 18px; font-weight: 700; color: #667eea; text-align: right; }
+    .status-badge { position: fixed; top: 80px; right: 24px; z-index: 40; }
+    .toast.success { background: #24966c; }
+    .cancel-item-action { padding: 6px 8px; border: 1px solid #ced4da; border-radius: 6px; font: inherit; font-size: 14px; background: white; color: #333; }
+    .table-actions { display: flex; gap: 6px; flex-wrap: wrap; }
+    .invoice-detail-meta { display: grid; grid-template-columns: max-content 1fr; gap: 6px 16px; margin: 0 0 12px; font-size: 14px; }
+    .invoice-detail-meta dt { color: #6c757d; }
+    .invoice-detail-meta dd { margin: 0; font-weight: 600; }
+    body.dark .modal h3, body.dark .modal p, body.dark .modal legend { color: #e9ecef; }
+    body.dark .modal-header { border-color: #334155; }
+    body.dark .modal .table-container { background: #1e293b; }
+    body.dark .modal thead { background: #0f172a; border-color: #334155; }
+    body.dark .modal th, body.dark .modal td { color: #cbd5e1; border-color: #334155; }
+    body.dark .cancel-item-action { background: #0f172a; color: #e9ecef; border-color: #334155; }
+  </style>
+
+  <script>
+    function initUserInfo() {
+      const user = { name: 'Admin System', role: 'ผู้ดูแลระบบ' };
+      document.getElementById('userName').textContent = user.name;
+      document.getElementById('userRole').textContent = user.role;
+      const initial = user.name.charAt(0).toUpperCase();
+      document.getElementById('userAvatar').textContent = initial;
+      document.getElementById('topAvatar').textContent = initial;
+      document.getElementById('todayLabel').textContent = new Intl.DateTimeFormat('th-TH', { dateStyle: 'full' }).format(new Date());
+    }
+
+
+    let invoicesById = new Map();
+    let cancellingInvoiceId = null;
+    let latestInvoiceRequest = 0;
+    let toastTimer;
+
+    function showToast(message, type = 'success') {
+      const badge = document.getElementById('statusBadge');
+      badge.textContent = message;
+      badge.className = `toast status-badge ${type === 'error' ? 'error' : 'success'}`;
+      badge.hidden = false;
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => { badge.hidden = true; }, 3000);
+    }
+
+    function setCancelInvoiceError(message) {
+      const errorElement = document.getElementById('cancelInvoiceError');
+      errorElement.textContent = message;
+      errorElement.hidden = !message;
+    }
+
+    async function openCancelInvoiceDialog(id) {
+      const invoice = invoicesById.get(String(id));
+      if (!invoice) return;
+      cancellingInvoiceId = invoice.id;
+      const itemsBody = document.getElementById('cancelInvoiceItems');
+      const confirmButton = document.getElementById('confirmCancelInvoiceButton');
+      document.getElementById('cancelInvoiceMessage').textContent = `ต้องการยกเลิกบิล "${invoice.invoice_number || invoice.id}" ใช่หรือไม่?`;
+      setCancelInvoiceError('');
+      itemsBody.innerHTML = '<tr><td colspan="4" style="text-align:center;color:#999">กำลังโหลดรายการสินค้า...</td></tr>';
+      confirmButton.disabled = true;
+      document.getElementById('cancelInvoiceDialog').showModal();
+      try {
+        const detail = await fetchInvoiceDetail(invoice.id);
+        itemsBody.innerHTML = detail.items.map(item => `
+          <tr>
+            <td>${escapeHtml(item.product_name)}</td>
+            <td>${escapeHtml(item.lot_code)}</td>
+            <td>${escapeHtml(item.quantity)}</td>
+            <td>
+              <select class="cancel-item-action" data-item-id="${escapeHtml(item.id)}" aria-label="การจัดการสต็อกของ ${escapeHtml(item.product_name)}">
+                <option value="return">คืนเข้า Lot</option>
+                <option value="dispose">ส่งเข้ารายการตัดจ่าย</option>
+              </select>
+            </td>
+          </tr>`).join('') || '<tr><td colspan="4" style="text-align:center;color:#999">ไม่มีรายการสินค้า</td></tr>';
+        confirmButton.disabled = false;
+      } catch (error) {
+        console.error('Error loading invoice items:', error);
+        itemsBody.innerHTML = '';
+        setCancelInvoiceError('โหลดรายการสินค้าไม่สำเร็จ');
+      }
+    }
+
+    async function requestInvoiceCancel(id, items) {
+      const response = await fetch(`/api/invoices/${encodeURIComponent(id)}/cancel`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ items }),
+      });
+      if (!response.ok) {
+        throw new Error(response.status === 409 ? 'บิลนี้ถูกยกเลิกแล้ว' : 'ยกเลิกบิลไม่สำเร็จ');
+      }
+      return response.json();
+    }
+
+    async function confirmCancelInvoice(event) {
+      event.preventDefault();
+      const items = [...document.querySelectorAll('.cancel-item-action')].map(select => ({
+        id: select.dataset.itemId,
+        action: select.value,
+      }));
+      const disposedCount = items.filter(item => item.action === 'dispose').length;
+      const confirmButton = document.getElementById('confirmCancelInvoiceButton');
+      confirmButton.disabled = true;
+      try {
+        await requestInvoiceCancel(cancellingInvoiceId, items);
+        document.getElementById('cancelInvoiceDialog').close();
+        showToast(`ยกเลิกบิลแล้ว คืนเข้า Lot ${items.length - disposedCount} รายการ ตัดจ่าย ${disposedCount} รายการ`);
+        await Promise.all([loadData(), loadSummary(), loadRanking()]);
+      } catch (error) {
+        console.error('Error cancelling invoice:', error);
+        setCancelInvoiceError(error.message);
+      } finally {
+        confirmButton.disabled = false;
+      }
+    }
+
+    async function fetchInvoiceDetail(id) {
+      const loadPage = async page => {
+        const response = await fetch(`/api/invoices/${encodeURIComponent(id)}?page=${page}`);
+        if (!response.ok) throw new Error('โหลดรายละเอียดบิลไม่สำเร็จ');
+        return response.json();
+      };
+      const detail = await loadPage(1);
+      const items = [...detail.items];
+      for (let page = 2; page <= detail.itemsPagination.totalPages; page++) {
+        items.push(...(await loadPage(page)).items);
+      }
+      return { ...detail, items };
+    }
+
+    function escapeHtml(value) {
+      return String(value ?? '').replace(/[&<>"']/g, char => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[char]);
+    }
+
+    function renderInvoiceDetail(invoice) {
+      const money = value => `฿${Number(value || 0).toFixed(2)}`;
+      const paymentLabels = { cash: 'เงินสด', transfer: 'โอนเงิน', card: 'บัตร' };
+      const paymentMethod = paymentLabels[invoice.payment_method] || invoice.payment_method || '-';
+      document.getElementById('invoiceDetailTitle').textContent = `รายละเอียดบิล ${invoice.invoice_number || invoice.id}`;
+      document.getElementById('invoiceDetailSummary').innerHTML = `
+        <dl class="invoice-detail-meta">
+          <dt>วันที่</dt><dd>${escapeHtml(invoice.created_at || '-')}</dd>
+          <dt>ผู้ขาย</dt><dd>${escapeHtml(invoice.cashier_name || '-')}</dd>
+          <dt>สถานะ</dt><dd>${invoice.status === 'completed' ? 'จ่ายแล้ว' : 'ยกเลิก'}</dd>
+          <dt>วิธีชำระ</dt><dd>${escapeHtml(paymentMethod)}</dd>
+          <dt>ยอดรวม</dt><dd>${money(invoice.total_amount)}</dd>
+        </dl>`;
+      document.getElementById('invoiceDetailItems').innerHTML = invoice.items.map(item => `
+        <tr>
+          <td>${escapeHtml(item.product_name)}</td>
+          <td>${escapeHtml(item.lot_code)}</td>
+          <td>${escapeHtml(item.quantity)}</td>
+          <td>${money(item.unit_price)}</td>
+          <td>${money(item.line_total)}</td>
+        </tr>`).join('') || '<tr><td colspan="5" style="text-align:center;color:#999">ไม่มีรายการสินค้า</td></tr>';
+    }
+
+    async function openInvoiceDetail(id) {
+      document.getElementById('invoiceDetailTitle').textContent = 'รายละเอียดบิล';
+      document.getElementById('invoiceDetailSummary').textContent = 'กำลังโหลดข้อมูล...';
+      document.getElementById('invoiceDetailItems').innerHTML = '';
+      document.getElementById('invoiceDetailDialog').showModal();
+      try {
+        renderInvoiceDetail(await fetchInvoiceDetail(id));
+      } catch (error) {
+        console.error('Error loading invoice detail:', error);
+        document.getElementById('invoiceDetailSummary').textContent = error.message;
+      }
+    }
+
+    function initInvoiceActions() {
+      document.getElementById('invoicesBody').addEventListener('click', event => {
+        const viewButton = event.target.closest('[data-view-invoice]');
+        if (viewButton) openInvoiceDetail(viewButton.dataset.viewInvoice);
+        const cancelButton = event.target.closest('[data-cancel-invoice]');
+        if (cancelButton) openCancelInvoiceDialog(cancelButton.dataset.cancelInvoice);
+      });
+      document.getElementById('cancelInvoiceForm').addEventListener('submit', confirmCancelInvoice);
+      document.querySelectorAll('[data-close-dialog]').forEach(button => {
+        button.addEventListener('click', () => button.closest('dialog').close());
+      });
+      document.getElementById('invoiceFilters').addEventListener('submit', event => {
+        event.preventDefault();
+        loadData();
+      });
+      document.getElementById('invoiceStatusFilter').addEventListener('change', loadData);
+      document.getElementById('invoicePaymentFilter').addEventListener('change', loadData);
+      document.getElementById('clearInvoiceFiltersButton').addEventListener('click', () => {
+        document.getElementById('invoiceSearch').value = '';
+        document.getElementById('invoiceStatusFilter').value = '';
+        document.getElementById('invoicePaymentFilter').value = '';
+        loadData();
+      });
+    }
+
+    async function loadData() {
+      const requestId = ++latestInvoiceRequest;
+      const invoicesBody = document.getElementById('invoicesBody');
+      const params = [];
+      const search = document.getElementById('invoiceSearch')?.value?.trim() || '';
+      const status = document.getElementById('invoiceStatusFilter')?.value || '';
+      const paymentMethod = document.getElementById('invoicePaymentFilter')?.value || '';
+      if (search) params.push(`search=${encodeURIComponent(search)}`);
+      if (status) params.push(`status=${encodeURIComponent(status)}`);
+      if (paymentMethod) params.push(`payment_method=${encodeURIComponent(paymentMethod)}`);
+      const url = `/api/invoices${params.length ? `?${params.join('&')}` : ''}`;
+      try {
+        const invoices = (await fetchAllPages(url)).map(inv => {
+          const amount = Number(inv.total_amount);
+          if (inv.total_amount == null || String(inv.total_amount).trim() === '' || !Number.isFinite(amount)) {
+            throw new TypeError('Invalid invoice total');
+          }
+          return { ...inv, total_amount: amount };
+        });
+
+        if (requestId !== latestInvoiceRequest) return;
+        invoicesById = new Map(invoices.map(inv => [String(inv.id), inv]));
+        renderPaginated('invoicesBody', invoices, page => {
+          if (page.length > 0) {
+            invoicesBody.innerHTML = page.map(inv => `
+              <tr>
+                <td>${inv.invoice_number || inv.id}</td>
+                <td>${inv.created_at || '-'}</td>
+                <td>${inv.cashier_name || '-'}</td>
+                <td>${inv.item_count}</td>
+                <td>฿${inv.total_amount.toFixed(2)}</td>
+                <td><span class="badge ${inv.status === 'completed' ? 'badge-success' : 'badge-warning'}">${inv.status === 'completed' ? 'จ่ายแล้ว' : 'ยกเลิก'}</span></td>
+                <td><div class="table-actions"><button type="button" class="btn btn-small" data-view-invoice="${inv.id}">ดูรายละเอียด</button>${inv.status === 'completed' ? `<button type="button" class="btn btn-small btn-danger" data-cancel-invoice="${inv.id}">ยกเลิกบิล</button>` : ''}</div></td>
+              </tr>
+            `).join('');
+          } else {
+            invoicesBody.innerHTML = '<tr><td colspan="7" style="text-align:center;color:#999">ไม่มีข้อมูลบิล</td></tr>';
+          }
+        });
+      } catch (error) {
+        if (requestId !== latestInvoiceRequest) return;
+        console.error('Error loading data:', error);
+        invoicesBody.innerHTML = `<tr><td colspan="7" style="text-align:center;color:red">เกิดข้อผิดพลาดในการโหลดข้อมูล</td></tr>`;
+      }
+    }
+
+    async function loadSummary() {
+      const money = value => new Intl.NumberFormat('th-TH', { style: 'currency', currency: 'THB', minimumFractionDigits: 0 }).format(value);
+      const ids = ['totalBills', 'totalRevenue', 'monthBills', 'avgRevenue'];
+      try {
+        const response = await fetch('/api/invoices/summary');
+        if (!response.ok) throw new Error(`Invoice summary API error: ${response.status}`);
+        const summary = await response.json();
+        const keys = ['totalCount', 'totalSales', 'monthBills', 'avgBill'];
+        if (!summary || keys.some(key => !Number.isFinite(summary[key]) || summary[key] < 0)) {
+          throw new TypeError('Invalid invoice summary');
+        }
+        document.getElementById('totalBills').textContent = summary.totalCount;
+        document.getElementById('totalRevenue').textContent = money(summary.totalSales);
+        document.getElementById('monthBills').textContent = summary.monthBills;
+        document.getElementById('avgRevenue').textContent = money(summary.avgBill);
+      } catch (error) {
+        console.error('Error loading summary:', error);
+        for (const id of ids) document.getElementById(id).textContent = 'โหลดไม่สำเร็จ';
+      }
+    }
+
+    async function loadRanking() {
+      const rankingList = document.getElementById('rankingList');
+      try {
+        const response = await fetch('/api/invoices/sellers/ranking');
+        if (!response.ok) throw new Error(`Seller ranking API error: ${response.status}`);
+        const ranking = await response.json();
+        if (!Array.isArray(ranking) || ranking.some(item => !Number.isFinite(item.totalAmount) || !Number.isFinite(item.averagePerBill))) {
+          throw new TypeError('Invalid seller ranking');
+        }
+        if (ranking.length > 0) {
+          rankingList.innerHTML = ranking.map((item, idx) => `
+            <div class="ranking-item">
+              <div class="ranking-num">#${idx + 1}</div>
+              <div class="ranking-info">
+                <div class="ranking-name">${item.sellerName}</div>
+                <div class="ranking-detail">${new Intl.NumberFormat('th-TH').format(Math.round(item.averagePerBill))} ต่อบิล</div>
+              </div>
+              <div class="ranking-amount">฿${item.totalAmount.toFixed(0)}</div>
+            </div>
+          `).join('');
+        } else {
+          rankingList.innerHTML = '<div style="text-align:center;color:#999">ไม่มีข้อมูลผู้ขาย</div>';
+        }
+      } catch (error) {
+        console.error('Error loading ranking:', error);
+        rankingList.innerHTML = '<div style="text-align:center;color:red">โหลดข้อมูลผู้ขายไม่สำเร็จ</div>';
+      }
+    }
+
+    document.addEventListener('DOMContentLoaded', () => {
+      initUserInfo();
+      initNavigation();
+      initInvoiceActions();
+      loadData();
+      loadSummary();
+      loadRanking();
+    });
+  </script>
+</body>
+</html>

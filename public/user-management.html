@@ -1,0 +1,498 @@
+<!doctype html>
+<html lang="th">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f5f7fb">
+  <title>จัดการผู้ใช้ — FEFO</title>
+  <link rel="stylesheet" href="/asset/css/tailwind.css">
+  <link rel="stylesheet" href="/asset/css/fefo.css">
+  <link rel="stylesheet" href="/asset/css/responsive-tables.css">
+  <link rel="stylesheet" href="/asset/css/kanit-font.css">
+  <link rel="stylesheet" href="/vendor/bootstrap-icons/font/bootstrap-icons.css">
+  <link rel="stylesheet" href="/asset/css/modal.css">
+  <script src="/asset/js/theme.js"></script>
+  <script src="/asset/js/navigation.js"></script>
+  <script src="/asset/js/pagination.js"></script>
+</head>
+<body>
+  <div class="app-shell">
+    <aside class="sidebar" id="sidebar">
+      <a class="brand" href="/" aria-label="FEFO home">
+        <span class="brand-mark">F</span><span class="brand-copy"><b>fefo</b><small>STOCK MANAGEMENT</small></span>
+      </a>
+      <div class="workspace-label">WORKSPACE</div>
+      <nav class="navigation" id="navigation"></nav>
+      <div class="sidebar-bottom">
+        <div class="user-card">
+          <div class="avatar" id="userAvatar">A</div>
+          <div class="user-copy"><b id="userName">ผู้ใช้</b><small id="userRole">ระบบ</small></div>
+        </div>
+        <button class="theme-switch" id="themeToggle"><span class="theme-icon"><i class="bi bi-circle-half"></i></span><span>เปลี่ยนธีม</span><span class="shortcut"><i class="bi bi-brightness-high"></i></span></button>
+        <div class="demo-note">ระบบจัดการสต็อก · Multi-page</div>
+      </div>
+    </aside>
+    <main class="main-content">
+      <header class="topbar">
+        <button class="icon-button mobile-menu" id="menuToggle" aria-label="เปิดเมนู"><i class="bi bi-list"></i></button>
+        <div class="breadcrumb"><span>FEFO</span><span class="crumb-slash">/</span><b id="pageCrumb">จัดการผู้ใช้</b></div>
+        <div class="top-actions">
+          <span class="today-label" id="todayLabel"></span>
+          
+          <div class="avatar top-avatar" id="topAvatar">A</div>
+        </div>
+      </header>
+      <section class="page-content">
+        <div class="stats-grid">
+          <div class="stats-card">
+            <div class="stats-label">รวมผู้ใช้ทั้งหมด</div>
+            <div class="stats-value" id="totalUsers">-</div>
+          </div>
+          <div class="stats-card">
+            <div class="stats-label">ผู้ใช้ที่ใช้งาน</div>
+            <div class="stats-value" id="activeUsers">-</div>
+          </div>
+          <div class="stats-card">
+            <div class="stats-label">ผู้ดูแลระบบ</div>
+            <div class="stats-value" id="adminCount">-</div>
+          </div>
+          <div class="stats-card">
+            <div class="stats-label">เจ้าหน้าที่คลัง</div>
+            <div class="stats-value" id="stockerCount">-</div>
+          </div>
+        </div>
+
+        <div class="content-section">
+          <div class="section-header">
+            <h2>รายชื่อผู้ใช้</h2>
+            <div class="filter-group">
+              <button type="button" class="button primary" id="addUserButton">+ เพิ่มผู้ใช้</button>
+              <input type="search" id="searchUsers" class="search-input" maxlength="100" placeholder="ค้นหาชื่อผู้ใช้ ชื่อจริง หรือบทบาท" aria-label="ค้นหาผู้ใช้">
+              <select id="filterStatus" class="filter-select">
+                <option value="">ทั้งหมด</option>
+                <option value="active">ใช้งาน</option>
+                <option value="inactive">ปิดใช้งาน</option>
+              </select>
+            </div>
+          </div>
+          <div class="table-container">
+            <table id="usersTable">
+              <thead>
+                <tr>
+                  <th>ชื่อผู้ใช้</th>
+                  <th>ชื่อจริง</th>
+                  <th>บทบาท</th>
+                  <th>สถานะ</th>
+                  <th>อัปเดตล่าสุด</th>
+                  <th>จัดการ</th>
+                </tr>
+              </thead>
+              <tbody id="usersBody">
+                <tr><td colspan="6" style="text-align:center;color:#999">กำลังโหลดข้อมูล...</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="content-section">
+          <h2>บทบาทผู้ใช้</h2>
+          <div class="role-grid">
+            <div class="role-card">
+              <div class="role-name">ผู้ดูแลระบบ</div>
+              <div class="role-icon">👑</div>
+              <div class="role-desc">สิทธิ์สูงสุด ควบคุมระบบทั้งหมด</div>
+            </div>
+            <div class="role-card">
+              <div class="role-name">เจ้าหน้าที่คลัง</div>
+              <div class="role-icon">📦</div>
+              <div class="role-desc">จัดการสินค้า Lot และสต็อก</div>
+            </div>
+            <div class="role-card">
+              <div class="role-name">แคชเชียร์</div>
+              <div class="role-icon">💳</div>
+              <div class="role-desc">จัดการการชำระเงินและบิล</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="content-section">
+          <h2>กิจกรรมล่าสุด</h2>
+          <div class="activity-list" id="activityList">
+            <div style="text-align:center;color:#999">กำลังโหลดข้อมูล...</div>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <div class="toast status-badge" id="statusBadge" role="status" aria-live="polite" hidden></div>
+
+  <dialog id="userDialog" class="modal">
+    <form id="userForm" novalidate>
+      <header class="modal-header">
+        <h3 id="userDialogTitle">เพิ่มผู้ใช้</h3>
+        <button type="button" class="icon-button" data-close-dialog aria-label="ปิด">✕</button>
+      </header>
+      <div class="modal-body">
+        <label>ชื่อผู้ใช้ *
+          <input name="username" maxlength="50" autocomplete="username" required>
+        </label>
+        <label>ชื่อจริง *
+          <input name="display_name" maxlength="100" required>
+        </label>
+        <label>รหัสผ่าน <span id="passwordRequiredMark">*</span>
+          <input name="password" type="password" minlength="8" maxlength="128" autocomplete="new-password">
+          <small class="form-hint" id="passwordHint">กำหนดรหัสผ่านอย่างน้อย 8 ตัวอักษร</small>
+        </label>
+        <label>บทบาท *
+          <select name="role" required>
+            <option value="stocker">เจ้าหน้าที่คลัง</option>
+            <option value="cashier">แคชเชียร์</option>
+            <option value="admin">ผู้ดูแลระบบ</option>
+          </select>
+        </label>
+        <label id="userStatusField" hidden>สถานะ
+          <select name="is_active">
+            <option value="true">ใช้งาน</option>
+            <option value="false">ปิดใช้งาน</option>
+          </select>
+        </label>
+        <p class="form-error" id="userFormError" role="alert" hidden></p>
+      </div>
+      <footer class="modal-footer">
+        <button type="button" class="btn" data-close-dialog>ยกเลิก</button>
+        <button type="submit" class="btn btn-primary" id="userSaveButton">บันทึก</button>
+      </footer>
+    </form>
+  </dialog>
+
+  <dialog id="deleteUserDialog" class="modal">
+    <div class="modal-header"><h3>ยืนยันการลบผู้ใช้</h3></div>
+    <div class="modal-body">
+      <p id="deleteUserMessage"></p>
+      <p class="form-hint">ผู้ใช้จะถูกปิดใช้งานและไม่สามารถเข้าสู่ระบบได้</p>
+    </div>
+    <footer class="modal-footer">
+      <button type="button" class="btn" data-close-dialog>ยกเลิก</button>
+      <button type="button" class="btn btn-danger" id="confirmDeleteUserButton">ปิดใช้งานผู้ใช้</button>
+    </footer>
+  </dialog>
+
+  <style>
+    .stats-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 20px; margin-bottom: 30px; }
+    .stats-card { padding: 20px; background: white; border-radius: 12px; box-shadow: 0 2px 8px rgba(0,0,0,0.1); }
+    .stats-label { font-size: 13px; color: #666; text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 8px; }
+    .stats-value { font-size: 28px; font-weight: 700; color: #667eea; }
+    .content-section { margin-bottom: 30px; }
+    .content-section h2 { font-size: 18px; font-weight: 600; margin-bottom: 15px; color: #333; }
+    .section-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; gap: 20px; flex-wrap: wrap; }
+    .filter-group { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+    .filter-select { padding: 8px 12px; border: 1px solid #ddd; border-radius: 6px; font-size: 14px; }
+    .search-input { width: 280px; max-width: 100%; min-width: 220px; padding: 8px 12px; border: 1px solid #ddd; border-radius: 6px; font-size: 14px; }
+    @media (max-width: 760px) {
+      .filter-group { width: 100%; }
+      .search-input { flex: 1 1 220px; min-width: 0; }
+    }
+    .table-container { background: white; border-radius: 12px; overflow-x: auto; box-shadow: 0 2px 8px rgba(0,0,0,0.1); }
+    table { width: 100%; border-collapse: collapse; font-size: 14px; }
+    thead { background: #f8f9fa; border-bottom: 2px solid #e9ecef; }
+    th { padding: 12px 16px; text-align: left; font-weight: 600; color: #495057; }
+    td { padding: 12px 16px; border-bottom: 1px solid #dee2e6; }
+    tbody tr:hover { background: #f8f9fa; }
+    .badge { display: inline-block; padding: 4px 8px; border-radius: 4px; font-size: 12px; font-weight: 600; }
+    .badge-success { background: #d4edda; color: #155724; }
+    .badge-danger { background: #f8d7da; color: #721c24; }
+    .badge-info { background: #d1ecf1; color: #0c5460; }
+    .role-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 15px; margin-bottom: 20px; }
+    .role-card { background: white; padding: 20px; border-radius: 8px; box-shadow: 0 2px 6px rgba(0,0,0,0.1); text-align: center; }
+    .role-name { font-weight: 600; color: #333; margin-bottom: 10px; }
+    .role-icon { font-size: 36px; margin-bottom: 10px; }
+    .role-desc { font-size: 12px; color: #666; }
+    .activity-list { display: flex; flex-direction: column; gap: 10px; }
+    .activity-item { display: flex; align-items: center; padding: 12px 15px; background: white; border-radius: 8px; box-shadow: 0 2px 6px rgba(0,0,0,0.1); border-left: 4px solid #667eea; }
+    .activity-time { font-size: 12px; color: #999; min-width: 60px; }
+    .activity-desc { flex: 1; margin: 0 15px; color: #333; font-size: 14px; }
+    .activity-user { font-weight: 600; color: #667eea; }
+    .row-actions { white-space: nowrap; display: flex; gap: 6px; }
+    .status-badge { position: fixed; top: 80px; right: 24px; z-index: 40; }
+    .toast.success { background: #24966c; }
+    .toast.error { background: #dc3545; }
+  </style>
+
+  <script>
+    function initUserInfo() {
+      const user = { name: 'Admin System', role: 'ผู้ดูแลระบบ' };
+      document.getElementById('userName').textContent = user.name;
+      document.getElementById('userRole').textContent = user.role;
+      const initial = user.name.charAt(0).toUpperCase();
+      document.getElementById('userAvatar').textContent = initial;
+      document.getElementById('topAvatar').textContent = initial;
+      document.getElementById('todayLabel').textContent = new Intl.DateTimeFormat('th-TH', { dateStyle: 'full' }).format(new Date());
+    }
+
+    let latestUsersRequest = 0;
+    let currentStatus = '';
+    let currentSearch = '';
+    let searchTimer;
+    let editingUserId = null;
+    let deletingUserId = null;
+    let toastTimer;
+    const userById = new Map();
+
+    async function loadSummary() {
+      try {
+        const summary = await fetch('/api/users/summary').then(res => {
+          if (!res.ok) throw new Error(`HTTP ${res.status}`);
+          return res.json();
+        });
+        document.getElementById('totalUsers').textContent = summary.totalCount;
+        document.getElementById('activeUsers').textContent = summary.activeCount;
+        document.getElementById('adminCount').textContent = summary.adminCount;
+        document.getElementById('stockerCount').textContent = summary.stockerCount;
+      } catch (error) {
+        console.error('Error loading summary:', error);
+        for (const id of ['totalUsers', 'activeUsers', 'adminCount', 'stockerCount']) {
+          document.getElementById(id).textContent = 'โหลดไม่สำเร็จ';
+        }
+      }
+    }
+
+    function escapeHtml(value) {
+      return String(value ?? '').replace(/[&<>"']/g, ch => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;',
+      })[ch]);
+    }
+
+    function showToast(message, type = 'success') {
+      const badge = document.getElementById('statusBadge');
+      badge.textContent = message;
+      badge.className = `toast status-badge ${type === 'error' ? 'error' : 'success'}`;
+      badge.hidden = false;
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => { badge.hidden = true; }, 3000);
+    }
+
+    async function loadRecent() {
+      const activityList = document.getElementById('activityList');
+      try {
+        const users = await fetch('/api/users/recent').then(res => {
+          if (!res.ok) throw new Error(`HTTP ${res.status}`);
+          return res.json();
+        });
+        if (users.length === 0) {
+          activityList.innerHTML = '<div style="text-align:center;color:#999">ไม่มีข้อมูลกิจกรรม</div>';
+          return;
+        }
+        activityList.innerHTML = users.map(u => `
+          <div class="activity-item">
+            <div class="activity-time">${escapeHtml(u.updated_at)}</div>
+            <div class="activity-desc"><span class="activity-user">${escapeHtml(u.display_name)}</span> อัปเดตข้อมูลผู้ใช้</div>
+          </div>
+        `).join('');
+      } catch (error) {
+        console.error('Error loading activity:', error);
+        activityList.innerHTML = '<div style="text-align:center;color:red">เกิดข้อผิดพลาดในการโหลดข้อมูล</div>';
+      }
+    }
+
+    async function loadData(status = currentStatus, search = currentSearch) {
+      const requestId = ++latestUsersRequest;
+      const filters = [];
+      if (status) filters.push(`status=${encodeURIComponent(status)}`);
+      const searchTerm = search.trim();
+      if (searchTerm) filters.push(`search=${encodeURIComponent(searchTerm)}`);
+      const url = `/api/users${filters.length ? `?${filters.join('&')}` : ''}`;
+      try {
+        const users = await fetchAllPages(url);
+        if (requestId !== latestUsersRequest) return;
+        renderUsers(users);
+      } catch (error) {
+        if (requestId !== latestUsersRequest) return;
+        console.error('Error loading data:', error);
+        document.getElementById('usersBody').innerHTML = '<tr><td colspan="6" style="text-align:center;color:red">เกิดข้อผิดพลาดในการโหลดข้อมูล</td></tr>';
+      }
+    }
+
+    function getRoleLabel(role) {
+      const roles = {
+        'admin': 'ผู้ดูแลระบบ',
+        'stocker': 'เจ้าหน้าที่คลัง',
+        'cashier': 'แคชเชียร์'
+      };
+      return roles[role] || role;
+    }
+
+    function renderUsers(users) {
+      userById.clear();
+      users.forEach(user => userById.set(String(user.id), user));
+      renderPaginated('usersBody', users, renderUserPage);
+    }
+
+    function renderUserPage(users) {
+      const usersBody = document.getElementById('usersBody');
+      if (users.length > 0) {
+        usersBody.innerHTML = users.map(u => `
+          <tr>
+            <td>${escapeHtml(u.username)}</td>
+            <td>${escapeHtml(u.display_name)}</td>
+            <td>${escapeHtml(getRoleLabel(u.role))}</td>
+            <td><span class="badge ${u.is_active ? 'badge-success' : 'badge-danger'}">${u.is_active ? 'ใช้งาน' : 'ปิดใช้งาน'}</span></td>
+            <td>${escapeHtml(u.updated_at)}</td>
+            <td class="row-actions">
+              <button type="button" class="btn btn-small" data-action="edit" data-id="${escapeHtml(u.id)}">แก้ไข</button>
+              <button type="button" class="btn btn-small btn-danger" data-action="delete" data-id="${escapeHtml(u.id)}">ลบ</button>
+            </td>
+          </tr>
+        `).join('');
+      } else {
+        usersBody.innerHTML = '<tr><td colspan="6" style="text-align:center;color:#999">ไม่มีข้อมูลผู้ใช้</td></tr>';
+      }
+    }
+
+    function setUserFormError(message) {
+      const errorElement = document.getElementById('userFormError');
+      errorElement.textContent = message;
+      errorElement.hidden = !message;
+    }
+
+    function openUserForm(id = null) {
+      const form = document.getElementById('userForm');
+      const user = id === null ? null : userById.get(String(id));
+      if (id !== null && !user) return;
+      editingUserId = user ? user.id : null;
+      form.reset();
+      document.getElementById('userDialogTitle').textContent = user ? 'แก้ไขผู้ใช้' : 'เพิ่มผู้ใช้';
+      form.elements.username.value = user?.username ?? '';
+      form.elements.display_name.value = user?.display_name ?? '';
+      form.elements.password.value = '';
+      form.elements.password.required = !user;
+      document.getElementById('passwordRequiredMark').hidden = Boolean(user);
+      document.getElementById('passwordHint').textContent = user
+        ? 'เว้นว่างหากไม่ต้องการเปลี่ยนรหัสผ่าน'
+        : 'กำหนดรหัสผ่านอย่างน้อย 8 ตัวอักษร';
+      form.elements.role.value = user?.role ?? 'stocker';
+      form.elements.is_active.value = user ? (user.is_active ? 'true' : 'false') : 'true';
+      document.getElementById('userStatusField').hidden = !user;
+      document.getElementById('userSaveButton').textContent = user ? 'บันทึกการแก้ไข' : 'เพิ่มผู้ใช้';
+      setUserFormError('');
+      document.getElementById('userDialog').showModal();
+    }
+
+    async function refreshUsers() {
+      await Promise.all([loadData(currentStatus), loadSummary(), loadRecent()]);
+    }
+
+    async function saveUser(event) {
+      event.preventDefault();
+      const form = event.currentTarget;
+      if (!form.reportValidity()) return;
+
+      const isEdit = editingUserId !== null;
+      const payload = {
+        username: form.elements.username.value.trim(),
+        display_name: form.elements.display_name.value.trim(),
+        role: form.elements.role.value,
+      };
+      if (isEdit) {
+        payload.is_active = form.elements.is_active.value === 'true';
+      }
+      if (form.elements.password.value) payload.password = form.elements.password.value;
+
+      const saveButton = document.getElementById('userSaveButton');
+      saveButton.disabled = true;
+      try {
+        const response = await fetch(isEdit ? `/api/users/${encodeURIComponent(editingUserId)}` : '/api/users', {
+          method: isEdit ? 'PUT' : 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload),
+        });
+        const result = await response.json().catch(() => ({}));
+        if (!response.ok) {
+          throw new Error(result.error || `บันทึกผู้ใช้ไม่สำเร็จ (${response.status})`);
+        }
+        document.getElementById('userDialog').close();
+        showToast(isEdit ? 'แก้ไขผู้ใช้เรียบร้อย' : 'เพิ่มผู้ใช้เรียบร้อย');
+        await refreshUsers();
+      } catch (error) {
+        console.error('Error saving user:', error);
+        setUserFormError(error.message);
+        showToast(`บันทึกผู้ใช้ไม่สำเร็จ: ${error.message}`, 'error');
+      } finally {
+        saveButton.disabled = false;
+      }
+    }
+
+    function openDeleteUserDialog(id) {
+      const user = userById.get(String(id));
+      if (!user) return;
+      deletingUserId = user.id;
+      document.getElementById('deleteUserMessage').textContent =
+        `ต้องการปิดใช้งานผู้ใช้ "${user.username}" ใช่หรือไม่?`;
+      document.getElementById('deleteUserDialog').showModal();
+    }
+
+    async function confirmDeleteUser() {
+      const deleteButton = document.getElementById('confirmDeleteUserButton');
+      deleteButton.disabled = true;
+      try {
+        const response = await fetch(`/api/users/${encodeURIComponent(deletingUserId)}`, { method: 'DELETE' });
+        const result = await response.json().catch(() => ({}));
+        if (!response.ok) {
+          throw new Error(result.error || `ปิดใช้งานผู้ใช้ไม่สำเร็จ (${response.status})`);
+        }
+        document.getElementById('deleteUserDialog').close();
+        showToast('ปิดใช้งานผู้ใช้เรียบร้อย');
+        await refreshUsers();
+      } catch (error) {
+        console.error('Error deactivating user:', error);
+        document.getElementById('deleteUserMessage').textContent = error.message;
+        showToast(`ปิดใช้งานผู้ใช้ไม่สำเร็จ: ${error.message}`, 'error');
+      } finally {
+        deleteButton.disabled = false;
+      }
+    }
+
+    function initUserActions() {
+      document.getElementById('addUserButton').addEventListener('click', () => openUserForm());
+      document.getElementById('userForm').addEventListener('submit', saveUser);
+      document.getElementById('confirmDeleteUserButton').addEventListener('click', confirmDeleteUser);
+      document.getElementById('usersBody').addEventListener('click', event => {
+        const button = event.target.closest('button[data-action]');
+        if (!button) return;
+        if (button.dataset.action === 'edit') openUserForm(button.dataset.id);
+        else if (button.dataset.action === 'delete') openDeleteUserDialog(button.dataset.id);
+      });
+      document.querySelectorAll('[data-close-dialog]').forEach(button => {
+        button.addEventListener('click', () => button.closest('dialog').close());
+      });
+      document.querySelectorAll('dialog.modal').forEach(dialog => {
+        dialog.addEventListener('click', event => {
+          if (event.target === dialog) dialog.close();
+        });
+      });
+    }
+
+    document.getElementById('searchUsers')?.addEventListener('input', (e) => {
+      currentSearch = e.target.value.trim();
+      latestUsersRequest++;
+      clearTimeout(searchTimer);
+      searchTimer = setTimeout(() => loadData(currentStatus, currentSearch), 250);
+    });
+
+    document.getElementById('filterStatus')?.addEventListener('change', (e) => {
+      currentStatus = e.target.value;
+      clearTimeout(searchTimer);
+      loadData(currentStatus, currentSearch);
+    });
+
+    document.addEventListener('DOMContentLoaded', () => {
+      initUserInfo();
+      initNavigation();
+      initUserActions();
+      loadSummary();
+      loadData();
+      loadRecent();
+    });
+  </script>
+</body>
+</html>
